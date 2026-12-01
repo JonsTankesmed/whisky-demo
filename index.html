@@ -1170,6 +1170,7 @@ footer.voetmini .f18{padding-bottom:22px}
 <script src="merkposities.js" onerror="void 0"></script>
 <script src="vragenlijst.js" onerror="void 0"></script>
 <script src="acties.js" onerror="void 0"></script>
+<script src="vindbaarheid.js" onerror="void 0"></script>
 <script src="stappenplan.js" onerror="void 0"></script>
 <script src="lightspeed.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
@@ -1336,6 +1337,9 @@ var el=id=>document.getElementById(id);
 var byId=id=>CAT.find(p=>p.id===id);
 function toast(m){var t=el("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove("show"),1900);}
 function esc(s){return s.replace(/'/g,"\\'");}
+/* HTML-escape voor waarden die in innerHTML of een attribuut belanden, zoals
+   filterwaarden uit de URL. esc() hierboven dekt alleen een JS-string. */
+function escH(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 /* ================= HELPERS ================= */
 /* Een fles zonder gelezen smaakprofiel krijgt geen matchpercentage. Zonder deze
    regel rekent de match tegen de neutrale waarden die normEcht invult, en dan
@@ -1797,8 +1801,8 @@ function fGroep(f){
   h+='<div class="fopts">'+getoond.map(function(w){
    var n=t[w]||0,aan=gekozen.indexOf(w)>=0;
    return '<label class="fopt'+(n===0&&!aan?" leeg":"")+'"><input type="checkbox" '+(aan?"checked":"")
-    +(n===0&&!aan?" disabled":"")+' data-fk="'+f.id+"|"+w+'" onchange="fTog(\''+f.id+'\',this.value)" value="'+w.replace(/"/g,"&quot;")+'">'
-    +'<b>'+w+'</b><u>'+n+'</u></label>';}).join("")+'</div>';
+    +(n===0&&!aan?" disabled":"")+' data-fk="'+escH(f.id+"|"+w)+'" onchange="fTog(\''+f.id+'\',this.value)" value="'+escH(w)+'">'
+    +'<b>'+escH(w)+'</b><u>'+n+'</u></label>';}).join("")+'</div>';
   if(waarden.length>limiet)h+='<button class="fmore" onclick="FMEER[\''+f.id+'\']=true;render()">Alle '+waarden.length+' tonen →</button>';
  }
  return h+'</div>';
@@ -1836,7 +1840,7 @@ function fActieveHtml(){
  var tags=[];
  if(F.vs){var vx=vsItem(F.vs);if(vx&&vx.it)tags.push('<button class="ftag" onclick="fZet(\'vs\',\'\')">'+vx.it.n+' ✕</button>');}
  FACETS.forEach(function(f){(F[f.id]||[]).forEach(function(w){
-  tags.push('<button class="ftag" onclick="fTog(\''+f.id+'\',\''+esc(w)+'\')">'+w+' ✕</button>');});});
+  tags.push('<button class="ftag" data-w="'+escH(w)+'" onclick="fTog(\''+f.id+'\',this.dataset.w)">'+escH(w)+' ✕</button>');});});
  if(F.max<99999)tags.push('<button class="ftag" onclick="fZet(\'max\',99999)">tot '+eur(F.max)+' ✕</button>');
  if(F.aanbieding)tags.push('<button class="ftag" onclick="fTogVlag(\'aanbieding\')">aanbiedingen ✕</button>');
  if(F.nieuw)tags.push('<button class="ftag" onclick="fTogVlag(\'nieuw\')">nieuw binnen ✕</button>');
@@ -2367,8 +2371,10 @@ var BEELDTIMER=null,BEELDIX=0;
 function beeldStop(){if(BEELDTIMER){clearInterval(BEELDTIMER);BEELDTIMER=null;}}
 function beeldLagen(lijst){
  if(!lijst||!lijst.length)return "";
+ /* het adres staat in een CSS-tekenreeks binnen een HTML-attribuut: eerst \ ' en regeleinden als CSS-escape, dan & < > " als HTML-entiteit; het opgehaalde adres blijft gelijk */
+ var cssUrl=function(u){return String(u).replace(/[\\'\n\r\f]/g,function(c){return "\\"+c.charCodeAt(0).toString(16)+" ";}).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
  return '<div class="sherolagen">'+lijst.map(function(b,i){
-  return '<div class="sherolaag'+(i===0?" aan":"")+'" data-b="'+i+'" style="background-image:url(\''+b.url+'\')"></div>';
+  return '<div class="sherolaag'+(i===0?" aan":"")+'" data-b="'+i+'" style="background-image:url(\''+cssUrl(b.url)+'\')"></div>';
  }).join("")+'</div>';
 }
 /* Rechtenvermelding voor de bezoeker: alleen een klein ©-icoon; maker, licentie en bron verschijnen bij aanwijzen of aantikken.
@@ -3933,8 +3939,13 @@ var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
  {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["gidsen","Gidsen beoordelen"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
- {k:"Winkel",c:"echt",t:"Lightspeed, alleen lezen",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]}
+ {k:"Winkel",c:"echt",t:"Lightspeed, alleen lezen",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
+ {k:"Vindbaarheid",c:"bouw",t:"SEO en Google, voorbereiding",items:[["seo","SEO-teksten"],["verwijzingen","Verwijzingen"],["meten","Meten"],["downloads","Downloads"]]}
 ];
+/* Rol 'marketing' (extern bureau) ziet alleen de groep Vindbaarheid. Dit verbergt alleen;
+   de database weigert die rol al het andere (supabase/ws_vindbaarheid.sql). */
+var ADM_MARKETING=["seo","verwijzingen","meten","downloads"];
+function admIsMarketing(){return typeof WS!=="undefined"&&!!WS.gebruiker&&WS.rol==="marketing";}
 var ADMBAND={
  stappen:["bouw","<b>Stappenplan.</b> Wat we gaan doen om van de demo een afgesloten testsite te maken, waarom, en wat jij daarvoor doet. Na inloggen kun je stappen afvinken."],
  acties:["echt","<b>Werkt.</b> Acties die je hier maakt, staan op hun datum vanzelf op de site. Prijzen en kortingscodes stel je in Lightspeed in; hier kies je de flessen, de plek, de tekst en de foto. Er verandert niets in Lightspeed."],
@@ -3949,7 +3960,11 @@ var ADMBAND={
  producten:["echt","<b>Live.</b> Producten, prijzen en voorraad uit Lightspeed, alleen lezen. Hier wordt niets gewijzigd."],
  orders:["echt","<b>Live.</b> Orders uit Lightspeed, alleen lezen, laatste 90 dagen. Zonder namen, adressen of e-mail: die blijven in Lightspeed."],
  smaak:["echt","<b>Werkt al.</b> De echte profielen uit de pijplijn, met Jacks oordeel uit Beoordelen."],
- sync:["echt","<b>Live.</b> De koppeling met Lightspeed. Alleen lezen; de sleutel staat veilig op de server, nooit in de site."]
+ sync:["echt","<b>Live.</b> De koppeling met Lightspeed. Alleen lezen; de sleutel staat veilig op de server, nooit in de site."],
+ seo:["bouw","<b>Voorbereiding.</b> Werkt in Google pas na de echte adressen per pagina. Nieuwe teksten wachten op akkoord van Jack."],
+ verwijzingen:["bouw","<b>Voorbereiding.</b> Werkt in Google pas na de echte adressen per pagina. De verwijzingen worden bij de livegang op de server gezet."],
+ meten:["bouw","<b>Voorbereiding.</b> Werkt in Google pas na de echte adressen per pagina. Een GTM-ID wordt pas actief na akkoord van beheer."],
+ downloads:["bouw","<b>Voorbereiding.</b> Werkt in Google pas na de echte adressen per pagina. Sitemap en feed zijn concepten."]
 };
 function admGroep(sub){for(var i=0;i<ADMGROEP.length;i++)for(var j=0;j<ADMGROEP[i].items.length;j++)if(ADMGROEP[i].items[j][0]===sub)return ADMGROEP[i];return ADMGROEP[0];}
 /* ---------- Smaakprofielen (echte gegevens) ----------
@@ -4043,7 +4058,8 @@ function vAdminStart(){
    return '<a class="ov-soort" href="#/admin/beoordeel" onclick="BFILTER=\''+so[0]+'\'"><span>'+so[1]+'</span><em>'+nl(g)+' / '+nl(t.length)+'</em><i><b style="width:'+Math.max(p,g?3:0)+'%"></b></i></a>';}).join("")
  +(bz.filter(function(x){return x.k==="vat"||x.k==="turf";}).length?'<p style="margin-top:6px">Vat en turf kun je per stapel in één keer overnemen.</p>':'')+'</div>'
  +'<div class="ov-taak"><a href="#/admin/beeld">Beeldvoorstellen →</a><p>Foto\'s voor de streekpagina\'s goedkeuren of afwijzen.</p></div>'
- +'<div class="ov-taak"><a href="#/admin/beeldtool">Beeldtool →</a><p>Productfoto\'s vrijmaken en op vaste hoogte zetten.</p></div></div>'
+ +'<div class="ov-taak"><a href="#/admin/beeldtool">Beeldtool →</a><p>Productfoto\'s vrijmaken en op vaste hoogte zetten.</p></div>'
+ +'<div class="ov-taak"><a href="#/admin/seo" onclick="if(typeof VB!==\'undefined\'){VB.wacht=true;VB.soort=\'\';}">Vindbaarheid →</a><p>SEO-teksten en verwijzingen van Dennis (2ndchapter) goedkeuren of afwijzen.</p></div></div>'
  +'<div class="ov-card bouw"><h4>Hoe ver de bouw is</h4><div class="ov-wat">Fase 1 van 2 · '+af+' van '+VOORTGANG.length+' stappen afgerond.</div>'
  +(loopt.length?'<div class="ov-taak"><b style="font-size:12px;color:var(--muted);font-weight:600">Loopt nu</b>'+loopt.map(function(v){return '<p style="color:var(--text)">'+v.s+'</p>';}).join("")+'</div>':'')
  +'<div class="ov-taak"><b style="font-size:12px;color:var(--muted);font-weight:600">Laatst gewijzigd op de demo</b>'
@@ -4057,7 +4073,12 @@ function vAdminStart(){
 function vAdmin(rt){
  var sub=rt.sub;
  var body;
- if(sub==="start"){
+ var mkt=admIsMarketing();
+ if(mkt&&ADM_MARKETING.indexOf(sub)<0)sub="seo";
+ var vb={seo:"vVbSeo",verwijzingen:"vVbVerwijzingen",meten:"vVbMeten",downloads:"vVbDownloads"};
+ if(vb[sub]){
+  body=typeof window[vb[sub]]==="function"?window[vb[sub]]():'<p>vindbaarheid.js ontbreekt.</p>';
+ }else if(sub==="start"){
   body=vAdminStart();
  }else if(sub==="beoordeel"){
   body=vAdminBeoordeel();
@@ -4117,7 +4138,7 @@ function vAdmin(rt){
   body=typeof vLsDashboard==="function"?vLsDashboard():'<p>lightspeed.js ontbreekt.</p>';
  }
  var band=ADMBAND[sub]?'<div class="'+ADMBAND[sub][0]+'band">'+ADMBAND[sub][1]+'</div>':'';
- var zij=ADMGROEP.map(function(g){
+ var zij=ADMGROEP.filter(function(g){return !mkt||g.k==="Vindbaarheid";}).map(function(g){
   return (g.k?'<div class="agrp"><i class="dot '+g.c+'"></i>'+g.k+'</div><div class="agrt">'+g.t+'</div>':'')
   +g.items.map(function(s){return '<a href="#/admin/'+s[0]+'" class="'+(sub===s[0]?"act ":"")+(g.c==="mock"?"mock":"")+'">'+s[1]+'</a>';}).join("");
  }).join("");

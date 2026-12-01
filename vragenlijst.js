@@ -31,14 +31,18 @@ function wsStart(){
  if(WS.sb||typeof supabase==="undefined")return;
  WS.sb=supabase.createClient(WS.url,WS.sleutel,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ws-vragenlijst"}});
  WS.sb.auth.getSession().then(function(r){wsNaLogin(r.data&&r.data.session);});
- WS.sb.auth.onAuthStateChange(function(ev,sessie){if(ev==="SIGNED_OUT"){WS.gebruiker=null;WS.ant={};WS.geladen=false;wsHerteken();}});
+ WS.sb.auth.onAuthStateChange(function(ev,sessie){if(ev==="SIGNED_OUT"){WS.gebruiker=null;WS.rol="";WS.ant={};WS.geladen=false;wsHerteken();}});
 }
 function wsNaLogin(sessie){
  WS.gebruiker=sessie?sessie.user:null;
  if(!WS.gebruiker){wsHerteken();return;}
  WS.sb.from("ws_toegang").select("naam,rol").eq("user_id",WS.gebruiker.id).maybeSingle().then(function(t){
   if(!t.data){WS.fout="Dit account heeft (nog) geen toegang tot de vragenlijsten.";wsHerteken();return;}
-  WS.naam=t.data.naam;WS.fout="";wsLaad();
+  WS.naam=t.data.naam;WS.rol=t.data.rol||"";WS.fout="";
+  /* Marketing (extern bureau) ziet alleen Vindbaarheid; de antwoorden van Jack laden we dan niet.
+     De database weigert ze die rol ook (ws_heeft_toegang). */
+  if(WS.rol==="marketing"){WS.ant={};WS.verw={};WS.geladen=true;wsHerteken();return;}
+  wsLaad();
  });
 }
 function wsLaad(){

@@ -36,10 +36,12 @@ function acLaad(){
   acIngang();AC.geladen=true;if(typeof render==="function")render();
  }).catch(function(e){AC.geladen=true;console.warn("acties",e&&e.message);if(typeof render==="function")render();});
 }
-/* Acties als 'ingang', zodat de actiepagina dezelfde selectie- en filterweergave gebruikt. */
+/* Acties als 'ingang', zodat de actiepagina dezelfde selectie- en filterweergave gebruikt.
+   De ingangsweergave (fActieveHtml, ingTegels, vSelectie, andereInfo) zet n rauw in HTML;
+   de titel komt uit de database, dus hier al escapen. */
 function acIngang(){
  INGANG.actie={n:"Acties",enk:"Actie",kop:"",cat:"actie",gsoort:"actie",gidsnaam:"",reeks:"",
-  items:AC.lijst.map(function(a){return {id:a.slug,n:a.titel,ini:"%",ac:a};})};
+  items:AC.lijst.map(function(a){return {id:a.slug,n:wsH(a.titel),ini:"%",ac:a};})};
  for(var k in INGCACHE)if(k.indexOf("_ing_actie_")===0)delete INGCACHE[k];
 }
 (function wacht(n){
@@ -126,10 +128,10 @@ function acBulkBalk(lijst){
  var o=AC.lijst.filter(function(a){return !a.ingetrokken&&a.tot>=acVandaag()&&a.selectie!=="alles";});
  if(!o.length)return '<div class="abeheer"><b>Beheer · acties</b> Deze '+lijst.length.toLocaleString("nl-NL")+' resultaten in een actie zetten? <a href="#/admin/acties" style="color:var(--amber)">Maak eerst een actie</a>.</div>';
  window._acBulk=lijst.map(function(p){return String(p.id);});
- var filt=fNaarUrl().replace(/^\?/,"");
+ window._acBulkFilt=fNaarUrl().replace(/^\?/,"");
  return '<div class="abeheer"><b>Beheer · acties</b> Alle '+lijst.length.toLocaleString("nl-NL")+' resultaten → <select id="acBulk">'+o.map(function(a){return '<option value="'+a.id+'">'+wsH(a.titel)+(a.selectie==="regel"?' (regel)':'')+'</option>';}).join("")+'</select> '
   +'<button class="btn btn-g btn-s" onclick="acToe(document.getElementById(\'acBulk\').value,window._acBulk)" title="Vaste lijst: deze flessen, nu">Toevoegen aan lijst</button> '
-  +'<button class="btn btn-g btn-s" onclick="acAlsRegel(document.getElementById(\'acBulk\').value,\''+wsH(filt).replace(/'/g,"\\'")+'\')" title="Regel: groeit mee met nieuwe flessen die aan dit filter voldoen">Gebruik dit filter als regel</button></div>';
+  +'<button class="btn btn-g btn-s" onclick="acAlsRegel(document.getElementById(\'acBulk\').value,window._acBulkFilt)" title="Regel: groeit mee met nieuwe flessen die aan dit filter voldoen">Gebruik dit filter als regel</button></div>';
 }
 function acToe(id,ids){
  var a=AC.lijst.filter(function(x){return x.id===id;})[0];if(!a||!ids||!ids.length){toast("Kies een actie.");return;}

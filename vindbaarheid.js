@@ -1,0 +1,261 @@
+/* ================= VINDBAARHEID (SEO en Google) =================
+   Beheergroep voor het marketingbureau (rol 'marketing') en beheer.
+   Opslag in Supabase: ws_seo, ws_redirects, ws_instellingen, ws_vindbaarheid_log en de
+   functie ws_feed() (zie supabase/ws_vindbaarheid.sql).
+   Rechten zitten in de database: marketing maakt concepten, alleen beheer/beoordelaar keurt
+   goed; alleen beheer zet het GTM-ID actief. Dit scherm verbergt alleen wat niet mag.
+   Let op: dit is voorbereiding. De site heeft nog #-adressen; titels, sitemap en verwijzingen
+   werken pas in Google als er echte adressen per pagina zijn. Geen handelscijfers hier. */
+var VB={seo:null,red:null,inst:null,fout:"",soort:"product",zoek:"",wacht:false,pagina:0,stap:25,bezig:false};
+var VB_SITE="https://www.whiskysite.nl";
+var VB_PAD=/^\/(?!\/)[^\s\\:]{0,300}$/;
+var VB_GTM=/^GTM-[A-Z0-9]{4,10}$/;
+
+function vbRol(){return typeof WS!=="undefined"&&WS.gebruiker&&WS.rol?WS.rol:null;}
+function vbKeurt(){var r=vbRol();return r==="beheer"||r==="beoordelaar";}
+function vbMag(){var r=vbRol();return r==="beheer"||r==="beoordelaar"||r==="marketing";}
+function vbH(s){return typeof wsH==="function"?wsH(s):String(s==null?"":s);}
+
+/* ---------- alle pagina's die een eigen adres krijgen ---------- */
+var VB_IDX=null;
+function vbPaginas(){
+ if(VB_IDX)return VB_IDX;
+ var l=[];
+ [["home","Home","#/","/"],["ontdek","Ontdek je smaak","#/ontdek","/ontdek"],["collectie","Collectie","#/collectie","/collectie"],
+  ["kaart","Kaart","#/kaart","/kaart"],["inspiratie","Inspiratie","#/inspiratie","/inspiratie"],["festival","Festival","#/festival","/festival"],
+  ["vergelijk","Vergelijken","#/vergelijk","/vergelijk"]].forEach(function(x){
+  l.push({k:"pagina:"+x[0],s:"pagina",t:x[1],demo:x[2],oud:"",nieuw:x[3]});});
+ if(typeof GIDSEN!=="undefined")Object.keys(GIDSEN).forEach(function(so){Object.keys(GIDSEN[so]).forEach(function(id){
+  var g=GIDSEN[so][id];
+  l.push({k:"gids:"+so+"/"+id,s:"gids",t:g.t||id,demo:"#/gids/"+so+"/"+id,oud:"",nieuw:"/gids/"+so+"/"+id,klaar:g.st==="READY"});
+ });});
+ /* Productadressen blijven gelijk aan die van de huidige winkel: dan is er geen verwijzing nodig. */
+ if(typeof CATALOGUS_LOKAAL!=="undefined")CATALOGUS_LOKAAL.forEach(function(p){
+  var pad=p.url?"/"+p.url+".html":"";
+  l.push({k:"product:"+p.id,s:"product",t:p.name,demo:"#/product/"+p.id,oud:pad,nieuw:pad||("/whisky/"+p.id)});
+ });
+ VB_IDX=l;return l;
+}
+
+/* ---------- laden ---------- */
+function vbAlles(tabel,kol,order){
+ var alle=[];
+ function blok(v){return WS.sb.from(tabel).select(kol).order(order).range(v,v+999).then(function(r){
+  if(r.error)throw r.error;alle=alle.concat(r.data||[]);if((r.data||[]).length===1000)return blok(v+1000);});}
+ return blok(0).then(function(){return alle;});
+}
+function vbLaad(){
+ if(!vbMag()||VB.bezig)return;
+ VB.bezig=true;VB.fout="";
+ Promise.all([
+  vbAlles("ws_seo","*","sleutel"),
+  vbAlles("ws_redirects","*","oud_pad"),
+  vbAlles("ws_instellingen","*","sleutel")
+ ]).then(function(r){
+  VB.seo={};r[0].forEach(function(x){VB.seo[x.sleutel]=x;});
+  VB.red=r[1];VB.inst={};r[2].forEach(function(x){VB.inst[x.sleutel]=x;});
+  VB.bezig=false;if(typeof wsHerteken==="function")wsHerteken();
+ }).catch(function(e){
+  VB.bezig=false;VB.seo=VB.seo||{};VB.red=VB.red||[];VB.inst=VB.inst||{};
+  VB.fout=/does not exist|schema cache/i.test(e.message||"")?"De tabellen voor Vindbaarheid staan nog niet in de database.":"Laden mislukt: "+(e.message||e);
+  if(typeof wsHerteken==="function")wsHerteken();
+ });
+}
+function vbFout(e){
+ var m=(e&&e.message)||String(e||"");
+ if(/goedkeuren|actief zetten|geen toegang|row-level|42501|permission/i.test(m))return "Dit mag jouw account niet.";
+ if(/check constraint|violates/i.test(m))return "Ongeldige invoer.";
+ if(/duplicate|unique/i.test(m))return "Dat oude pad staat er al.";
+ return "Opslaan mislukt.";
+}
+
+/* ---------- kopblok ---------- */
+function vbKop(titel){
+ var h='<h3 style="font-size:20px;margin-bottom:6px">'+titel+'</h3>';
+ if(!vbRol())return h+(typeof wsLoginBlok==="function"?wsLoginBlok("de vindbaarheid voor te bereiden"):"");
+ if(!vbMag())return h+'<p>Dit account heeft geen toegang tot Vindbaarheid.</p>';
+ if(VB.seo===null){vbLaad();return h+'<p style="color:var(--muted)">Laden…</p>';}
+ return h+(typeof wsStatusRegel==="function"?wsStatusRegel():"")+(VB.fout?'<p class="wsfout">'+vbH(VB.fout)+'</p>':'');
+}
+function vbStatus(s){
+ if(s==="akkoord")return '<span class="wsv verwerkt">Akkoord</span>';
+ if(s==="afgewezen")return '<span class="wsv terug">Afgewezen</span>';
+ if(s==="concept")return '<span class="wsv nieuw">Wacht op akkoord</span>';
+ return '<span class="wsv">Nog niets</span>';
+}
+function vbInput(){return 'font:inherit;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)';}
+
+/* ---------- SEO-teksten ---------- */
+function vVbSeo(){
+ var k=vbKop("SEO-teksten");if(!vbMag()||VB.seo===null)return k;
+ var zoek=VB.zoek.toLowerCase();
+ var l=vbPaginas().filter(function(p){
+  if(VB.soort&&p.s!==VB.soort)return false;
+  var s=VB.seo[p.k];
+  if(VB.wacht&&!(s&&s.status==="concept"))return false;
+  return !zoek||(p.t+" "+p.k).toLowerCase().indexOf(zoek)>=0;
+ });
+ var wacht=Object.keys(VB.seo).filter(function(x){return VB.seo[x].status==="concept";}).length;
+ var van=VB.pagina*VB.stap,deel=l.slice(van,van+VB.stap);
+ var h=k+'<p style="font-size:12.5px;color:var(--muted);max-width:75ch;margin-bottom:12px">Titel tot ongeveer 60 tekens, omschrijving tot ongeveer 155. Een nieuwe of gewijzigde tekst wacht op akkoord van Jack.'+(wacht?' <b>'+wacht+' wachten nu op akkoord.</b>':'')+'</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'
+  +'<select style="'+vbInput()+'" onchange="VB.soort=this.value;VB.pagina=0;render()">'
+  +[["product","Producten"],["gids","Gidsen"],["pagina","Vaste pagina's"],["","Alles"]].map(function(o){return '<option value="'+o[0]+'"'+(VB.soort===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>'
+  +'<input data-fk="vbzoek" style="flex:1 1 200px;'+vbInput()+'" placeholder="Zoek op naam…" value="'+vbH(VB.zoek)+'" oninput="VB.zoek=this.value;VB.pagina=0;render()">'
+  +'<label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox"'+(VB.wacht?' checked':'')+' onchange="VB.wacht=this.checked;VB.pagina=0;render()"> Alleen wachtend op akkoord</label></div>'
+  +'<p style="font-size:12px;color:var(--muted)">'+l.length+' pagina\'s'+(l.length>VB.stap?' · '+(van+1)+'–'+Math.min(van+VB.stap,l.length):'')+'</p>';
+ h+=deel.map(function(p){
+  var s=VB.seo[p.k]||{},id=vbH(p.k);
+  return '<div class="sync-box" style="margin:10px 0">'
+   +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+vbH(p.t)+'</b>'+vbStatus(s.status)+'</div>'
+   +'<p style="font-size:12px;color:var(--muted);margin:4px 0 8px">'+vbH(p.k)+' · voorgesteld adres <code>'+vbH(p.nieuw)+'</code>'+(p.oud&&p.oud===p.nieuw?' (gelijk aan nu)':'')+'</p>'
+   +'<input id="vbt_'+id+'" maxlength="120" style="width:100%;margin-bottom:6px;'+vbInput()+'" placeholder="SEO-titel" value="'+vbH(s.titel||"")+'" oninput="vbTel(this,60)">'
+   +'<textarea id="vbo_'+id+'" maxlength="320" rows="2" style="width:100%;'+vbInput()+'" placeholder="Meta-omschrijving" oninput="vbTel(this,155)">'+vbH(s.omschrijving||"")+'</textarea>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">'
+   +'<button class="btn btn-a btn-s" onclick="vbSeoBewaar(\''+id+'\',\''+p.s+'\')">Opslaan</button>'
+   +(vbKeurt()&&s.status&&s.status!=="akkoord"?'<button class="btn btn-g btn-s" onclick="vbSeoKeur(\''+id+'\',\'akkoord\')">Akkoord</button>':'')
+   +(vbKeurt()&&s.status&&s.status!=="afgewezen"?'<button class="btn btn-g btn-s" onclick="vbSeoKeur(\''+id+'\',\'afgewezen\')">Afwijzen</button>':'')
+   +'<span style="font-size:12px;color:var(--muted)">'+(s.titel?s.titel.length:0)+' / '+(s.omschrijving?s.omschrijving.length:0)+' tekens</span></div></div>';
+ }).join("");
+ if(l.length>VB.stap)h+='<div style="display:flex;gap:8px;margin-top:10px">'
+  +(VB.pagina>0?'<button class="btn btn-g btn-s" onclick="VB.pagina--;render()">← Vorige</button>':'')
+  +(van+VB.stap<l.length?'<button class="btn btn-g btn-s" onclick="VB.pagina++;render()">Volgende →</button>':'')+'</div>';
+ return h;
+}
+function vbTel(el,max){el.style.borderColor=el.value.length>max?"var(--amber)":"";}
+function vbSeoBewaar(k,soort){
+ var t=document.getElementById("vbt_"+k).value.trim(),o=document.getElementById("vbo_"+k).value.trim();
+ if(!t&&!o){toast("Vul een titel of omschrijving in.");return;}
+ var rij={sleutel:k,soort:soort,titel:t||null,omschrijving:o||null};
+ var q=VB.seo[k]?WS.sb.from("ws_seo").update({titel:rij.titel,omschrijving:rij.omschrijving}).eq("sleutel",k):WS.sb.from("ws_seo").insert(rij);
+ q.select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}
+  VB.seo[k]=r.data;toast(r.data.status==="akkoord"?"Opgeslagen":"Opgeslagen · wacht op akkoord");render();
+ });
+}
+function vbSeoKeur(k,st){
+ WS.sb.from("ws_seo").update({status:st}).eq("sleutel",k).select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.seo[k]=r.data;toast(st==="akkoord"?"Goedgekeurd":"Afgewezen");render();
+ });
+}
+
+/* ---------- Verwijzingen (301) ---------- */
+function vVbVerwijzingen(){
+ var k=vbKop("Verwijzingen (301)");if(!vbMag()||VB.seo===null)return k;
+ var h=k+'<p style="font-size:12.5px;color:var(--muted);max-width:75ch;margin-bottom:12px">Oude adressen van whiskysite.nl die bij de livegang naar een nieuw adres moeten verwijzen, zodat de posities in Google blijven. Alleen paden op de eigen site (beginnend met <code>/</code>). Productadressen blijven gelijk en hoeven er niet in. De verwijzingen worden bij de livegang op de server ingesteld.</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
+  +'<input id="vbr_oud" style="flex:1 1 180px;'+vbInput()+'" placeholder="Oud pad, bv. /merken/lagavulin/">'
+  +'<input id="vbr_nieuw" style="flex:1 1 180px;'+vbInput()+'" placeholder="Nieuw pad, bv. /gids/distilleerderij/lagavulin">'
+  +'<input id="vbr_opm" style="flex:1 1 160px;'+vbInput()+'" placeholder="Opmerking (optioneel)">'
+  +'<button class="btn btn-a btn-s" onclick="vbRedToevoegen()">Toevoegen</button></div>';
+ if(!VB.red.length)return h+'<p style="color:var(--muted)">Nog geen verwijzingen.</p>';
+ return h+'<table class="atable"><tr><th>Oud pad</th><th>Nieuw pad</th><th>Opmerking</th><th>Status</th><th></th></tr>'
+  +VB.red.map(function(x){
+   return '<tr><td><code>'+vbH(x.oud_pad)+'</code></td><td><code>'+vbH(x.nieuw_pad)+'</code></td><td>'+vbH(x.opmerking||"")+'</td><td>'+vbStatus(x.status)+'</td><td style="white-space:nowrap">'
+    +(vbKeurt()&&x.status!=="akkoord"?'<button class="btn btn-g btn-s" onclick="vbRedKeur('+x.id+',\'akkoord\')">Akkoord</button> ':'')
+    +(vbKeurt()&&x.status!=="afgewezen"?'<button class="btn btn-g btn-s" onclick="vbRedKeur('+x.id+',\'afgewezen\')">Afwijzen</button> ':'')
+    +(vbKeurt()?'<button class="btn btn-g btn-s" onclick="vbRedWeg('+x.id+')">Verwijder</button>':'')+'</td></tr>';
+  }).join("")+'</table>';
+}
+function vbRedToevoegen(){
+ var o=document.getElementById("vbr_oud").value.trim(),n=document.getElementById("vbr_nieuw").value.trim(),m=document.getElementById("vbr_opm").value.trim();
+ if(!VB_PAD.test(o)||!VB_PAD.test(n)){toast("Gebruik paden op de eigen site, beginnend met één /.");return;}
+ if(o===n){toast("Oud en nieuw pad zijn gelijk.");return;}
+ WS.sb.from("ws_redirects").insert({oud_pad:o,nieuw_pad:n,opmerking:m||null}).select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.red.push(r.data);VB.red.sort(function(a,b){return a.oud_pad<b.oud_pad?-1:1;});toast("Toegevoegd · wacht op akkoord");render();
+ });
+}
+function vbRedKeur(id,st){
+ WS.sb.from("ws_redirects").update({status:st}).eq("id",id).select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.red=VB.red.map(function(x){return x.id===id?r.data:x;});render();
+ });
+}
+function vbRedWeg(id){
+ if(!confirm("Deze verwijzing verwijderen?"))return;
+ WS.sb.from("ws_redirects").delete().eq("id",id).then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.red=VB.red.filter(function(x){return x.id!==id;});render();
+ });
+}
+
+/* ---------- Meten (GTM en UTM) ---------- */
+function vVbMeten(){
+ var k=vbKop("Meten");if(!vbMag()||VB.seo===null)return k;
+ var g=VB.inst.gtm_id||{},u=VB.inst.utm_standaard||{},beheer=vbRol()==="beheer";
+ return k+'<p style="font-size:12.5px;color:var(--muted);max-width:75ch;margin-bottom:12px">De Google Tag Manager-container staat op naam van Whiskysite.nl. Een GTM-ID wordt pas actief na akkoord van beheer, en de site laadt het pas als de cookiebanner (Consent Mode v2) er is. Zonder toestemming van de bezoeker wordt niets gemeten.</p>'
+  +'<div class="sync-box"><b>GTM-container</b>'
+  +'<p style="font-size:13px;margin:6px 0">Actief: '+(g.actief?'<code>'+vbH(g.actief)+'</code>':'<i>nog geen</i>')+(g.voorstel&&g.voorstel!==g.actief?' · voorstel: <code>'+vbH(g.voorstel)+'</code>':'')+'</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="vbgtm" style="'+vbInput()+'" placeholder="GTM-XXXXXXX" value="'+vbH(g.voorstel||"")+'">'
+  +'<button class="btn btn-a btn-s" onclick="vbInstBewaar(\'gtm_id\')">Voorstel opslaan</button>'
+  +(beheer&&g.voorstel&&g.voorstel!==g.actief?'<button class="btn btn-g btn-s" onclick="vbInstActief()">Zet actief</button>':'')+'</div></div>'
+  +'<div class="sync-box" style="margin-top:12px"><b>UTM-standaard</b>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:6px 0">Hoe campagnelinks worden opgebouwd, zodat alle bronnen hetzelfde heten in GA4. Bijvoorbeeld: <code>utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=&lt;naam&gt;</code>.</p>'
+  +'<textarea id="vbutm" rows="3" maxlength="500" style="width:100%;'+vbInput()+'">'+vbH(u.voorstel||"")+'</textarea>'
+  +'<div style="margin-top:6px"><button class="btn btn-a btn-s" onclick="vbInstBewaar(\'utm_standaard\')">Opslaan</button></div></div>';
+}
+function vbInstBewaar(sl){
+ var v=document.getElementById(sl==="gtm_id"?"vbgtm":"vbutm").value.trim();
+ if(sl==="gtm_id"){v=v.toUpperCase();if(v&&!VB_GTM.test(v)){toast("Een GTM-ID ziet eruit als GTM-ABC1234.");return;}}
+ WS.sb.from("ws_instellingen").update({voorstel:v||null}).eq("sleutel",sl).select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.inst[sl]=r.data;toast("Opgeslagen");render();
+ });
+}
+function vbInstActief(){
+ var g=VB.inst.gtm_id;if(!g||!g.voorstel)return;
+ if(!confirm("GTM-ID "+g.voorstel+" actief zetten?"))return;
+ WS.sb.from("ws_instellingen").update({actief:g.voorstel}).eq("sleutel","gtm_id").select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.inst.gtm_id=r.data;toast("Actief gezet");render();
+ });
+}
+
+/* ---------- Downloads ---------- */
+function vVbDownloads(){
+ var k=vbKop("Downloads");if(!vbMag()||VB.seo===null)return k;
+ return k+'<p style="font-size:12.5px;color:var(--muted);max-width:75ch;margin-bottom:12px">Werkbestanden voor de voorbereiding. De sitemap en de feed zijn concepten: ze gebruiken de voorgestelde adressen, die pas bestaan na de livegang. Geen omzet, voorraadaantallen of inkoop.</p>'
+  +'<div class="ov-taak"><a href="javascript:vbDlAdressen()">Adreslijst (CSV) →</a><p>Alle pagina\'s met huidig adres, voorgesteld adres en de SEO-teksten met hun status.</p></div>'
+  +'<div class="ov-taak"><a href="javascript:vbDlSitemap()">Concept-sitemap (XML) →</a><p>Voorgestelde adressen op '+VB_SITE+'. Nog niet indienen in Search Console.</p></div>'
+  +'<div class="ov-taak"><a href="javascript:vbDlFeed()">Concept-productfeed (TSV) →</a><p>Zichtbare producten per variant: id, titel, link, afbeelding, merk, prijs, beschikbaar ja/nee. GTIN ontbreekt nog; die staat niet in de koppeling met Lightspeed.</p></div>'
+  +'<div class="ov-taak"><a href="javascript:vbDlRedirects()">Verwijzingen (CSV) →</a><p>De lijst met 301-verwijzingen en hun status.</p></div>';
+}
+function vbBewaar(naam,inhoud,type){
+ var b=new Blob([inhoud],{type:type+";charset=utf-8"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download=naam;document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function vbCsv(rijen){return "﻿"+rijen.map(function(r){return r.map(function(c){c=String(c==null?"":c);return /[",;\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(";");}).join("\n");}
+function vbDatum(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam"}).format(new Date());}
+function vbDlAdressen(){
+ var r=[["sleutel","soort","naam","demo-adres","huidig adres","voorgesteld adres","seo-titel","seo-omschrijving","status"]];
+ vbPaginas().forEach(function(p){var s=VB.seo[p.k]||{};r.push([p.k,p.s,p.t,p.demo,p.oud,p.nieuw,s.titel,s.omschrijving,s.status||""]);});
+ vbBewaar("whiskysite-adressen-"+vbDatum()+".csv",vbCsv(r),"text/csv");
+}
+function vbXml(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c];});}
+function vbDlSitemap(){
+ var x='<?xml version="1.0" encoding="UTF-8"?>\n<!-- CONCEPT: voorgestelde adressen, nog niet live. -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+ var gezien={};
+ vbPaginas().forEach(function(p){if(p.s==="gids"&&!p.klaar)return;if(gezien[p.nieuw])return;gezien[p.nieuw]=1;x+='  <url><loc>'+vbXml(VB_SITE+p.nieuw)+'</loc></url>\n';});
+ vbBewaar("whiskysite-sitemap-concept-"+vbDatum()+".xml",x+"</urlset>\n","application/xml");
+}
+function vbDlRedirects(){
+ var r=[["oud pad","nieuw pad","opmerking","status"]];VB.red.forEach(function(x){r.push([x.oud_pad,x.nieuw_pad,x.opmerking,x.status]);});
+ vbBewaar("whiskysite-verwijzingen-"+vbDatum()+".csv",vbCsv(r),"text/csv");
+}
+function vbDlFeed(){
+ toast("Feed wordt opgehaald…");
+ var alle=[];
+ function blok(v){return WS.sb.rpc("ws_feed").range(v,v+999).then(function(r){
+  if(r.error)throw r.error;alle=alle.concat(r.data||[]);if((r.data||[]).length===1000)return blok(v+1000);});}
+ blok(0).then(function(){
+  var t=["id\titem_group_id\ttitle\tlink\timage_link\tbrand\tprice\tavailability\tcondition"];
+  function c(s){return String(s==null?"":s).replace(/[\t\r\n]+/g," ");}
+  alle.forEach(function(x){t.push([x.id,x.item_group_id,c(x.titel),x.url?VB_SITE+"/"+x.url+".html":"",c(x.afbeelding),c(x.merk),
+   x.prijs!=null?Number(x.prijs).toFixed(2)+" EUR":"",x.beschikbaar?"in_stock":"out_of_stock","new"].join("\t"));});
+  vbBewaar("whiskysite-feed-concept-"+vbDatum()+".tsv",t.join("\n")+"\n","text/tab-separated-values");
+  toast(alle.length+" regels in de feed");
+ }).catch(function(e){toast(vbFout(e));});
+}
+
+/* Opnieuw laden na in- of uitloggen. */
+(function wacht(n){
+ if(typeof WS!=="undefined"&&WS.sb){WS.sb.auth.onAuthStateChange(function(){VB.seo=null;VB.red=null;VB.inst=null;VB.fout="";});return;}
+ if(n<80)setTimeout(function(){wacht(n+1);},150);
+})(0);

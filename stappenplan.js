@@ -6,7 +6,7 @@
    is het blad alleen-lezen. Alleen de publieke sleutel wordt gebruikt (WS uit vragenlijst.js).
    Geen geheimen en geen handelscijfers in dit bestand. */
 var SP={stand:{},geladen:false,bezig:false,tabel:true,fout:"",bewaar:"",tab:"overzicht"};
-var SP_VERSIE="15 november 2026";
+var SP_VERSIE="2 december 2026";
 
 var SP_BLAD={
  kort:"De demo wordt een echte testsite. Die komt op een eigen, afgesloten plek op jouw naam: alleen wie jij toelaat, kan erbij. Daar testen we samen de hele site. Pas als jij tevreden bent, praten we over livegang.",
@@ -57,9 +57,12 @@ var SP_STAPPEN=[
  {k:"De testsite klaarzetten",ic:"bouw",t:"Dit doen wij, in jouw accounts. Jij bent alleen nodig bij de punten met Jij of Samen.",items:[
   {id:"s-it2help",w:"samen",t:"Afstemmen met Dennis van it2help",wat:"Een kort overleg over de techniek: het domein, de hosting en de bestaande site. Jij licht Dennis eerst zelf in. Daarna plant John het overleg.",waarom:"Dennis doet jullie IT. Hij moet weten wat er komt, en wij moeten weten wat er nu is ingesteld. Bij livegang is er een instelling nodig bij het domein."},
   {id:"s-2ndchapter",w:"samen",t:"Afstemmen met Dennis van 2ndchapter",wat:"Een kort overleg over Google: de advertenties en de vindbaarheid. Jij licht Dennis eerst zelf in. Daarna plant John het overleg.",waarom:"Advertenties en zoekresultaten wijzen nu naar pagina's van je huidige site. Die moeten bij livegang blijven werken. De testsite zelf blijft onzichtbaar voor Google."},
-  {id:"j-ls-testwinkel",w:"jack",t:"Een testwinkel aanvragen bij Lightspeed",wat:"Je vraagt Lightspeed om een testwinkel naast je echte winkel, en laat die openzetten zolang we testen.",waarom:"Daarin proberen we betalen, acties en bestellen van begin tot eind. Je echte winkel, je klanten en je administratie merken daar niets van."},
+  {id:"j-ls-testwinkel",w:"jack",t:"Een testwinkel aanvragen bij Lightspeed",wat:"Je vraagt Lightspeed om een testwinkel naast je echte winkel, en laat die openzetten zolang we testen. De testwinkel staat er: test-whiskysite.webshopapp.com.",waarom:"Daarin proberen we betalen, acties en bestellen van begin tot eind. Je echte winkel, je klanten en je administratie merken daar niets van."},
+  {id:"j-ls-testsleutel",w:"jack",t:"Een leessleutel maken in de testwinkel",wat:"In de testwinkel maak je een API-sleutel die alleen mag lezen. Daarmee proberen we de koppeling uit zonder aan je echte winkel te komen.",waarom:"De testwinkel is nog leeg. Een eerste ophaalronde laat dus vooral zien dat de verbinding werkt, niet je catalogus.",hoe:["Log in op test-whiskysite.webshopapp.com/admin.","Maak bij de API-instellingen een nieuwe sleutel.","Zet alleen leesrechten aan.","Stuur de sleutel en het secret niet per mail. Bel John, dan zetten jullie ze samen in je Supabase."]},
   {id:"w-opslag",w:"wij",t:"De opslag Whiskysite inrichten",wat:"In jouw Supabase-account, op servers in de Europese Unie.",waarom:"Alles van Whiskysite staat dan bij elkaar, los van de rest."},
   {id:"w-verhuizen",w:"wij",t:"Jouw antwoorden en beelden verhuizen",wat:"Alles wat je tot nu toe hebt ingevuld gaat mee. Je raakt niets kwijt.",waarom:"De testsite moet verder gaan waar de demo ophoudt."},
+  {id:"w-koppelingen",w:"wij",t:"De koppelingen in jouw opslag klaarzetten",wat:"De winkelmand (prijs en voorraad bij het bestellen) en het ophalen van gegevens uit Lightspeed. Het ophalen leest alleen; het schrijft niets in je winkel.",waarom:"Dan werkt de testsite met jouw opslag precies zoals de demo nu."},
+  {id:"w-overstap",w:"wij",t:"Het beheer overzetten naar jouw opslag",wat:"Tot dat moment werkt alles gewoon zoals nu. Vlak voor de overstap halen we wat je intussen hebt ingevuld nog één keer over.",waarom:"Zo raak je niets kwijt van wat je in de tussentijd doet."},
   {id:"w-testsite",w:"wij",t:"De testsite achter een login zetten",wat:"In jouw Cloudflare-account. Een afgesloten adres; zoekmachines kunnen er niet bij.",waarom:"Jouw catalogus en teksten horen niet open op internet te staan zolang we testen."},
   {id:"j-testers",w:"jack",t:"E-mailadressen van de testers doorgeven",wat:"Van iedereen die mee mag kijken. Dat kan in de vraag over het testen.",waarom:"Alleen die adressen krijgen een inlogcode."},
   {id:"s-sleutel",w:"samen",t:"De sleutels van Lightspeed opnieuw instellen",wat:"We bellen en doen dit samen achter het scherm: een nieuwe sleutel om te lezen, een aparte om te schrijven, en de oude gaat weg.",waarom:"Zo kan er niets per ongeluk in je winkel veranderen. Een sleutel sturen we nooit per mail."},
