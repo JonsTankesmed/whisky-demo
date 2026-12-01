@@ -29,9 +29,19 @@ function wsH(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 
 function wsStart(){
  if(WS.sb||typeof supabase==="undefined")return;
+ /* Komt de bezoeker binnen via de link uit de herstelmail, dan staat type=recovery in het adres.
+    De opslag logt dan in met die link; daarna vragen we meteen om een nieuw wachtwoord. */
+ var herstel=/[#&?]type=recovery/.test(location.hash+location.search);
  WS.sb=supabase.createClient(WS.url,WS.sleutel,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"ws-vragenlijst"}});
- WS.sb.auth.getSession().then(function(r){wsNaLogin(r.data&&r.data.session);});
- WS.sb.auth.onAuthStateChange(function(ev,sessie){if(ev==="SIGNED_OUT"){WS.gebruiker=null;WS.rol="";WS.ant={};WS.geladen=false;wsHerteken();}});
+ WS.sb.auth.onAuthStateChange(function(ev,sessie){
+  if(ev==="SIGNED_OUT"){WS.gebruiker=null;WS.rol="";WS.ant={};WS.geladen=false;wsHerteken();}
+  if(ev==="PASSWORD_RECOVERY"&&!WS.wwOpen){herstel=false;wsWwHerstel(sessie);}
+ });
+ WS.sb.auth.getSession().then(function(r){
+  var sessie=r.data&&r.data.session;
+  wsNaLogin(sessie);
+  if(herstel&&sessie&&!WS.wwOpen)wsWwHerstel(sessie);
+ });
 }
 function wsNaLogin(sessie){
  WS.gebruiker=sessie?sessie.user:null;
@@ -106,18 +116,71 @@ function wsLogin(){
  });
 }
 function wsUit(){if(WS.sb)WS.sb.auth.signOut();}
+
+/* ---------- Wachtwoord vergeten, instellen en wijzigen ---------- */
+function wsVergeten(){
+ var e=(document.getElementById("wsmail")||{}).value;e=(e||"").trim();
+ if(!e){toast("Vul eerst je e-mailadres in.");return;}
+ WS.bezig=true;WS.fout="";wsHerteken();
+ WS.sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname}).then(function(r){
+  WS.bezig=false;
+  if(r.error&&/rate|limit|seconds/i.test(r.error.message||"")){WS.fout="Er is net al een mail gestuurd. Wacht een minuut en probeer het dan opnieuw.";}
+  else{WS.melding="Heeft dit adres toegang, dan staat er binnen een paar minuten een mail met een link in je inbox. Open die link en kies daarna een nieuw wachtwoord. Kijk ook bij ongewenste mail.";}
+  wsHerteken();
+ });
+}
+function wsWwHerstel(sessie){
+ if(sessie)wsNaLogin(sessie);
+ setTimeout(function(){if(location.hash.indexOf("#/admin")!==0)location.hash="#/admin";wsWwVenster(true);},50);
+}
+function wsWwVenster(herstel){
+ if(!WS.sb||document.getElementById("wswwlaag"))return;
+ WS.wwOpen=true;
+ var d=document.createElement("div");d.id="wswwlaag";d.className="wswwlaag";
+ d.innerHTML='<div class="wslogin wswwvak" role="dialog" aria-modal="true" aria-labelledby="wswwkop">'
+  +'<b id="wswwkop">'+(herstel?'Kies een nieuw wachtwoord':'Wachtwoord wijzigen')+'</b>'
+  +'<p>Minstens 10 tekens. Een zin van een paar woorden is sterk en goed te onthouden.</p>'
+  +'<p class="wsfout" id="wswwfout" style="display:none"></p>'
+  +'<div class="wsvelden" style="flex-direction:column">'
+  +'<input id="wsww1" type="password" autocomplete="new-password" placeholder="Nieuw wachtwoord">'
+  +'<input id="wsww2" type="password" autocomplete="new-password" placeholder="Nog een keer" onkeydown="if(event.key===\'Enter\')wsWwOpslaan()">'
+  +'</div><div style="display:flex;gap:8px;margin-top:12px">'
+  +'<button class="btn btn-a btn-s" id="wswwknop" onclick="wsWwOpslaan()">Opslaan</button>'
+  +'<button class="btn btn-g btn-s" onclick="wsWwSluit()">'+(herstel?'Later':'Annuleren')+'</button></div></div>';
+ document.body.appendChild(d);
+ var i=document.getElementById("wsww1");if(i)i.focus();
+}
+function wsWwSluit(){var d=document.getElementById("wswwlaag");if(d)d.remove();WS.wwOpen=false;}
+function wsWwOpslaan(){
+ var a=document.getElementById("wsww1").value,b=document.getElementById("wsww2").value,f=document.getElementById("wswwfout"),k=document.getElementById("wswwknop");
+ var fout=function(m){f.textContent=m;f.style.display="block";};
+ if(a.length<10)return fout("Het wachtwoord is te kort: minstens 10 tekens.");
+ if(a!==b)return fout("De twee wachtwoorden zijn niet gelijk.");
+ k.disabled=true;k.textContent="Bezig…";
+ WS.sb.auth.updateUser({password:a}).then(function(r){
+  k.disabled=false;k.textContent="Opslaan";
+  if(r.error){
+   var m=r.error.message||"";
+   fout(/different|same/i.test(m)?"Dit is je huidige wachtwoord. Kies een ander.":/weak|pwned|leak/i.test(m)?"Dit wachtwoord is te zwak of komt voor in gelekte lijsten. Kies een ander.":/session|jwt|expired/i.test(m)?"De link is verlopen. Vraag een nieuwe aan via Wachtwoord vergeten.":"Opslaan lukte niet. Probeer het opnieuw.");
+   return;
+  }
+  WS.melding="";wsWwSluit();toast("Je nieuwe wachtwoord is opgeslagen.");wsHerteken();
+ });
+}
 function wsLoginBlok(doel){
  if(!WS.sb)return '<div class="sync-box"><b>Opslaan niet beschikbaar</b><p>De verbinding met de opslag kon niet worden geladen. Ververs de pagina.</p></div>';
  return '<div class="wslogin"><b>Log in om '+doel+'</b>'
   +'<p>Je antwoorden worden dan veilig bewaard, op elk apparaat. Zonder login kun je meekijken maar niets opslaan.</p>'
   +(WS.fout?'<p class="wsfout">'+wsH(WS.fout)+'</p>':'')
+  +(WS.melding?'<p class="wsmelding">'+wsH(WS.melding)+'</p>':'')
   +'<div class="wsvelden"><input id="wsmail" type="email" autocomplete="username" placeholder="E-mailadres">'
   +'<input id="wsww" type="password" autocomplete="current-password" placeholder="Wachtwoord" onkeydown="if(event.key===\'Enter\')wsLogin()">'
-  +'<button class="btn btn-a btn-s" onclick="wsLogin()"'+(WS.bezig?' disabled':'')+'>'+(WS.bezig?'Bezig…':'Inloggen')+'</button></div></div>';
+  +'<button class="btn btn-a btn-s" onclick="wsLogin()"'+(WS.bezig?' disabled':'')+'>'+(WS.bezig?'Bezig…':'Inloggen')+'</button></div>'
+  +'<p style="margin:8px 0 0"><a href="javascript:wsVergeten()">Wachtwoord vergeten of nog geen wachtwoord?</a></p></div>';
 }
 function wsStatusRegel(lijst){
  if(!WS.gebruiker)return "";
- return '<p class="wsstatus">Ingelogd als <b>'+wsH(WS.naam||WS.gebruiker.email)+'</b> · antwoorden worden direct opgeslagen · <a href="javascript:wsUit()">uitloggen</a></p>'
+ return '<p class="wsstatus">Ingelogd als <b>'+wsH(WS.naam||WS.gebruiker.email)+'</b> · antwoorden worden direct opgeslagen · <a href="javascript:wsWwVenster(false)">wachtwoord wijzigen</a> · <a href="javascript:wsUit()">uitloggen</a></p>'
   +(lijst?wsVerwOverzicht(lijst):'');
 }
 function wsVerwOverzicht(lijst){
