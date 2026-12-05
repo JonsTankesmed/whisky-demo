@@ -5,7 +5,10 @@
 // Alleen lezen uit Supabase; raakt Lightspeed niet.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const TOEGESTAAN = ["https://jonstankesmed.github.io", "https://www.whiskysite.nl", "http://localhost:8765"];
+// Toegestane websites (CORS). Per omgeving instelbaar met het geheim WS_TOEGESTAAN
+// (komma-gescheiden, bv. "http://localhost:8768"); zonder instelling geldt de vaste lijst.
+const TOEGESTAAN = (Deno.env.get("WS_TOEGESTAAN") ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+  .concat(["https://jonstankesmed.github.io", "https://www.whiskysite.nl", "http://localhost:8765"]);
 const cors = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && TOEGESTAAN.includes(origin) ? origin : TOEGESTAAN[0],
   "Access-Control-Allow-Headers": "content-type, apikey, authorization, x-client-info",

@@ -9,6 +9,11 @@
 // prijshistorie per dag (bewijs voor de 30-dagenregel). Nieuw onderdeel "acties": categorieën,
 // productkoppelingen van actiecategorieën (aanbieding/restant/actie/sale/korting) en kortingsregels.
 // Kortingsregels zonder leesrecht (HTTP 403) laten de sync niet mislukken; dat komt in de melding.
+// v9 (03-12-2026): onderdeel "prijzen": elke nacht alle varianten (prijs, oude prijs, voorraad) en
+// dus een volledige prijshistorie per dag, voor de 30-dagenregel. Wordt aangeroepen door de geplande
+// taak ws-prijssync (pg_cron) met de kop x-ws-cron; die sleutel staat alleen in de Vault van de
+// database en wordt via ws_cron_ok() gecontroleerd. De geplande taak mag alleen "prijzen" draaien.
+// Waar een vervolgportie moet beginnen, staat in de logregel (kolom vervolg).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const CORS = {
@@ -25,6 +30,7 @@ const PER_PAGINA = 250;
 const FASEN_CAT = ["merken", "producten", "varianten"] as const;
 const FASEN_ORD = ["orders"] as const;
 const FASEN_ACT = ["categorieen", "koppelingen", "kortingen"] as const;
+const FASEN_PRIJS = ["varianten"] as const;
 type Fase = "merken" | "producten" | "varianten" | "orders" | "categorieen" | "koppelingen" | "kortingen";
 const ORDER_DAGEN = 90;
 const ACTIE_RE = /aanbied|restant|actie|sale|korting|deal|outlet|op=op|black ?friday|uitverkoop/i;
@@ -73,15 +79,25 @@ Deno.serve(async (req) => {
   const userDb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
-  const { data: mag } = await userDb.rpc("ws_heeft_toegang");
-  if (mag !== true) return json({ fout: "geen toegang" }, 403);
+  const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const cronSleutel = req.headers.get("x-ws-cron");
+  let doorCron = false;
+  if (cronSleutel) {
+    const { data: ok } = await db.rpc("ws_cron_ok", { sleutel: cronSleutel });
+    if (ok !== true) return json({ fout: "geen toegang" }, 403);
+    doorCron = true;
+  } else {
+    const { data: mag } = await userDb.rpc("ws_heeft_toegang");
+    if (mag !== true) return json({ fout: "geen toegang" }, 403);
+  }
 
   let body: { soort?: string; onderdeel?: string; log_id?: number; fase?: string; pagina?: number } = {};
   try { body = await req.json(); } catch { /* leeg */ }
+  if (doorCron) { body.onderdeel = "prijzen"; body.soort = "volledig"; }
   const soort = ["volledig", "incrementeel", "test"].includes(body.soort ?? "") ? body.soort! : "test";
-  const onderdeel = body.onderdeel === "orders" ? "orders" : body.onderdeel === "acties" ? "acties" : "catalogus";
-  const FASEN: readonly Fase[] = onderdeel === "orders" ? FASEN_ORD : onderdeel === "acties" ? FASEN_ACT : FASEN_CAT;
-  const db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const onderdeel = ["orders", "acties", "prijzen"].includes(body.onderdeel ?? "") ? body.onderdeel! : "catalogus";
+  const FASEN: readonly Fase[] = onderdeel === "orders" ? FASEN_ORD : onderdeel === "acties" ? FASEN_ACT
+    : onderdeel === "prijzen" ? FASEN_PRIJS : FASEN_CAT;
 
   // Vervolg of nieuw?
   let logId: number | null = null, fase: Fase = FASEN[0], pagina = 1, p = 0, v = 0, merkenTotaal = 0;
@@ -114,7 +130,7 @@ Deno.serve(async (req) => {
   try {
     // Incrementeel: alleen wat sinds de laatste geslaagde niet-test-sync (min. 1 uur marge) is gewijzigd.
     const extra: Record<string, string> = {};
-    if (soort === "incrementeel" && onderdeel !== "acties") {
+    if (soort === "incrementeel" && onderdeel !== "acties" && onderdeel !== "prijzen") {
       const basis = () => db.from("ws_ls_sync_log").select("gestart_op")
         .eq("status", "ok").neq("soort", "test").order("gestart_op", { ascending: false }).limit(1);
       let { data: laatst, error: kolomFout } = await basis().eq("onderdeel", onderdeel).maybeSingle();
@@ -130,6 +146,7 @@ Deno.serve(async (req) => {
       // Tijdbudget op: terugmelden waar we verder moeten.
       if (Date.now() - start > BUDGET_MS) {
         await opslaanTellers(merkenTotaal ? merkenTotaal + " merken" : undefined);
+        await db.from("ws_ls_sync_log").update({ vervolg: { fase, pagina } }).eq("id", logId);
         return json({ status: "verder", soort, onderdeel, log_id: logId, fase, pagina, producten: p, varianten: v });
       }
       const pad = fase;
@@ -274,6 +291,11 @@ Deno.serve(async (req) => {
       await sleep(1100);                                  // Lightspeed rate limit
     }
 
+    if (onderdeel === "prijzen") {
+      await db.from("ws_ls_sync_log").update({ status: "ok", klaar_op: nu(), producten_bijgewerkt: 0, varianten_bijgewerkt: v,
+        vervolg: null, melding: v + " varianten · prijshistorie " + vandaagNL() }).eq("id", logId);
+      return json({ status: "ok", soort, onderdeel, log_id: logId, varianten: v });
+    }
     if (onderdeel === "acties") {
       await db.from("ws_ls_sync_log").update({ status: "ok", klaar_op: nu(), producten_bijgewerkt: p, varianten_bijgewerkt: v,
         melding: p + " categorieën · " + v + " productkoppelingen in actiecategorieën · " + kortingMelding }).eq("id", logId);
