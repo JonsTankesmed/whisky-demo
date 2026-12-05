@@ -88,5 +88,19 @@ console.log(" ", t4);
 vb4.forEach((v) => console.log("    zeker maar andere fles:", v));
 if (t4.zeker) fout += t4.zeker;
 
+// 5. Ander merk: zelfde bottelaar en reeks, andere distilleerderij. Mag geen voorstel opleveren.
+kop("5. Ander merk met andere titel moet 'geen' zijn; gelijke titel met ander merk blijft 'twijfel'");
+const bow = KENNIS.find((k) => /^Bowmore 10 Years Old 2015 Cadenhead Original Collection .*Sample/.test(k.name));
+const sing = KENNIS.find((k) => /^Singleton Radiant Spring Garden/.test(k.name));
+[
+  [bow && { titel: bow.name.replace(/^Bowmore/, "Laphroaig"), merk: "Laphroaig" }, "geen"],
+  [sing && { titel: sing.name, merk: "Singleton Of Dufftown" }, "twijfel"],
+].forEach(([p, verwacht]) => {
+  if (!p) { fout++; console.log("  FOUT: voorbeeldfles staat niet meer in de kennisbank"); return; }
+  const r = WK.zoek(ix, p);
+  if (r.zekerheid !== verwacht) fout++;
+  console.log("  " + (r.zekerheid === verwacht ? "goed" : "FOUT"), "·", p.titel, "->", r.zekerheid, "·", r.reden);
+});
+
 console.log("\n" + (fout ? "NIET GOED: " + fout + " fout(en)" : "Alles goed."));
 process.exit(fout ? 1 : 0);

@@ -105,7 +105,9 @@
   /* Een ander getal (leeftijd, jaartal, vatnummer) is een andere fles. */
   var mijn=k.woorden.filter(isGetal).sort().join(" "),zijn=b.it.k.woorden.filter(isGetal).sort().join(" ");
   if(mijn!==zijn)reden="ander getal in de titel (leeftijd, jaartal of vat)";
-  if(b.score<0.75||b.botsing||mijn!==zijn)return{kennis_id:null,zekerheid:"geen",score:b.score,reden:"lijkt het meest op een andere fles: "+reden,kandidaten:top};
+  /* Een ander merk met een andere titel is een andere fles (zelfde bottelaar, andere distilleerderij).
+     Alleen bij een woordelijk gelijke titel blijft het een geval om na te kijken. */
+  if(b.score<0.75||b.botsing||mijn!==zijn||!b.merk&&!b.gelijk)return{kennis_id:null,zekerheid:"geen",score:b.score,reden:"lijkt het meest op een andere fles: "+reden,kandidaten:top};
   return{kennis_id:b.it.id,zekerheid:"twijfel",score:b.score,reden:reden,kandidaten:top};
  }
  /* Koppelt een hele lijst. Twee winkelproducten mogen niet zeker aan dezelfde fles hangen. */
