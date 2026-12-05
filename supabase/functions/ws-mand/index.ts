@@ -35,11 +35,30 @@ Deno.serve(async (req) => {
   if (error) return json({ fout: "opzoeken mislukt" }, 500);
 
   // Per product één variant: bij voorkeur een die te koop is, anders de eerste.
+  type Regel = { ls_id: number; product_ls_id: number; prijs_incl: number | null; voorraad: number | null; voorraad_bijgehouden: boolean | null };
   const uit: Record<string, { variant: number; prijs: number | null; te_koop: boolean }> = {};
-  for (const r of data ?? []) {
-    const te_koop = !(r.voorraad_bijgehouden && (r.voorraad ?? 0) <= 0);
-    const k = String(r.product_ls_id), al = uit[k];
-    if (!al || (!al.te_koop && te_koop)) uit[k] = { variant: r.ls_id, prijs: r.prijs_incl, te_koop };
+  const neem = (rijen: Regel[] | null, sleutel: (r: Regel) => string | undefined) => {
+    for (const r of rijen ?? []) {
+      const k = sleutel(r); if (!k) continue;
+      const te_koop = !(r.voorraad_bijgehouden && (r.voorraad ?? 0) <= 0), al = uit[k];
+      if (!al || (!al.te_koop && te_koop)) uit[k] = { variant: r.ls_id, prijs: r.prijs_incl, te_koop };
+    }
+  };
+  neem(data as Regel[], (r) => String(r.product_ls_id));
+
+  // Niet gevonden op nummer: de site kent de fles onder het nummer van de kennisbank. Staat die
+  // fles in deze winkel onder een ander nummer (testwinkel), dan wijst ws_koppeling de weg.
+  // Alleen zekere koppelingen. Bestaat de tabel niet, dan blijft het bij het resultaat op nummer.
+  const mist = ids.filter((i) => !uit[String(i)]);
+  if (mist.length) {
+    const { data: kop } = await db.from("ws_koppeling").select("ls_id,kennis_id")
+      .in("kennis_id", mist.map(String)).eq("zekerheid", "zeker");
+    if (kop?.length) {
+      const naar = new Map(kop.map((k) => [Number(k.ls_id), String(k.kennis_id)]));
+      const { data: v2 } = await db.from("ws_ls_varianten")
+        .select("ls_id,product_ls_id,prijs_incl,voorraad,voorraad_bijgehouden").in("product_ls_id", [...naar.keys()]);
+      neem(v2 as Regel[], (r) => naar.get(Number(r.product_ls_id)));
+    }
   }
   return json({ producten: uit }, 200);
 });

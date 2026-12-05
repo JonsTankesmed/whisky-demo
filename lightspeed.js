@@ -44,6 +44,7 @@ function lsDraai(soort,vervolg,onderdeel){
   }
   else toast(onderdeel==="orders"?"Orders opgehaald: "+lsNl(d.orders):onderdeel==="acties"?"Acties gelezen: "+lsNl(d.categorieen)+" categorieën, "+lsNl(d.koppelingen)+" producten in actiecategorieën · "+(d.kortingen||""):"Sync klaar: "+lsNl(d.producten)+" producten, "+lsNl(d.varianten)+" varianten");
   lsVernieuw();LO.rij=null;LD.d=null;if(typeof wsHerteken==="function")wsHerteken();
+  if(onderdeel==="catalogus"&&!r.error&&d.status==="ok")kpDraai();
  }).catch(function(){LS.bezig=false;LS.voortgang="";toast("Sync onderbroken. Start opnieuw; een halve sync wordt na 15 minuten vanzelf afgesloten.");lsVernieuw();});
 }
 function lsNietIngelogd(){
@@ -92,7 +93,95 @@ function vLsSync(){
  +(log.length?'<table class="atable"><tr><th>Gestart</th><th>Onderdeel · soort</th><th>Producten</th><th>Varianten</th><th>Status</th></tr>'
   +log.map(function(l){return '<tr><td>'+lsTijd(l.gestart_op)+'</td><td>'+(l.onderdeel==="orders"?"orders":l.onderdeel==="acties"?"acties":l.onderdeel==="prijzen"?"prijzen (nachtelijk)":"catalogus")+' · '+l.soort+'</td><td>'+lsNl(l.producten_bijgewerkt)+'</td><td>'+lsNl(l.varianten_bijgewerkt)+'</td>'
   +'<td><span class="st '+(l.status==="ok"?"ok":"warn")+'" title="'+wsH(l.melding||"")+'">'+(l.status==="ok"?"OK":l.status==="bezig"?"Bezig":"Fout")+'</span></td></tr>';}).join("")+'</table>':'')
- +'<p style="font-size:12px;color:var(--muted);margin-top:12px">De sync leest producten, prijzen (ook de doorgestreepte prijs, met een dagelijkse prijshistorie; elke nacht rond 2 uur leest een geplande taak alle prijzen) en voorraad; \'Acties lezen\' haalt categorieën, actiecategorieën en kortingsregels op. Er wordt niets in Lightspeed gewijzigd. Een volledige sync loopt in porties van anderhalve minuut en gaat vanzelf door zolang dit tabblad open is.</p>';
+ +'<p style="font-size:12px;color:var(--muted);margin-top:12px">De sync leest producten, prijzen (ook de doorgestreepte prijs, met een dagelijkse prijshistorie; elke nacht rond 2 uur leest een geplande taak alle prijzen) en voorraad; \'Acties lezen\' haalt categorieën, actiecategorieën en kortingsregels op. Er wordt niets in Lightspeed gewijzigd. Een volledige sync loopt in porties van anderhalve minuut en gaat vanzelf door zolang dit tabblad open is.</p>'
+ +vKoppeling();
+}
+
+/* ---------- Koppeling met de kennisbank ----------
+   Smaakprofiel, proefnotities en producenttekst hangen aan het productnummer van de winkel waar
+   de kennisbank uit is opgebouwd. Heeft een fles in deze winkel een ander nummer (testwinkel),
+   dan zoekt koppeling.js hem terug op titel en merk. De uitkomst gaat naar ws_koppeling, zodat de
+   winkelmand (ws-mand) de juiste fles vindt. Alleen lezen uit Lightspeed-gegevens; niets terug. */
+var KP={r:null,bezig:false,fout:"",stap:"",bewaard:null,alles:false,ix:null,auto:false};
+function kpKennis(){return typeof CATALOGUS_LOKAAL!=="undefined"&&CATALOGUS_LOKAAL&&CATALOGUS_LOKAAL.length?CATALOGUS_LOKAAL:null;}
+function kpDraai(){
+ if(KP.bezig||!lsKlaar())return;
+ var kennis=kpKennis();
+ if(!kennis||typeof WK_ZOEK==="undefined"){KP.fout="kennis";wsHerteken();return;}
+ KP.bezig=true;KP.fout="";KP.bewaard=null;KP.stap="Producten lezen…";wsHerteken();
+ var alle=[],stap=1000;
+ function blad(van){
+  return WS.sb.from("ws_ls_producten").select("ls_id,titel,merk,controle:ruwe_data->>data03").order("ls_id").range(van,van+stap-1).then(function(r){
+   if(r.error)throw r.error;
+   var d=r.data||[];alle=alle.concat(d);
+   if(d.length===stap&&alle.length<40000){KP.stap="Producten lezen… "+lsNl(alle.length);wsHerteken();return blad(van+stap);}
+  });
+ }
+ blad(0).then(function(){
+  if(!KP.ix)KP.ix=WK_ZOEK.index(kennis);
+  alle.forEach(function(p){p.controle=/^\d{1,12}$/.test(String(p.controle||"").trim())?String(p.controle).trim():null;});
+  KP.r=WK_ZOEK.koppel(KP.ix,alle);
+  var rijen=KP.r.filter(function(r){return r.reden!=="zelfde nummer"&&r.zekerheid!=="geen";}).map(function(r){
+   return{ls_id:r.ls_id,kennis_id:r.kennis_id,zekerheid:r.zekerheid,score:r.score,reden:r.reden,controle_id:r.controle};});
+  KP.stap="Koppeling bewaren…";wsHerteken();
+  return WS.sb.rpc("ws_koppeling_zet",{rijen:rijen});
+ }).then(function(r){
+  KP.bezig=false;KP.stap="";
+  if(r.error)KP.fout=/ws_koppeling|does not exist|42883|42P01|PGRST20/.test((r.error.message||"")+(r.error.code||""))?"inrichting":"bewaren";
+  else KP.bewaard=r.data;
+  wsHerteken();
+ }).catch(function(){KP.bezig=false;KP.stap="";KP.fout="laden";wsHerteken();});
+}
+/* Wat de site bij deze fles heeft gevonden. */
+function kpVondst(id){
+ var k=KP.ix&&KP.ix.opId[String(id)],uit=[];if(!k)return uit;
+ var p=(kpKennis()||[]).find(function(x){return String(x.id)===String(id);})||{};
+ if(p.t&&p.t.length)uit.push("smaakprofiel");
+ if(typeof WINKELTEKST!=="undefined"&&WINKELTEKST[id])uit.push("proefnotities");
+ if(typeof PRODUCENTTEKST!=="undefined"&&PRODUCENTTEKST.p&&PRODUCENTTEKST.p[id])uit.push("producenttekst");
+ if(p._ouder)uit.push("sample bij fles");
+ return uit;
+}
+function vKoppeling(){
+ var h='<h3 style="font-size:16px;margin:28px 0 6px">Koppeling met de kennisbank</h3>'
+ +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Smaakprofiel, proefnotities en producenttekst hangen aan het productnummer. Heeft een fles in deze winkel een ander nummer, dan zoekt het beheer hem terug op titel en merk. Alleen een koppeling zonder twijfel telt mee; de rest staat hieronder om na te kijken.</p>';
+ if(!kpKennis()||typeof WK_ZOEK==="undefined")return h+'<div class="sync-box"><b>Kennisbank niet geladen</b><p>Deze pagina heeft de catalogus met smaakprofielen nodig om te kunnen koppelen.</p></div>';
+ /* Kleine winkel (testwinkel): meteen koppelen bij openen. Grote winkel: op de knop of na een sync. */
+ if(!KP.r&&!KP.bezig&&!KP.fout&&!KP.auto&&LS.tel!=null&&LS.tel>0&&LS.tel<=2000){KP.auto=true;setTimeout(kpDraai,0);}
+ var knop='<button class="btn btn-g btn-s" '+(KP.bezig?'disabled':'')+' onclick="kpDraai()">'+(KP.bezig?'Bezig…':KP.r?'Opnieuw koppelen':'Koppelen')+'</button>';
+ if(KP.bezig)return h+knop+'<div class="bouwband" style="margin-top:12px"><b>Koppelen loopt.</b> '+wsH(KP.stap)+'</div>';
+ if(KP.fout==="laden")return h+knop+'<p class="wsfout" style="margin-top:10px">Producten lezen mislukt.</p>';
+ if(!KP.r)return h+knop+'<p style="font-size:12.5px;color:var(--muted);margin-top:10px">'+(LS.tel?'Nog niet gekoppeld in deze sessie. Na elke catalogussync gebeurt dit vanzelf.':'Er zijn nog geen producten. Draai eerst een sync.')+'</p>';
+ var r=KP.r,nr=r.filter(function(x){return x.reden==="zelfde nummer";}).length,
+  los=r.filter(function(x){return x.reden!=="zelfde nummer";}),
+  zeker=los.filter(function(x){return x.zekerheid==="zeker";}),twijfel=los.filter(function(x){return x.zekerheid==="twijfel";}),geen=los.filter(function(x){return x.zekerheid==="geen";});
+ var kpi=function(t,b,k){return '<div class="kpi"><span>'+t+'</span><b>'+b+'</b><small>'+k+'</small></div>';};
+ h+='<div class="kpis">'+kpi("Op nummer",lsNl(nr),"zelfde nummer als de kennisbank")
+  +kpi("Op titel en merk",lsNl(zeker.length),"zonder twijfel gevonden")
+  +kpi("Nakijken",lsNl(twijfel.length),"lijkt erop, niet zeker")
+  +kpi("Niet in de kennisbank",lsNl(geen.length),"nieuwe of andere producten")+'</div>';
+ var metC=los.filter(function(x){return x.controle;});
+ if(metC.length){var goed=metC.filter(function(x){return x.zekerheid==="zeker"&&x.kennis_id===x.controle;}).length;
+  h+='<div class="sync-box"><b>'+(goed===metC.length?'● ':'○ ')+'Controle met veld Data_03: '+goed+' van '+metC.length+' goed</b><p>In de testwinkel staat het nummer uit de echte winkel in Data_03. Het zoeken gebruikt dat veld niet; het dient alleen om de uitkomst te controleren.</p></div>';}
+ if(KP.fout==="inrichting")h+='<div class="sync-box"><b>Nog niet bewaard</b><p>De tabel voor de koppeling ontbreekt. Voer eenmalig <code>ws_koppeling.sql</code> uit in Supabase. Tot dan vindt de winkelmand deze flessen niet.</p></div>';
+ else if(KP.fout==="bewaren")h+='<p class="wsfout">De koppeling is berekend maar niet bewaard. Probeer het opnieuw.</p>';
+ h+=knop;
+ var toon=twijfel.concat(geen,zeker),max=KP.alles?toon.length:60;
+ if(toon.length){
+  h+='<table class="atable" style="margin-top:14px"><tr><th>Product in de winkel</th><th>Fles in de kennisbank</th><th>Gevonden</th><th>Koppeling</th></tr>'
+  +toon.slice(0,max).map(function(x){
+   var k=x.kennis_id&&KP.ix.opId[x.kennis_id],v=x.zekerheid==="zeker"?kpVondst(x.kennis_id):[];
+   var mis=x.controle&&!(x.zekerheid==="zeker"&&x.kennis_id===x.controle);
+   var kand=!k&&x.kandidaten&&x.kandidaten[0];
+   return '<tr><td><b>'+wsH(x.titel||"")+'</b><br><span style="color:var(--muted)">'+wsH(x.merk||"")+'</span></td>'
+   +'<td>'+(k?wsH(k.naam):kand?'<span style="color:var(--muted)">lijkt op: '+wsH(kand.naam)+'</span>':'<span style="color:var(--muted)">—</span>')+'</td>'
+   +'<td>'+(v.length?v.map(function(w){return '<span class="st ok" style="margin:0 4px 4px 0;display:inline-block">'+w+'</span>';}).join(""):'<span style="color:var(--muted)">—</span>')+'</td>'
+   +'<td><span class="st '+(x.zekerheid==="zeker"&&!mis?"ok":"warn")+'" title="'+wsH(x.reden||"")+'">'+(x.zekerheid==="zeker"?"Zeker":x.zekerheid==="twijfel"?"Nakijken":"Niet gevonden")+'</span>'
+   +(mis?'<br><span style="font-size:11.5px;color:#a33">Data_03 zegt '+wsH(x.controle)+'</span>':'')
+   +'<br><span style="font-size:11.5px;color:var(--muted)">'+wsH(x.reden||"")+'</span></td></tr>';}).join("")+'</table>';
+  if(toon.length>max)h+='<p style="margin-top:10px"><button class="btn btn-g btn-s" onclick="KP.alles=true;wsHerteken()">Toon alle '+lsNl(toon.length)+'</button></p>';
+ }
+ return h+'<p style="font-size:12px;color:var(--muted);margin-top:12px">Het land in het SKU-veld en het EAN-veld doen niet mee. Zeker betekent: dezelfde woorden en getallen in de titel, dezelfde inhoud en hetzelfde alcoholpercentage, het merk klopt en er is precies één fles die past.'+(KP.bewaard!=null?' Bewaard: '+lsNl(KP.bewaard)+' koppelingen.':'')+'</p>';
 }
 
 /* ---------- Orders (alleen lezen) ----------

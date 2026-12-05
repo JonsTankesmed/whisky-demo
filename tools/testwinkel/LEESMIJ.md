@@ -31,6 +31,11 @@ EAN-veld gebruiken we niet. Daarom draagt kolom `Data_03` het product-id uit de 
 alleen de controlesleutel voor deze proef: de verrijking moet het juiste product vinden op titel en
 merk, en `Data_03` laat zien of dat gelukt is. In de echte winkel blijft Data_03 leeg.
 
+De koppeling staat in `koppeling.js`. Na een catalogussync draait hij vanzelf in het beheer
+(Lightspeed-verbinding > Koppeling met de kennisbank) en bewaart de uitkomst in `ws_koppeling`
+(eenmalig `supabase/ws_koppeling.sql` uitvoeren). De winkelmand (`ws-mand`) zoekt daarmee het
+juiste product in de testwinkel. Zonder winkel toetsen: `node tools/koppeltoets.js`.
+
 ## Bron
 Gemaakt op 2026-12-05 uit de gesynchroniseerde catalogus (Supabase TankeSmed-Web, `ws_ls_producten`
 en `ws_ls_varianten`). Omschrijvingen zijn ingekort en ontdaan van `div`-tags (Lightspeed staat die
