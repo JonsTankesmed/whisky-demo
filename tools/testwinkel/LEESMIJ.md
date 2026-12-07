@@ -16,6 +16,17 @@ dan zetten we de 20 flessen eerst in het beheer klaar. In de echte winkel komt d
    van het sjabloon (Download Template), pas dan de kolomkop aan, niet de inhoud.
 4. Na de import: in het beheer > Lightspeed een catalogussync starten (testsite, `node tools/testsite.js`).
 
+## Kale variant: alleen titel, foto en een fictieve prijs
+`testflessen-kaal.csv` bevat dezelfde 20 flessen, maar zonder merk, omschrijving, voorraad en echte
+prijs. Elke fles krijgt een eigen, duidelijk verzonnen prijs (€ 11,95 tot en met € 30,95, steeds € 1
+hoger). Zo zie je op de site meteen of de prijs uit de testwinkel komt en niet uit de kennisbank.
+Alle andere informatie moet de site zelf uit de kennisbank halen.
+Kolommen: `Internal_ID`, `Visible`, `NL_Title_Short`, `Price`, `Images` en `Data_03`. `Data_03` is
+alleen de controlesleutel en is niet zichtbaar voor de klant.
+Koppeltoets zonder merk (7 december): 20 van de 20 goed. Omdat het merk ontbreekt, test deze
+variant de oude-prijscontrole (The Lakes) en de voorraad niet. Voor het importeren gelden dezelfde
+stappen en dezelfde voorwaarde (Jacks "ja").
+
 ## Waarom deze 20
 - 10 met een producenttekst én eigen proefnotities, 10 met alleen eigen proefnotities.
 - Fles en sample van dezelfde whisky (Laphroaig Select Oak, Glenallachie 15): koppeling fles ↔ sample.
