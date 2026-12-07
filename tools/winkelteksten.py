@@ -32,10 +32,29 @@ def kopje(k):
     return k[:1].upper() + k[1:].lower()
 
 
+# Kapotte tekens (mojibake): UTF-8 die ooit als Windows-1252 is gelezen, zoals "â€œ" voor "“".
+# Zo'n reeks wordt teruggezet als hij precies terug te rekenen is; anders blijft hij staan.
+# Een losse "â" tussen spaties is een gedachtestreepje waarvan de rest verloren ging.
+_CP1252 = "".join(bytes([i]).decode("cp1252") for i in range(0x80, 0x100) if i not in (0x81, 0x8D, 0x8F, 0x90, 0x9D))
+_MOJI = re.compile("[Â-ô][" + re.escape(_CP1252) + "]+")
+
+
+def herstel(t):
+    def terug(m):
+        try:
+            return m.group(0).encode("cp1252").decode("utf-8")
+        except UnicodeError:
+            return m.group(0)
+    t = _MOJI.sub(terug, t)
+    # "â€" zonder derde teken: het sluitende aanhalingsteken (byte 0x9D bestaat niet in Windows-1252).
+    t = t.replace("â€", "”")
+    return re.sub(r"(?<= )â(?= )", "–", t)
+
+
 def blokken(txt):
     uit = []
     for b in txt:
-        t = re.sub(r"\s{2,}", " ", html.unescape(b.get("t") or "")).strip()
+        t = re.sub(r"\s{2,}", " ", herstel(html.unescape(b.get("t") or ""))).strip()
         if not t:
             continue
         r = {"t": t}

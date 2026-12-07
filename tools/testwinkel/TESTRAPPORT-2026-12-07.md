@@ -125,7 +125,7 @@ het beheer niet aan te roepen.
 | Geen toegang tot whiskysite-test voor Claude | **John** | Het project toevoegen aan de Supabase-koppeling (andere organisatie), of zelf in de SQL-editor controleren: `select * from cron.job where jobname='ws-prijssync'`, `select name from vault.secrets where name like 'ws_cron%'` en de versie van `ws-ls-sync`. |
 | Geen login op het beheer van de testsite | **John** | Een testaccount in whiskysite-test (rol beheer) en zelf inloggen, of het wachtwoord in een lokaal, niet-gecommit bestand. Dan de catalogussync en de koppeling starten. |
 | Pop-up van afrekenen niet automatisch te testen | **John** | Na de import: in de testsite zelf op "Afrekenen" klikken en controleren dat de fles in de winkelwagen van de testwinkel staat. Stop vóór betalen. |
-| Kapotte tekens in de Select Oak-omschrijving | **code** | Bron in de kennisbank of catalogus repareren (mojibake `â€œ`), daarna opnieuw genereren. |
+| ~~Kapotte tekens in de Select Oak-omschrijving~~ | **code**, opgelost | `tools/winkelteksten.py` herstelt mojibake nu bij het genereren; `winkelteksten.js` opnieuw gemaakt (Select Oak plus 18 andere tekstblokken met dezelfde fout). |
 | Tekst "Whiskysite.nl" bij afrekenen op de testsite | **code** (optioneel) | In `testsite.js` ook de knoptekst vervangen, of laten zo. |
 
 ## Volgorde om de proef af te maken
