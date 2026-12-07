@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "testsite",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/testsite.js"],
+      "port": 8768
+    }
+  ]
+}
