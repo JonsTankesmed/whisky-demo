@@ -78,7 +78,11 @@ Lightspeed, dus Jack beheert ze daar zoals nu.
   bijvoorbeeld een testprovider of "betalen in de winkel").
 - **Leeftijdscontrole.** Er zit nu geen leeftijdscontrole in de checkout van de testwinkel.
 
-## Advies
+## Keuze (8 december)
+John kiest route 2: afrekenen op de eigen site, in de eigen huisstijl. Route 1 (nieuwe checkout in huisstijl)
+blijft in de testwinkel staan als vergelijking.
+
+## Advies (vóór de keuze)
 Begin met route 1 voor een snelle, veilige stap; die werkt meteen met alles wat Jack al heeft ingesteld.
 Bouw route 2 als de eigen look and feel in de afrekenstappen het waard is. Het voorbeeld laat zien hoe dat
 eruitziet. Vragen voor Jack bij route 2: mag de site bestellingen aanmaken, en welke betaalmethodes en
