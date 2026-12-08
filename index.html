@@ -891,6 +891,8 @@ footer.voetmini .f18{padding-bottom:22px}
 .gidshero .beeldcredit{position:relative;z-index:1;padding:0 28px 14px;margin:0}
 .gidsmerk{flex:0 0 auto;width:68px;height:68px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .gidsmerk img{width:78%;height:78%;object-fit:contain}
+.gidsmerk.donker{background:#1d1a17}
+.gidsmerk.donker img{width:96%;height:96%}
 .gidsmerk .mono{margin:0!important;width:62px!important;height:62px!important;font-size:18px}
 .gidshero.info{min-height:220px}
 .gidsinfo{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;padding:0 28px 18px;font-size:13px;color:#e8dccd}
@@ -2798,7 +2800,11 @@ function andereInfo(soort,huidig){
 }
 /* Foto en logo bij een gids. Foto's zijn voorstellen met maker en licentie (Gidsbeelden.json in de kluis);
    streekgidsen gebruiken de streekfoto's. Logo's alleen van de merkeigenaar, na akkoord van Jack. */
-var GIDSLOGO={}; /* bv. {"bottelaar-signatory-vintage":"beelden/merk/signatory-vintage.svg"} zodra aangeleverd en goedgekeurd */
+/* Signatory Vintage: wit logo van signatoryusa.com (importeur), goedgekeurd door John en Jack op 8 dec 2026;
+   schriftelijke toestemming van de merkeigenaar (Signatory Vintage Scotch Whisky Co. Ltd) volgt nog.
+   Bestanden met "-wit." in de naam krijgen een donkere ondergrond. */
+var GIDSLOGO={"bottelaar-signatory-vintage":"beelden/merk/signatory-vintage-wit.png"};
+function logoKlas(src){return /-wit\./.test(src)?" donker":"";}
 function gidsFoto(gsoort,id){
  var g=gidsVan(gsoort,id),f=g&&g.beeld&&g.beeld.foto;
  if(f&&f.url)return {url:f.url,plek:(f.oms||"").split(/\s*[(;]/)[0],maker:f.maker||"",licentie:f.licentie||"",licentieUrl:f.licurl||f.pagina,bron:f.bron||"Wikimedia Commons",bronUrl:f.pagina,bewerking:"alleen verkleind",status:f.status==="goedgekeurd"?"goedgekeurd":"voorstel"};
@@ -2807,7 +2813,7 @@ function gidsFoto(gsoort,id){
 }
 function gidsMerk(sel,it,idx){
  var k=(INGANG[sel]?INGANG[sel].gsoort:sel)+"-"+(it?it.id:"");
- if(GIDSLOGO[k])return '<div class="gidsmerk"><img src="'+GIDSLOGO[k]+'" alt=""></div>';
+ if(GIDSLOGO[k])return '<div class="gidsmerk'+logoKlas(GIDSLOGO[k])+'"><img src="'+GIDSLOGO[k]+'" alt=""></div>';
  return it?'<div class="gidsmerk">'+mono(it,idx<0?0:idx,62)+'</div>':'';
 }
 function bronPop(gids,boven){
@@ -2848,7 +2854,7 @@ function vAdminGidsen(){
  +'<div class="dchips" style="margin-bottom:12px"><button class="dchip'+(GAF==="open"?' on':'')+'" onclick="GAF=\'open\';render()">Nog te beoordelen <u>'+(rijen.length-klaar)+'</u></button><button class="dchip'+(GAF==="alle"?' on':'')+'" onclick="GAF=\'alle\';render()">Alle <u>'+rijen.length+'</u></button></div>'
  +toon.map(function(r){
    var gids=gidsVan(r.g.gsoort,r.id),f=gidsFoto(r.g.gsoort,r.id),a=gaAnt(r.k),it=ingItem(r.s,r.id);
-   var logo=r.s==="bottelaar"?(GIDSLOGO[r.k]?rij(r.k,"logo","Logo",'<img src="'+GIDSLOGO[r.k]+'" style="height:24px">'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
+   var logo=r.s==="bottelaar"?(GIDSLOGO[r.k]?rij(r.k,"logo","Logo",'<img src="'+GIDSLOGO[r.k]+'" style="height:44px;border-radius:8px'+(logoKlas(GIDSLOGO[r.k])?';background:#1d1a17':'')+'">'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
    return '<div class="gakaart">'+(f?'<img src="'+f.url+'" alt="" loading="lazy">':'<div class="gageen">Nog geen vrije foto gevonden. Aanleveren?</div>')
    +'<div><div class="kicker" style="font-size:10px">'+r.g.gidsnaam+(it?' · '+it.n:'')+'</div><h4><a href="#/gids/'+r.g.gsoort+'/'+r.id+'" target="_blank" style="color:inherit">'+gids.t+' ↗</a></h4>'
    +'<div class="gastat">'+gids.lt+' min · '+gids.bronnen.length+' bronnen · '+gids.st+(f?' · foto: '+f.maker+', '+f.licentie:'')+(a&&a.oordeel?' · <b>oordeel: '+a.oordeel+'</b>':'')+'</div>'
