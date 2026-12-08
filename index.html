@@ -1035,10 +1035,18 @@ footer.voetmini .f18{padding-bottom:22px}
   <div class="gbox">
     <h3>Ben je 18 jaar of ouder?</h3>
     <p>Je moet minimaal 18 jaar zijn om Whiskysite.nl te bezoeken. Geen 18, geen alcohol.</p>
-    <button class="btn btn-a" onclick="document.getElementById('gate').style.display='none'">Ik ben 18 jaar of ouder</button>
+    <button class="btn btn-a" onclick="wsVolwassen()">Ik ben 18 jaar of ouder</button>
     <button class="btn btn-g" style="margin-left:8px" onclick="location.href='https://www.nix18.nl/'">Ik ben minderjarig</button>
   </div>
 </div>
+<script>
+/* Leeftijdsvraag: het antwoord "18 jaar of ouder" wordt 30 dagen onthouden in dit browserprofiel
+   (localStorage ws18 = tijdstip), zodat de vraag niet bij elk bezoek of na terugkomst van het betalen
+   terugkomt. Geen cookie, niets naar een server. Bij het afrekenen vraagt de site de leeftijd apart. */
+var WS18_DAGEN=30;
+function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catch(e){}document.getElementById("gate").style.display="none";}
+(function(){try{var t=+localStorage.getItem("ws18");if(t&&Date.now()-t<WS18_DAGEN*864e5)document.getElementById("gate").style.display="none";}catch(e){}})();
+</script>
 
 <div class="demo-banner">DEMO-CONCEPT v4 — herontwerp Whiskysite.nl · echte productdata en prijzen (juli 2026) · huisstijl originele site · smaakprofielen indicatief · reviewvermeldingen zijn voorbeelden</div>
 
