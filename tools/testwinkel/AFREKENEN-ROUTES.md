@@ -22,7 +22,9 @@ onder Thema > Pagina's > New Checkout:
 - knoppen: wijnrood `#8A1C26` met witte tekst; links: wijnrood `#8A1C26`;
 - lettertype kopjes: Playfair Display (zoals de site); tekst: Roboto (Inter, de letter van de site, staat
   niet in de lijst van Lightspeed);
-- logo en favicon: nog niet geüpload, er staat geen logobestand van Whiskysite in de repo.
+- logo: het logo van de echte winkel (`logo.png` uit het thema van whiskysite.nl, 380×120, transparant),
+  geüpload en gepubliceerd. Lightspeed toont het op een vaste, lage hoogte, dus het staat klein boven
+  Contactgegevens; groter zetten kan niet. Favicon: nog niet gezet.
 
 Meer knoppen zijn er niet: alleen deze vier groepen (achtergrond, knop- en tekstkleur, lettertype en
 linkkleur, logo en favicon). Volgorde, blokken, velden, kop en voet liggen vast. Niet ondersteund volgens
