@@ -98,7 +98,8 @@ function vMand(){
  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">'
  +'<div><div style="font-size:12.5px;color:var(--muted)">Subtotaal, inclusief btw</div><div style="font-family:var(--serif);font-size:26px">'+eur(tot)+'</div>'
  +'<div style="font-size:12px;color:var(--muted);max-width:46ch">Verzendkosten en de definitieve prijs zie je bij het afrekenen op Whiskysite.nl. Daar betaal je ook, en controleren we je leeftijd.</div></div>'
- +'<button class="btn btn-a" '+(WM.bezig?'disabled':'')+' onclick="wmAfrekenen()">'+(WM.bezig?e(WM.stap||"Bezig…"):'Afrekenen bij Whiskysite.nl →')+'</button></div>'
+ +'<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><button class="btn btn-a" onclick="go(\'#/afrekenen\')">Afrekenen →</button>'
+ +'<button onclick="wmAfrekenen()" '+(WM.bezig?'disabled':'')+' style="background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline">'+(WM.bezig?e(WM.stap||"Bezig…"):'of afrekenen in de winkelwagen van Whiskysite.nl')+'</button></div></div>'
  +'<p style="font-size:11.5px;color:var(--muted);margin-top:18px">Geen 18, geen alcohol. Je mandje wordt alleen in deze browser bewaard.</p>'
  +'</div></section>';
 }
