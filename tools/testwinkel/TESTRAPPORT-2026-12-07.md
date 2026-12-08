@@ -121,7 +121,7 @@ het beheer niet aan te roepen.
 | Blokkade | Wie | Wat |
 |---|---|---|
 | Testwinkel leeg | **Jack** | Vraag `q-testwinkel-schrijven` beantwoorden in het beheer (Vragen voor Jack). Daarna importeert **John** `testflessen.csv` volgens LEESMIJ. |
-| Tabel `ws_koppeling` ontbreekt in whiskysite-test | **John** | `supabase/ws_koppeling.sql` eenmalig uitvoeren in whiskysite-test. |
+| ~~Tabel `ws_koppeling` ontbreekt in whiskysite-test~~ | **John** | Opgelost op 8 december: `supabase/ws_koppeling.sql` uitgevoerd in de SQL-editor van whiskysite-test. Tabel en functie bestaan; zonder login geeft de API 401 (permission denied), zoals bedoeld. |
 | Geen toegang tot whiskysite-test voor Claude | **John** | Het project toevoegen aan de Supabase-koppeling (andere organisatie), of zelf in de SQL-editor controleren: `select * from cron.job where jobname='ws-prijssync'`, `select name from vault.secrets where name like 'ws_cron%'` en de versie van `ws-ls-sync`. |
 | Geen login op het beheer van de testsite | **John** | Een testaccount in whiskysite-test (rol beheer) en zelf inloggen, of het wachtwoord in een lokaal, niet-gecommit bestand. Dan de catalogussync en de koppeling starten. |
 | Pop-up van afrekenen niet automatisch te testen | **John** | Na de import: in de testsite zelf op "Afrekenen" klikken en controleren dat de fles in de winkelwagen van de testwinkel staat. Stop vóór betalen. |
@@ -130,7 +130,7 @@ het beheer niet aan te roepen.
 
 ## Volgorde om de proef af te maken
 1. Jack beantwoordt `q-testwinkel-schrijven`.
-2. John voert `ws_koppeling.sql` uit in whiskysite-test en importeert de 20 flessen.
+2. ~~John voert `ws_koppeling.sql` uit in whiskysite-test~~ (gedaan op 8 december) en importeert de 20 flessen (`testflessen-kaal.csv`).
 3. John logt in op de testsite > Beheer > Lightspeed-sync en start de catalogussync. Verwacht: 20 producten en
    de koppeling 20/20 "zeker", met dezelfde nummers als in Data_03.
 4. Daarna opnieuw toetsen: punt 3 (inclusief de prijzen-run en `cron.job`), punt 4 in het beheer, punt 5
