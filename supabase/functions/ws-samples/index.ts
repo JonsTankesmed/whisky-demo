@@ -2,8 +2,8 @@
 // SCHRIJFT IN LIGHTSPEED (producten en varianten). Daarom:
 // - werkt alleen als het geheim WS_SAMPLES = "aan" staat. Alleen in whiskysite-test (testwinkel);
 //   voor de echte winkel pas na apart akkoord van John en Jack.
-// - eigen API-sleutel met productrechten: WS_LS_SAMPLE_KEY en WS_LS_SAMPLE_SECRET.
-//   De sleutel van de sync (WS_LIGHTSPEED_*) blijft alleen-lezen en wordt hier niet gebruikt.
+// - API-sleutel met productrechten: WS_LS_SAMPLE_KEY en WS_LS_SAMPLE_SECRET; zolang die er niet
+//   zijn, de schrijfsleutel van het afrekenen (WS_LS_CHECKOUT_*). De sleutel van de sync (WS_LIGHTSPEED_*) blijft alleen-lezen en wordt hier niet gebruikt.
 // - één fles per aanroep, en alleen als Jack hem in het beheer heeft aangevinkt (ws_samples.aan)
 //   met een prijs. Jacks vinkje plus de knop per regel is het akkoord per regel.
 // - de titel maakt de functie zelf uit de titel van de fles; de browser stuurt alleen het fles-id.
@@ -32,9 +32,24 @@ const json = (b: unknown, s = 200) =>
 
 class Melding extends Error {}
 
+// Nieuwe projecten (zoals whiskysite-test) hebben de oude service-role-sleutel soms uit staan;
+// dan geldt de nieuwe geheime sleutel uit SUPABASE_SECRET_KEYS.
+function dienstSleutel() {
+  try {
+    const j = JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}");
+    const k = j.default ?? Object.values(j)[0];
+    if (typeof k === "string" && k) return k;
+  } catch { /* oude vorm */ }
+  return env("SUPABASE_SERVICE_ROLE_KEY");
+}
+
 function config() {
   if (env("WS_SAMPLES") !== "aan") throw new Melding("Samples in Lightspeed zetten staat uit in deze omgeving.");
-  const key = env("WS_LS_SAMPLE_KEY"), secret = env("WS_LS_SAMPLE_SECRET");
+  // Eigen samplesleutel als die er is; anders de schrijfsleutel van het afrekenen (WS_LS_CHECKOUT_*),
+  // op aanwijzing van John (9-12-2026, testwinkel). Die sleutel heeft dan ook productrechten nodig.
+  const eigen = !!env("WS_LS_SAMPLE_KEY");
+  const key = eigen ? env("WS_LS_SAMPLE_KEY") : env("WS_LS_CHECKOUT_KEY");
+  const secret = eigen ? env("WS_LS_SAMPLE_SECRET") : env("WS_LS_CHECKOUT_SECRET");
   const host = HOSTS[(env("WS_LIGHTSPEED_CLUSTER") || "eu1").toLowerCase()];
   const lang = (env("WS_LIGHTSPEED_LANG") || "nl").toLowerCase();
   if (!key || !secret || !host) throw new Melding("Samples zijn nog niet ingesteld (sleutel ontbreekt).");
@@ -53,7 +68,7 @@ async function ls(stappen: Stap[], method: string, pad: string, body?: unknown) 
   let data: any = null;
   try { data = tekst ? JSON.parse(tekst) : null; } catch { data = null; }
   stappen.push({ stap: `${method} ${pad.replace(/\d{4,}/g, "#")}`, status: r.status, antwoord: kort(data) });
-  if (r.status === 401 || r.status === 403) throw new Melding(`Lightspeed weigert de sleutel voor ${pad.split("/")[0]} (HTTP ${r.status}).`);
+  if (r.status === 401 || r.status === 403) throw new Melding(`Lightspeed weigert de sleutel voor ${pad.split("/")[0]} (HTTP ${r.status}). Geef de sleutel in Lightspeed schrijfrecht op producten.`);
   if (r.status === 429) throw new Melding("Het is even druk bij Lightspeed. Probeer het over een minuut opnieuw.");
   if (!r.ok) {
     const m = data?.error?.message ?? data?.message ?? "";
@@ -111,7 +126,7 @@ Deno.serve(async (req) => {
   const { data: mag } = await userDb.rpc("ws_heeft_toegang");
   if (mag !== true) return json({ fout: "geen toegang" }, 403);
   const { data: wie } = await userDb.auth.getUser();
-  const db = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
+  const db = createClient(url, dienstSleutel());
 
   let body: any = {};
   try { body = await req.json(); } catch { /* leeg */ }
@@ -127,7 +142,8 @@ Deno.serve(async (req) => {
 
   try {
     config();
-    const { data: keuze } = await db.from("ws_samples").select("*").eq("fles_ls_id", flesId).maybeSingle();
+    const { data: keuze, error: kFout } = await db.from("ws_samples").select("*").eq("fles_ls_id", flesId).maybeSingle();
+    if (kFout) throw new Error("ws_samples lezen: " + kFout.message);
     if (!keuze || !keuze.aan) throw new Melding("Deze fles is niet aangevinkt voor een sample.");
     const prijs = Number(keuze.prijs);
     if (!Number.isFinite(prijs) || prijs < 0.5 || prijs > 999) throw new Melding("Vul eerst een geldige prijs in.");

@@ -81,3 +81,6 @@ grant select on public.ws_samples to authenticated;
 grant insert (fles_ls_id, fles_titel, aan, prijs, maat_cl) on public.ws_samples to authenticated;
 grant update (fles_titel, aan, prijs, maat_cl) on public.ws_samples to authenticated;
 grant select on public.ws_samples_log to authenticated;
+-- De Edge Function ws-samples werkt met de service-rol. Niet elk project geeft die rol vanzelf
+-- rechten op nieuwe tabellen (whiskysite-test niet), dus expliciet.
+grant select, insert, update on public.ws_samples, public.ws_samples_log to service_role;
