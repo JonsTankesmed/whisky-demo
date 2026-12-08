@@ -14,8 +14,23 @@ en het logo van de site en draait op het eigen domein (bijvoorbeeld `www.whiskys
 styling) gezet op de kleuren van de site: wijnrood `#8A1C26` voor knoppen, links en accenten, crème `#FAF6F1`
 voor de blokken. Gepubliceerd op 8 december. Bewijs: `bewijs/2026-12-08-route1-checkout-huisstijl.jpg`.
 
+**Nieuwe checkout (8 december).** De echte winkel gebruikt al de nieuwe checkout (`/nl/checkouts/`), de
+testwinkel draaide nog de oude one-step. De testwinkel staat nu ook op de nieuwe checkout (Instellingen >
+Checkout > Checkout upgraden; terugschakelen kan op hetzelfde dashboard). In de huisstijl gezet en gepubliceerd
+onder Thema > Pagina's > New Checkout:
+- achtergrond: links wit, rechterpaneel en besteloverzicht crème `#FAF6F1`;
+- knoppen: wijnrood `#8A1C26` met witte tekst; links: wijnrood `#8A1C26`;
+- lettertype kopjes: Playfair Display (zoals de site); tekst: Roboto (Inter, de letter van de site, staat
+  niet in de lijst van Lightspeed);
+- logo en favicon: nog niet geüpload, er staat geen logobestand van Whiskysite in de repo.
+
+Meer knoppen zijn er niet: alleen deze vier groepen (achtergrond, knop- en tekstkleur, lettertype en
+linkkleur, logo en favicon). Volgorde, blokken, velden, kop en voet liggen vast. Niet ondersteund volgens
+Lightspeed: apps die checkoutvelden valideren (zoals btw-nummer of adres), apps met dynamische prijzen,
+abandoned-cart-apps, Sisow, Tradetracker en Daisycon. Bewijs: `bewijs/2026-12-08-route1-nieuwe-checkout-huisstijl.jpg`.
+
 **Wat er kan.** Kleuren van tekst, titels, links, blokken, knoppen en formulieren, plus logo en favicon.
-De nieuwe checkout (one-step) is een vaste pagina van Lightspeed: indeling, velden en volgorde liggen vast.
+De nieuwe checkout is een vaste pagina van Lightspeed: indeling, velden en volgorde liggen vast.
 Een eigen domein kan via Instellingen > Domeinen. ([Lightspeed: new checkout](https://ecom-support.lightspeedhq.com/hc/en-us/articles/4795407422875), [domein](https://ecom-support.lightspeedhq.com/hc/en-us/articles/115006448468-Setting-up-your-domain))
 
 **Voordelen.** Weinig werk en weinig risico. Adres, verzending, betalen, btw, voorwaarden, facturen en
