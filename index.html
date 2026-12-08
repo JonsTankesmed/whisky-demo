@@ -3218,6 +3218,7 @@ function bPaneel(p){
   +'<button class="bbtn'+(oms==="nee"?" aan nee":"")+'" onclick="bOms(\''+x.id+'\',\'nee\')">Niet plaatsen</button></div></div>'
   +(prodItem(p)?(function(){var o=prodOordeel(prodItem(p).it.v||p.id),k='prodtekst:'+(prodItem(p).it.v||p.id);return '<div class="pblok"><div class="pkop">Producenttekst <span>'+hTxt(prodItem(p).it.b)+'</span></div><div class="pkn">'+'<button class="bbtn'+(o==="ja"?" aan ja":"")+'" onclick="bZet(\''+k+'\',\'ja\')">Akkoord</button>'+'<button class="bbtn'+(o==="nee"?" aan nee":"")+'" onclick="bZet(\''+k+'\',\'nee\')">Niet plaatsen</button></div></div>';})():'')
   +'<div class="pblok"><div class="pkop">Smaakprofiel <span>klik om bij te stellen</span></div><div class="passen">'+assen+'</div></div>'
+  +(typeof vbSeoBijProfiel==="function"?vbSeoBijProfiel(p.id):"")
   +((x.bronnen&&x.bronnen.length)?'<div class="pblok"><div class="pkop">Waar dit vandaan komt</div><div class="pbron">'
     +x.bronnen.map(function(bn){return bn.u?'<a href="'+bn.u+'" target="_blank" rel="noopener">'+bn.n+' ↗</a>':'<span>'+bn.n+'</span>';}).join("")
     +'</div></div>':"")

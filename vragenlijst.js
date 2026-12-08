@@ -231,7 +231,9 @@ function wsSyncBeoordeling(){
   if(!rijen.length)return;
   var blokken=[];for(var i=0;i<rijen.length;i+=500)blokken.push(rijen.slice(i,i+500));
   blokken.reduce(function(p,b){return p.then(function(){return WS.sb.from("ws_antwoorden").upsert(b,{onConflict:"vraag_id"}).then(function(r){if(r.error)throw r.error;});});},Promise.resolve())
-  .then(function(){rijen.forEach(function(r){if(r.waarde)WS.laatst[r.vraag_id]=JSON.stringify(r.waarde);else delete WS.laatst[r.vraag_id];});toast("Opgeslagen ("+rijen.length+")");})
+  .then(function(){rijen.forEach(function(r){if(r.waarde)WS.laatst[r.vraag_id]=JSON.stringify(r.waarde);else delete WS.laatst[r.vraag_id];});toast("Opgeslagen ("+rijen.length+")");
+   /* Een akkoord op een product keurt ook de automatische tekst voor Google goed: status ophalen. */
+   if(typeof vbSeoVerversen==="function")vbSeoVerversen(rijen.map(function(r){return r.vraag_id;}).filter(function(k){return k.indexOf("product:")===0;}));})
   .catch(function(e){toast("Opslaan mislukt — je werk staat nog in deze browser. Probeer het zo opnieuw.");console.warn(e);});
  },600);
 }

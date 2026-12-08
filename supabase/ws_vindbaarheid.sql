@@ -114,6 +114,9 @@ returns trigger language plpgsql security definer set search_path = public as $$
 declare r text := public.ws_mijn_rol();
         keurt boolean := r in ('beheer','beoordelaar');
 begin
+  -- De automaat (supabase/ws_seo_auto.sql) zet deze vlag binnen zijn eigen functies en regelt
+  -- daar zelf wie wat mag. Van buitenaf is de vlag niet te zetten.
+  if tg_table_name = 'ws_seo' and coalesce(current_setting('ws.seo_auto', true), '') <> '' then return new; end if;
   if r is null then raise exception 'geen toegang'; end if;
   if tg_table_name in ('ws_seo','ws_redirects') then
     if tg_op = 'INSERT' then

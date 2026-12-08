@@ -6,7 +6,7 @@
    goed; alleen beheer zet het GTM-ID actief. Dit scherm verbergt alleen wat niet mag.
    Let op: dit is voorbereiding. De site heeft nog #-adressen; titels, sitemap en verwijzingen
    werken pas in Google als er echte adressen per pagina zijn. Geen handelscijfers hier. */
-var VB={seo:null,red:null,inst:null,fout:"",soort:"product",zoek:"",wacht:false,pagina:0,stap:25,bezig:false};
+var VB={seo:null,red:null,inst:null,fout:"",soort:"product",zoek:"",wacht:false,auto:false,pagina:0,stap:25,bezig:false};
 var VB_SITE="https://www.whiskysite.nl";
 var VB_PAD=/^\/(?!\/)[^\s\\:]{0,300}$/;
 var VB_GTM=/^GTM-[A-Z0-9]{4,10}$/;
@@ -79,6 +79,7 @@ function vbKop(titel){
 }
 function vbStatus(s){
  if(s==="akkoord")return '<span class="wsv verwerkt">Akkoord</span>';
+ if(s==="akkoord_profiel")return '<span class="wsv verwerkt">Akkoord, samen met het smaakprofiel</span>';
  if(s==="afgewezen")return '<span class="wsv terug">Afgewezen</span>';
  if(s==="concept")return '<span class="wsv nieuw">Wacht op akkoord</span>';
  return '<span class="wsv">Nog niets</span>';
@@ -93,6 +94,7 @@ function vVbSeo(){
   if(VB.soort&&p.s!==VB.soort)return false;
   var s=VB.seo[p.k];
   if(VB.wacht&&!(s&&s.status==="concept"))return false;
+  if(VB.auto&&!(s&&s.herkomst==="automatisch"))return false;
   return !zoek||(p.t+" "+p.k).toLowerCase().indexOf(zoek)>=0;
  });
  var wacht=Object.keys(VB.seo).filter(function(x){return VB.seo[x].status==="concept";}).length;
@@ -102,12 +104,14 @@ function vVbSeo(){
   +'<select style="'+vbInput()+'" onchange="VB.soort=this.value;VB.pagina=0;render()">'
   +[["product","Producten"],["gids","Gidsen"],["pagina","Vaste pagina's"],["","Alles"]].map(function(o){return '<option value="'+o[0]+'"'+(VB.soort===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select>'
   +'<input data-fk="vbzoek" style="flex:1 1 200px;'+vbInput()+'" placeholder="Zoek op naam…" value="'+vbH(VB.zoek)+'" oninput="VB.zoek=this.value;VB.pagina=0;render()">'
-  +'<label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox"'+(VB.wacht?' checked':'')+' onchange="VB.wacht=this.checked;VB.pagina=0;render()"> Alleen wachtend op akkoord</label></div>'
+  +'<label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox"'+(VB.wacht?' checked':'')+' onchange="VB.wacht=this.checked;VB.pagina=0;render()"> Alleen wachtend op akkoord</label>'
+  +'<label style="font-size:13px;display:flex;align-items:center;gap:6px"><input type="checkbox"'+(VB.auto?' checked':'')+' onchange="VB.auto=this.checked;VB.pagina=0;render()"> Alleen automatisch geschreven</label></div>'
+  +vbAutoBlok()
   +'<p style="font-size:12px;color:var(--muted)">'+l.length+' pagina\'s'+(l.length>VB.stap?' · '+(van+1)+'–'+Math.min(van+VB.stap,l.length):'')+'</p>';
  h+=deel.map(function(p){
   var s=VB.seo[p.k]||{},id=vbH(p.k);
   return '<div class="sync-box" style="margin:10px 0">'
-   +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+vbH(p.t)+'</b>'+vbStatus(s.status)+'</div>'
+   +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+vbH(p.t)+'</b><span>'+(s.herkomst==="automatisch"?'<span class="wsv">Automatisch geschreven'+(s.opnieuw?' · wordt opnieuw geschreven':'')+'</span> ':'')+vbStatus(s.status)+'</span></div>'
    +'<p style="font-size:12px;color:var(--muted);margin:4px 0 8px">'+vbH(p.k)+' · voorgesteld adres <code>'+vbH(p.nieuw)+'</code>'+(p.oud&&p.oud===p.nieuw?' (gelijk aan nu)':'')+'</p>'
    +'<input id="vbt_'+id+'" maxlength="120" style="width:100%;margin-bottom:6px;'+vbInput()+'" placeholder="SEO-titel" value="'+vbH(s.titel||"")+'" oninput="vbTel(this,60)">'
    +'<textarea id="vbo_'+id+'" maxlength="320" rows="2" style="width:100%;'+vbInput()+'" placeholder="Meta-omschrijving" oninput="vbTel(this,155)">'+vbH(s.omschrijving||"")+'</textarea>'
@@ -121,6 +125,115 @@ function vVbSeo(){
   +(VB.pagina>0?'<button class="btn btn-g btn-s" onclick="VB.pagina--;render()">← Vorige</button>':'')
   +(van+VB.stap<l.length?'<button class="btn btn-g btn-s" onclick="VB.pagina++;render()">Volgende →</button>':'')+'</div>';
  return h;
+}
+/* ---------- Automatisch geschreven teksten voor nieuwe flessen ----------
+   De edge function ws-seo-schrijf schrijft per nieuwe fles met een smaakprofiel een titel en
+   meta-omschrijving. Die staan als concept klaar en Jack ziet ze onder het smaakprofiel; zijn
+   akkoord daar keurt beide goed (supabase/ws_seo_auto.sql). Alleen flessen van na de peildatum.
+   Er gaat niets naar Lightspeed en niets naar Google: ws_seo is alleen in het beheer te lezen. */
+var VBA={bezig:false,stap:"",uit:null,fout:""};
+function vbAutoRijen(){return Object.keys(VB.seo||{}).map(function(k){return VB.seo[k];}).filter(function(s){return s.herkomst==="automatisch";});}
+function vbAutoBlok(){
+ if(vbRol()!=="beheer")return "";
+ var r=vbAutoRijen(),n=function(f){return r.filter(f).length;};
+ var h='<div class="sync-box" style="margin:0 0 14px"><b>Automatische teksten voor nieuwe flessen</b>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 8px;max-width:75ch">Voor elke nieuwe fles met een smaakprofiel schrijft het beheer een titel en omschrijving. Jack ziet de tekst onder het smaakprofiel; zijn akkoord daar keurt beide goed. Een tekst die iemand aanpast, blijft van die persoon. Niets hiervan is zichtbaar voor Google.</p>'
+  +'<p style="font-size:13px;margin-bottom:8px">'+n(function(s){return s.status==="concept"&&!s.opnieuw;})+' wachten op het akkoord bij het profiel · '
+  +n(function(s){return s.status==="akkoord_profiel";})+' goedgekeurd met het profiel · '+n(function(s){return s.opnieuw;})+' worden opnieuw geschreven</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+  +'<button class="btn btn-a btn-s"'+(VBA.bezig?' disabled':'')+' onclick="vbAutoSchrijf()">'+(VBA.bezig?(vbH(VBA.stap)||"Bezig…"):"Schrijf teksten voor nieuwe flessen")+'</button>'
+  +'<button class="btn btn-g btn-s"'+(VBA.bezig?' disabled':'')+' onclick="vbAutoIntrekken()">Trek alle automatische akkoorden in</button></div>';
+ if(VBA.fout)h+='<p class="wsfout" style="margin-top:8px">'+vbH(VBA.fout)+'</p>';
+ if(VBA.uit)h+='<p style="font-size:12.5px;margin-top:8px">Laatste run: '+VBA.uit.bewaard+' geschreven'
+  +(VBA.uit.gezakt.length?' · '+VBA.uit.gezakt.length+' niet door de controles: '+vbH(VBA.uit.gezakt.slice(0,5).map(function(g){return g.titel+" ("+g.regels.join(", ")+")";}).join("; ")):'')
+  +(VBA.uit.kandidaten===0?' · geen nieuwe flessen met een smaakprofiel':'')+'</p>';
+ return h+'</div>';
+}
+/* Welke flessen: in de beoordeelrij met een smaakprofiel, in de winkel aangemaakt vanaf de
+   peildatum, en nog zonder tekst (of met een automatische tekst die opnieuw moet). */
+function vbAutoKandidaten(){
+ var metProfiel={};
+ if(typeof BEOORDELING!=="undefined")BEOORDELING.items.forEach(function(x){
+  if(x.k==="product"&&x.assen&&x.assen.some(function(v){return v!=null;}))metProfiel[x.pid]=x.assen;});
+ return WS.sb.rpc("ws_seo_peildatum").then(function(r){
+  if(r.error)throw r.error;
+  return WS.sb.from("ws_ls_producten").select("ls_id").gte("ls_aangemaakt",r.data).limit(5000);
+ }).then(function(r){
+  if(r.error)throw r.error;
+  var cat={};(typeof CATALOGUS_LOKAAL!=="undefined"?CATALOGUS_LOKAAL:[]).forEach(function(p){cat[String(p.id)]=p;});
+  return (r.data||[]).map(function(x){return String(x.ls_id);}).filter(function(id){
+   var s=VB.seo["product:"+id];
+   return metProfiel[id]&&(!s||(s.herkomst==="automatisch"&&s.opnieuw&&s.status==="concept"));
+  }).map(function(id){var p=cat[id]||{};
+   return{id:id,streek:p.region||"",land:(p.country&&p.country!=="Onbekend")?p.country:"",assen:metProfiel[id]};});
+ });
+}
+function vbAutoSchrijf(){
+ if(VBA.bezig||vbRol()!=="beheer")return;
+ VBA.bezig=true;VBA.fout="";VBA.stap="Nieuwe flessen zoeken…";VBA.uit=null;render();
+ var uit={bewaard:0,gezakt:[],kandidaten:0};
+ vbAutoKandidaten().then(function(l){
+  uit.kandidaten=l.length;
+  var porties=[];for(var i=0;i<l.length;i+=20)porties.push(l.slice(i,i+20));
+  return porties.reduce(function(p,portie,n){return p.then(function(){
+   VBA.stap="Schrijven… "+(n*20)+" van "+l.length;render();
+   return WS.sb.functions.invoke("ws-seo-schrijf",{body:{flessen:portie}}).then(function(r){
+    if(r.error){var e=new Error("schrijver");e.bron=r.error;throw e;}
+    uit.bewaard+=(r.data.bewaard||[]).length;uit.gezakt=uit.gezakt.concat(r.data.gezakt||[]);
+   });
+  });},Promise.resolve());
+ }).then(function(){VBA.uit=uit;}).catch(function(e){
+  var m=(e&&e.bron&&e.bron.context&&e.bron.context.status)||0;
+  VBA.uit=uit.bewaard?uit:null;
+  VBA.fout=m===503?"De schrijver heeft nog geen sleutel op de server. Er is niets geschreven."
+   :m===429?"De daglimiet van de schrijver is bereikt. Morgen gaat hij verder."
+   :m===404?"De schrijver (ws-seo-schrijf) staat nog niet op de server."
+   :/does not exist|schema cache|ws_seo_peildatum/i.test((e&&e.message)||"")?"De inrichting ontbreekt: voer supabase/ws_seo_auto.sql uit."
+   :"Schrijven mislukt. Probeer het later opnieuw.";
+ }).then(function(){VBA.bezig=false;VBA.stap="";VB.seo=null;render();});
+}
+function vbAutoIntrekken(){
+ if(vbRol()!=="beheer")return;
+ if(!confirm("Dit zet alle automatisch geschreven teksten die samen met een smaakprofiel zijn goedgekeurd terug naar 'wacht op akkoord'.\n\nTeksten die iemand zelf heeft aangepast of los heeft goedgekeurd blijven staan.\n\nDoorgaan?"))return;
+ WS.sb.rpc("ws_seo_auto_intrekken").then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}
+  toast(r.data+" teksten teruggezet");VB.seo=null;render();
+ });
+}
+/* Na een besluit in Beoordelen: de tekst van die fles opnieuw ophalen, zodat de status klopt. */
+function vbSeoVerversen(sleutels){
+ if(!vbMag()||VB.seo===null||!sleutels||!sleutels.length)return;
+ WS.sb.from("ws_seo").select("*").in("sleutel",sleutels.slice(0,200)).then(function(r){
+  if(r.error)return;
+  sleutels.forEach(function(k){delete VB.seo[k];});
+  (r.data||[]).forEach(function(x){VB.seo[x.sleutel]=x;});
+  if(typeof wsHerteken==="function")wsHerteken();
+ });
+}
+/* Het blok onder het smaakprofiel in Beoordelen (productpagina). Alleen als er een tekst is. */
+function vbSeoBijProfiel(pid){
+ if(!vbMag())return "";
+ if(VB.seo===null){vbLaad();return "";}
+ var k="product:"+pid,s=VB.seo[k];if(!s||(!s.titel&&!s.omschrijving))return "";
+ var uitleg=s.status==="akkoord_profiel"?"Goedgekeurd met je akkoord op dit product."
+  :s.status==="akkoord"?"Goedgekeurd."
+  :s.opnieuw?"Je hebt het smaakprofiel bijgesteld; deze tekst wordt opnieuw geschreven."
+  :s.herkomst==="automatisch"?"Automatisch geschreven. Je akkoord op dit product keurt ook deze tekst goed."
+  :"Aangepast door een mens. Deze tekst keur je apart goed.";
+ return '<div class="pblok"><div class="pkop">Tekst voor Google <span>'+vbH(uitleg)+'</span></div>'
+  +'<div style="font-size:13.5px;line-height:1.45;margin:6px 0 8px"><b>'+vbH(s.titel||"")+'</b><br>'+vbH(s.omschrijving||"")+'</div>'
+  +'<div class="pkn"><button class="bbtn" onclick="vbSeoPasAan(\''+vbH(k)+'\')">Aanpassen…</button>'
+  +(vbKeurt()&&s.herkomst!=="automatisch"&&s.status!=="akkoord"?'<button class="bbtn" onclick="vbSeoKeur(\''+vbH(k)+'\',\'akkoord\')">Akkoord op deze tekst</button>':'')
+  +'</div></div>';
+}
+function vbSeoPasAan(k){
+ var s=VB.seo[k];if(!s)return;
+ var t=prompt("Titel voor Google (tot ongeveer 60 tekens):",s.titel||"");if(t===null)return;
+ var o=prompt("Omschrijving voor Google (tot ongeveer 155 tekens):",s.omschrijving||"");if(o===null)return;
+ t=t.trim();o=o.trim();if(!t&&!o)return;
+ WS.sb.from("ws_seo").update({titel:t||null,omschrijving:o||null}).eq("sleutel",k).select().single().then(function(r){
+  if(r.error){toast(vbFout(r.error));return;}VB.seo[k]=r.data;toast("Opgeslagen");render();
+ });
 }
 function vbTel(el,max){el.style.borderColor=el.value.length>max?"var(--amber)":"";}
 function vbSeoBewaar(k,soort){

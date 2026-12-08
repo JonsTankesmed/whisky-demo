@@ -40,12 +40,13 @@ if ($token -match '^(sb_secret_|sb_publishable_|eyJ)') {
 }
 $kop = @{ Authorization = "Bearer $token" }
 
-# Eerst het token toetsen, pas daarna de geheimen vragen.
-try { Invoke-RestMethod -Method Get -Uri "https://api.supabase.com/v1/projects/$ProjectRef" -Headers $kop | Out-Null }
+# Eerst het token toetsen, pas daarna de geheimen vragen. Getoetst wordt op de geheimen zelf
+# (namen lezen), zodat een token met alleen geheimrechten ook werkt.
+try { Invoke-RestMethod -Method Get -Uri $api -Headers $kop | Out-Null }
 catch {
   $code = $_.Exception.Response.StatusCode.value__
   if ($code -eq 401) { Write-Host 'Token afgewezen (401): ongeldig, verlopen of ingetrokken.' -ForegroundColor Red }
-  else { Write-Host "Token werkt, maar geen toegang tot project $ProjectRef (HTTP $code)." -ForegroundColor Red }
+  else { Write-Host "Token werkt, maar mag de geheimen van project $ProjectRef niet lezen (HTTP $code). Nodig: Edge Functions secrets lezen en schrijven, voor dit project." -ForegroundColor Red }
   exit 1
 }
 Write-Host "Token geaccepteerd voor project $ProjectRef."
