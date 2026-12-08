@@ -98,6 +98,30 @@ function afNaar(s){
  if(AF_LIVE&&s===1)AF.live=null;
  AF.stap=s;render();window.scrollTo(0,0);
 }
+/* Terugkomen na betalen. Lightspeed kent geen terugkeeradres: na de betaalstap eindigt de klant op
+   /checkouts/?status=... van de winkel. Daarom gaat de klant via een brug op het winkeldomein
+   (?ws_terug=...&ws_betaal=/nl/payment/start/{order}/). Het script onder Web Extras > Custom JavaScript
+   van de winkel (tools/testwinkel/terug-naar-site.js) onthoudt het terugkeeradres en stuurt de klant
+   na het betalen terug naar #/bedankt op deze site. Alleen adressen uit een vaste lijst. */
+function afBrug(url){
+ try{var u=new URL(url),w=new URL(WM_SHOP);
+  if(u.origin!==w.origin||!/^\/[a-z]{2}\/payment\/start\/\d+\/$/.test(u.pathname))return "";
+  return WM_SHOP+"?ws_terug="+encodeURIComponent(location.origin+location.pathname)+"&ws_betaal="+encodeURIComponent(u.pathname);
+ }catch(x){return "";}
+}
+function vBedankt(){
+ var e=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
+ var q={};((location.hash.split("?")[1])||"").split("&").forEach(function(kv){var d=kv.split("=");if(d[0])q[d[0]]=decodeURIComponent(d[1]||"");});
+ var o=null;try{o=JSON.parse(localStorage.getItem("af_order")||"null");}catch(x){}
+ var nr=q.order||(o&&o.id)||"",st=(q.status||"").toLowerCase();
+ var mis=/cancel|fail|error|expired|annul/.test(st);
+ return '<section><div class="wrap" style="max-width:760px"><div class="kicker">Afrekenen</div><h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,40px);margin:6px 0 14px">'+(mis?'Betalen is niet gelukt':'Dank je wel!')+'</h1>'
+  +'<div class="sync-box" style="border-color:var(--gold)">'
+  +(mis?'<p style="font-size:14px;line-height:1.6">Je bestelling'+(nr?' '+e(nr):'')+' staat klaar, maar de betaling is niet afgerond. Probeer het opnieuw of neem contact op met de winkel: 071-5236054.</p>'
+     :'<p style="font-size:14px;line-height:1.6">Je bestelling'+(nr?' <b>'+e(nr)+'</b>':'')+' is ontvangen. Je krijgt een bevestiging per e-mail. Bestelling, factuur en verzending lopen via de winkel.</p>')
+  +'<p style="font-size:12px;color:var(--muted)">Teruggekomen van het betaalscherm'+(st?' (status: '+e(st)+')':'')+'.</p>'
+  +'<p><a class="btn btn-a" href="#/collectie">Verder kijken in de collectie</a></p></div></div></section>';
+}
 function afBestel(){
  if(AF.bezig)return;
  if(!AF.akkoord){AF.fout="Ga akkoord met de algemene voorwaarden.";render();return;}
@@ -107,7 +131,10 @@ function afBestel(){
  afApi("bestel",{checkout:L.checkout,token:L.token,akkoord:true}).then(function(d){
   AF.order=d;AF.bezig=false;AF.stap=5;AF.live=null;
   WM.items=[];if(typeof wmBewaar==="function")wmBewaar();
+  try{localStorage.setItem("af_order",JSON.stringify({id:d.order_id,tijd:Date.now()}));}catch(x){}
+  var brug=afBrug(d.payment_url);
   render();window.scrollTo(0,0);
+  if(brug)setTimeout(function(){location.href=brug;},900);
  }).catch(function(e){AF.bezig=false;AF.fout=e.message;render();});
 }
 function vAfrekenen(){
@@ -120,7 +147,7 @@ function vAfrekenen(){
  if(AF.stap===5&&AF.order){var o=AF.order;
   return kop+'<div class="sync-box" style="border-color:var(--gold)"><b>Dank je wel, je bestelling is geplaatst</b>'
    +'<p style="font-size:13.5px;line-height:1.6">Bestelling '+e(o.order_id||"")+' staat in de testwinkel van Lightspeed. Bestelling, voorraad, factuur en verzending lopen daar verder.</p>'
-   +(o.payment_url?'<p><a class="btn btn-a" href="'+e(o.payment_url)+'" target="_blank" rel="noopener">Verder naar betalen →</a></p><p style="font-size:12px;color:var(--muted)">Betalen gaat via het betaalscherm van Lightspeed en de bank.</p>':'')
+   +(afBrug(o.payment_url)?'<p><a class="btn btn-a" href="'+e(afBrug(o.payment_url))+'">Je gaat nu naar betalen…</a></p><p style="font-size:12px;color:var(--muted)">Betalen gaat via het betaalscherm van Lightspeed en de bank. Daarna kom je terug op deze site.</p>':'')
    +'<p><a href="#/collectie" style="color:var(--amber)">Verder kijken in de collectie</a></p></div></div></section>';}
  if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p><a href="#/collectie" style="color:var(--amber)">Naar de collectie</a></p></div></div></section>';
  var stappen=["Gegevens","Bezorging","Betalen","Overzicht"];
