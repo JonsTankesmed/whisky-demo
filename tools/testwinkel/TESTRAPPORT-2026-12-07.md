@@ -160,7 +160,13 @@ het beheer niet aan te roepen.
 1. **Productpagina's tonen de catalogusprijs**, niet de winkelprijs (Select Oak € 37,99 in plaats van € 11,95). De actuele prijs komt pas in het mandje. Voor de echte winkel betekent dit dat een prijswijziging in Lightspeed pas na een nieuwe catalogus op de productpagina staat. Keuze voor John.
 2. **`ws_koppeling.sql` miste het leesrecht voor `service_role`.** Hersteld in de repo en uitgevoerd in whiskysite-test. Draai de nieuwe versie ook in productie als de koppeling daar nodig is.
 3. **whiskysite-test draaide een oude `ws-mand`.** Opnieuw gedeployed via het dashboard (8 december).
-4. ~~**De testwinkel heeft geen verzendmethoden**~~ Opgelost op 8 december: handmatige verzendmethode "PostNL" aangemaakt (id 750736), alleen Nederland, € 6,95 voor 0 tot 100 kg. Dat is het NL-tarief van de openbare verzendpagina van whiskysite.nl (PostNL, 1 tot 30 flessen € 6,95). De winkelwagen toont nu "PostNL € 6,95" bij postcode 2317 SK (`bewijs/2026-12-08-winkelwagen-postnl.jpg`). De overige landen (tarief per aantal flessen) zijn niet overgenomen: Lightspeed rekent in gewichtsklassen en de testflessen hebben geen gewicht. De testwinkel staat nog "in aanbouw".
+4. ~~**De testwinkel heeft geen verzendmethoden**~~ Opgelost op 8 december, nagebouwd naar de echte checkout (schermafdrukken van John) en de openbare verzendpagina van whiskysite.nl:
+   - "Afhalen in de Winkel (Leiden NL)!", gratis, voor alle landen hieronder (type ophalen, id 750760).
+   - Nederland: "Bezorgd thuis of op het werk", "Zo snel mogelijk bezorgd", € 6,95 (id 750736).
+   - 21 landen "Shipping with PostNL to: {land}" en Griekenland "Shipping with DHL Parcel to: Griekenland", elk met het tarief voor 1 fles (Duitsland € 9,95, Frankrijk € 9,95, Italië € 11,95 … Noorwegen en Zwitserland € 27,95; id 750737 tot en met 750759).
+   - Niet nagebouwd: "Ophalen bij PostNL locatie" (vraagt de PostNL-koppeling) en de staffels per aantal flessen (Lightspeed rekent in gewichtsklassen; de testflessen hebben geen gewicht). België, Zweden, Ierland, Finland en de VS krijgen, net als in de echte winkel, geen verzending.
+   - Controle in de winkelwagen: Nederland toont Bezorgd thuis € 6,95 en Afhalen € 0,00 (`bewijs/2026-12-08-bezorgopties-nl.jpg`); Duitsland toont "Shipping with PostNL to: Duitsland" en Afhalen.
+   - Aangemaakt via de backoffice van de testwinkel (Johns login, Jacks akkoord voor de testwinkel). De testwinkel staat nog "in aanbouw".
 5. Afrekenen vanuit het browserpaneel opent geen pop-up; in een gewone browser wel. De stap zelf is met dezelfde adressen getest.
 
 ### Nog open
