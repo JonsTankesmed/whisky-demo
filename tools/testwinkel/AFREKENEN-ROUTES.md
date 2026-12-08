@@ -74,13 +74,46 @@ Lightspeed, dus Jack beheert ze daar zoals nu.
 - Meer bouw- en testwerk: foutmeldingen, verplichte adresvelden per land, terugkomen na betalen.
 
 ## Wat de testwinkel nog mist
-- **Betaalmethodes.** De checkout zegt "Geen betaalmethoden gevonden". Nodig voor beide routes (in de testwinkel
-  bijvoorbeeld een testprovider of "betalen in de winkel").
-- **Leeftijdscontrole.** Er zit nu geen leeftijdscontrole in de checkout van de testwinkel.
+- **Betaalmethodes.** Opgelost op 9 december: Bankoverschrijving en Betalen bij afhalen (pin, contant) staan aan.
+  Een echte betaalprovider (Mollie, iDEAL) staat er niet in; het betaalscherm van de bank is dus nog niet getest.
+- **Leeftijdscontrole.** De site vraagt "18 jaar of ouder" en de functie weigert zonder; een echte
+  leeftijdscontrole bij levering (NIX18) is nog niet geregeld.
 
 ## Keuze (8 december)
 John kiest route 2: afrekenen op de eigen site, in de eigen huisstijl. Route 1 (nieuwe checkout in huisstijl)
 blijft in de testwinkel staan als vergelijking.
+
+## Route 2 gekoppeld aan de testwinkel (9 december)
+**Wat er staat.**
+- Supabase-functie `ws-afrekenen` (whiskysite-test, JWT-controle uit zoals `ws-mand`). Acties start, verzend,
+  betaal en bestel volgens de checkout-API. Werkt alleen met het geheim `WS_AFREKENEN=aan` en een eigen
+  sleutel met checkoutrechten (`WS_LS_CHECKOUT_KEY`, `WS_LS_CHECKOUT_SECRET`); de sync-sleutel blijft
+  alleen-lezen. Een checkout is alleen te vervolgen met het token uit de start (HMAC). Geen persoonsgegevens
+  in Supabase; mails van Lightspeed aan de klant staan uit (`WS_AFREKENEN_MAILS` niet gezet).
+- `afrekenen.js`: op de testsite (WM_SHOP wijst naar de testwinkel) gaat afrekenen via de functie; bezorg- en
+  betaalopties komen live uit Lightspeed. Op de echte site en de demo blijft het een voorbeeld.
+- Formulier: voornaam, achternaam, straat, huisnummer en toevoeging apart, zoals Lightspeed vraagt.
+
+**Getest (9 december, testgegevens "Test Klant", testklant@example.com).**
+| Test | Uitkomst |
+|---|---|
+| Thuisbezorgen NL, bankoverschrijving | Order ORD00001 (323878774), €39,85 + €6,95 = €46,80, status "in afwachting van betaling", factuur en verzending automatisch aangemaakt |
+| Afhalen in Leiden, pinnen | Order 323878785, €39,85, verzending gratis |
+| Bezorgopties | "Bezorgd thuis of op het werk" €6,95 en "Afhalen in de Winkel (Leiden NL)!" gratis, uit de testwinkel |
+| Betaalopties | Bij bezorgen alleen bankoverschrijving; bij afhalen ook Pinnen en Contant |
+| Mandje | Na de bestelling leeg; bedankpagina op de site met ordernummer en link naar het betaalscherm |
+
+Gevonden en opgelost: `quote.price_incl` is het totaal inclusief verzending, niet het productbedrag (eerst
+stond het subtotaal te hoog). Bewijs: `bewijs/2026-12-09-route2-overzicht-afhalen.jpg`,
+`bewijs/2026-12-09-route2-bestelling-geplaatst.jpg`.
+
+**Nog open.**
+- Terugkomen op de site na betalen: de betaallink gaat naar het betaalscherm van Lightspeed en eindigt op de
+  bedankpagina van de testwinkel, niet op de site.
+- Echte betaalprovider (iDEAL via Mollie of Lightspeed Payments) in testmodus.
+- Bij afhalen heet het blok in het overzicht nog "Bezorgen bij".
+- Voor de echte winkel: Jacks akkoord, een eigen checkoutsleutel en een privacytekst over het doorgeven van
+  gegevens aan Lightspeed.
 
 ## Advies (vóór de keuze)
 Begin met route 1 voor een snelle, veilige stap; die werkt meteen met alles wat Jack al heeft ingesteld.

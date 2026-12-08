@@ -75,14 +75,12 @@ async function checkToken(b: any) {
 const tekst = (v: unknown, max = 120) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 const bedrag = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; };
 function bedragen(c: any) {
-  const q = c?.quote ?? {};
-  const t = q.totals ?? {};
-  return {
-    producten: bedrag(q.price_incl ?? t.sub_total),
-    verzending: bedrag(c?.shipment_method?.price_incl),
-    betaalkosten: bedrag(c?.payment_method?.price_incl),
-    totaal: bedrag(t.grand_total ?? t.total_incl ?? null),
-  };
+  // quote.price_incl is het totaal van de checkout, inclusief gekozen verzend- en betaalkosten
+  // (getest 9 december 2026: 39,85 + 6,95 = 46,80).
+  const totaal = bedrag(c?.quote?.price_incl);
+  const verzending = bedrag(c?.shipment_method?.price_incl), betaalkosten = bedrag(c?.payment_method?.price_incl);
+  const producten = totaal == null ? null : Math.round((totaal - (verzending ?? 0) - (betaalkosten ?? 0)) * 100) / 100;
+  return { producten, verzending, betaalkosten, totaal };
 }
 
 const LANDEN = new Set(["NL","DE","AT","BG","CZ","DK","EE","ES","FR","GB","GR","HR","HU","IT","LT","LU","LV","NO","PL","PT","RO","SI","SK","CH"]);
