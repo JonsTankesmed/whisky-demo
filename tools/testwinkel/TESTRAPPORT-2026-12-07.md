@@ -160,9 +160,9 @@ het beheer niet aan te roepen.
 1. **Productpagina's tonen de catalogusprijs**, niet de winkelprijs (Select Oak € 37,99 in plaats van € 11,95). De actuele prijs komt pas in het mandje. Voor de echte winkel betekent dit dat een prijswijziging in Lightspeed pas na een nieuwe catalogus op de productpagina staat. Keuze voor John.
 2. **`ws_koppeling.sql` miste het leesrecht voor `service_role`.** Hersteld in de repo en uitgevoerd in whiskysite-test. Draai de nieuwe versie ook in productie als de koppeling daar nodig is.
 3. **whiskysite-test draaide een oude `ws-mand`.** Opnieuw gedeployed via het dashboard (8 december).
-4. **De testwinkel heeft geen verzendmethoden** ("Geen verzendmethoden gevonden voor dit land") en staat "in aanbouw". Afrekenen voorbij de winkelwagen kan pas als daar een verzendmethode is ingesteld (John of Jack, in de backoffice).
+4. ~~**De testwinkel heeft geen verzendmethoden**~~ Opgelost op 8 december: handmatige verzendmethode "PostNL" aangemaakt (id 750736), alleen Nederland, € 6,95 voor 0 tot 100 kg. Dat is het NL-tarief van de openbare verzendpagina van whiskysite.nl (PostNL, 1 tot 30 flessen € 6,95). De winkelwagen toont nu "PostNL € 6,95" bij postcode 2317 SK (`bewijs/2026-12-08-winkelwagen-postnl.jpg`). De overige landen (tarief per aantal flessen) zijn niet overgenomen: Lightspeed rekent in gewichtsklassen en de testflessen hebben geen gewicht. De testwinkel staat nog "in aanbouw".
 5. Afrekenen vanuit het browserpaneel opent geen pop-up; in een gewone browser wel. De stap zelf is met dezelfde adressen getest.
 
 ### Nog open
-- Verzendmethode in de testwinkel, daarna checkout tot vóór betalen (John klikt zelf).
+- Checkout vanaf "Uw gegevens" tot vóór betalen: daar worden persoonsgegevens ingevuld, dus John klikt zelf.
 - Prijswijziging in de testwinkel (John of Jack) en controleren dat de nachtelijke prijstaak hem de volgende ochtend oppakt.
