@@ -23,6 +23,11 @@
 2. Functie `ws-samples` gedeployd, Verify JWT uit.
 3. Geheim `WS_SAMPLES=aan` gezet. Geen eigen samplesleutel: de checkoutsleutel heeft ook productrechten.
 
+## TankeSmed-Web (live demo, 9 december)
+Alleen de tabellen: `ws_samples.sql` als migratie `ws_samples` toegepast (RLS aan, anon geen toegang).
+Daar staat géén functie `ws-samples` en géén `WS_SAMPLES`: Jack kan in de live demo aanvinken en prijzen
+bewaren, maar er gaat niets naar zijn echte winkel. De knop "Zet in Lightspeed" geeft daar een foutmelding.
+
 ## Getest in de testwinkel
 | Test | Uitkomst |
 |---|---|
