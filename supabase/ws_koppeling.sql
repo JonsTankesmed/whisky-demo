@@ -24,6 +24,9 @@ create index if not exists ws_koppeling_kennis on public.ws_koppeling (kennis_id
 alter table public.ws_koppeling enable row level security;
 revoke all on public.ws_koppeling from anon, public, authenticated;
 grant select on public.ws_koppeling to authenticated;
+-- De winkelmand (ws-mand) leest de koppeling met de service-rol. Nieuwe tabellen krijgen dat recht
+-- niet altijd vanzelf, dus hier expliciet.
+grant select on public.ws_koppeling to service_role;
 drop policy if exists ws_koppeling_lezen on public.ws_koppeling;
 create policy ws_koppeling_lezen on public.ws_koppeling for select to authenticated
   using (public.ws_heeft_toegang());

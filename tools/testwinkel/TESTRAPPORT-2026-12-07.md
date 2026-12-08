@@ -145,4 +145,24 @@ het beheer niet aan te roepen.
 - `testflessen-kaal.csv` geïmporteerd in de backoffice van test-whiskysite (import 1357744): 20 producten en 20 varianten.
   De eerste poging (1357743) las de komma-CSV als één kolom en is geannuleerd zonder iets aan te maken; het bestand gebruikt nu puntkomma's.
 - Controle op de winkelkant (`/nl/collection/?format=json`): 20 producten, elk met foto, prijs € 11,95 tot en met € 30,95 en te koop.
-- Nog open: catalogussync naar whiskysite-test (testlogin voor het beheer of cron-sleutel nodig), daarna koppeling, productpagina's en mand tot de checkout.
+
+## Aanvulling 8 december (avond): de keten van testwinkel tot winkelwagen
+| Stap | Uitkomst |
+|---|---|
+| Nachtelijke prijstaak `ws-prijssync` | Draait: 5, 6, 7 en 8 december om 02:00, status OK (toen 0 producten, de winkel was leeg). |
+| Catalogussync (beheer, Volledige sync, 22:39) | 20 producten, 20 varianten, OK. |
+| Koppeling met de kennisbank | 20 van 20 "zeker" op titel (zonder merk); controle Data_03 20 van 20 goed; bewaard in `ws_koppeling` (20 regels). Alle flessen krijgen smaakprofiel en proefnotities, 8 ook producenttekst, de 4 samples hangen aan hun fles. |
+| `ws-mand` | Eerst leeg: whiskysite-test draaide een oude versie zonder `ws_koppeling`. Na deploy van de repo-versie nog leeg: `service_role` mocht `ws_koppeling` niet lezen (fout in `ws_koppeling.sql`, nu hersteld met `grant select ... to service_role`). Daarna goed: variant-id, prijs € 11,95 enz. en te koop; onbekend nummer blijft weg. CORS geeft `http://localhost:8768` terug. |
+| Mandje testsite | Select Oak 1× en Glenallachie 15 2×: prijzen bijgewerkt naar de testwinkel ("was € 37,99"), subtotaal € 39,85. Talisker 44 kan niet in het mandje: de site behandelt hem als "op aanvraag" (`rare`). |
+| Naar de winkelwagen van de testwinkel | Zelfde adressen als `wmAfrekenen` (`cart/add/{variant}/?quantity=n`, daarna `cart/`), in een eigen tabblad omdat het browserpaneel pop-ups blokkeert. Winkelwagen: beide flessen, totaal € 39,85. Bewijs: `bewijs/2026-12-08-winkelwagen-testwinkel.jpg`. Gestopt vóór de checkout. |
+
+### Bevindingen
+1. **Productpagina's tonen de catalogusprijs**, niet de winkelprijs (Select Oak € 37,99 in plaats van € 11,95). De actuele prijs komt pas in het mandje. Voor de echte winkel betekent dit dat een prijswijziging in Lightspeed pas na een nieuwe catalogus op de productpagina staat. Keuze voor John.
+2. **`ws_koppeling.sql` miste het leesrecht voor `service_role`.** Hersteld in de repo en uitgevoerd in whiskysite-test. Draai de nieuwe versie ook in productie als de koppeling daar nodig is.
+3. **whiskysite-test draaide een oude `ws-mand`.** Opnieuw gedeployed via het dashboard (8 december).
+4. **De testwinkel heeft geen verzendmethoden** ("Geen verzendmethoden gevonden voor dit land") en staat "in aanbouw". Afrekenen voorbij de winkelwagen kan pas als daar een verzendmethode is ingesteld (John of Jack, in de backoffice).
+5. Afrekenen vanuit het browserpaneel opent geen pop-up; in een gewone browser wel. De stap zelf is met dezelfde adressen getest.
+
+### Nog open
+- Verzendmethode in de testwinkel, daarna checkout tot vóór betalen (John klikt zelf).
+- Prijswijziging in de testwinkel (John of Jack) en controleren dat de nachtelijke prijstaak hem de volgende ochtend oppakt.
