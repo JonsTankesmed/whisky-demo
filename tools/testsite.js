@@ -3,7 +3,7 @@
 // publieke sleutel van TankeSmed-Web worden vervangen door die van whiskysite-test,
 // en de winkelmand rekent af in de testwinkel (test-whiskysite.webshopapp.com). Niets in de repo.
 const http = require("http"), fs = require("fs"), path = require("path");
-const ROOT = path.resolve(__dirname, ".."), PORT = 8768;
+const ROOT = path.resolve(__dirname, ".."), PORT = Number(process.env.PORT) || 8768;
 const VAN_URL = "https://fbtsezpjutzhvjodexpa.supabase.co", NAAR_URL = "https://xcudokrmlhumgwfrqrqe.supabase.co";
 const VAN_KEY = "sb_publishable_RFNsxnzhA7Pi4f1uo7LigQ_xf1z8sri", NAAR_KEY = "sb_publishable_MLttG-sXlh4KhwjluLtozA_n4MqT2pC";
 const VAN_SHOP = "https://www.whiskysite.nl/nl/", NAAR_SHOP = "https://test-whiskysite.webshopapp.com/nl/";

@@ -1178,6 +1178,7 @@ footer.voetmini .f18{padding-bottom:22px}
 <script src="stappenplan.js" onerror="void 0"></script>
 <script src="koppeling.js" onerror="void 0"></script>
 <script src="lightspeed.js" onerror="void 0"></script>
+<script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
 <script>
@@ -3952,7 +3953,7 @@ var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
  {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["gidsen","Gidsen beoordelen"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
- {k:"Winkel",c:"echt",t:"Lightspeed, alleen lezen",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
+ {k:"Winkel",c:"echt",t:"Lightspeed; schrijven alleen per regel",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["samples","Samples"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
  {k:"Vindbaarheid",c:"bouw",t:"SEO en Google, voorbereiding",items:[["seo","SEO-teksten"],["verwijzingen","Verwijzingen"],["meten","Meten"],["downloads","Downloads"]]}
 ];
 /* Rol 'marketing' (extern bureau) ziet alleen de groep Vindbaarheid. Dit verbergt alleen;
@@ -4079,7 +4080,7 @@ function vAdminStart(){
  +wz.map(function(w){return '<p><span style="color:var(--text)">'+wzDatum(w.d)+'</span> · '+w.o+'</p>';}).join("")+'</div>'
  +'<a class="ov-lnk" href="#/admin/voortgang">Volledige voortgang en logboek →</a><br><a class="ov-lnk" style="margin-top:4px" href="#/admin/bronnen">Bronnen &amp; partners →</a></div>'
  +'<div class="ov-card echt"><h4>Je winkel</h4><div class="ov-wat">Live uit Lightspeed, alleen lezen. Er wordt niets in de winkel gewijzigd.</div>'
- +[["dashboard","Winkeldashboard","Omzet, orders en catalogus in één oogopslag."],["orders","Orders","Laatste 90 dagen, met wat nog verzonden of betaald moet worden."],["producten","Producten","Prijzen en voorraad per fles."],["smaak","Smaakprofielen","Welke flessen een profiel hebben en wat je ervan vond."],["sync","Lightspeed-sync","Gegevens opnieuw ophalen."]]
+ +[["dashboard","Winkeldashboard","Omzet, orders en catalogus in één oogopslag."],["orders","Orders","Laatste 90 dagen, met wat nog verzonden of betaald moet worden."],["producten","Producten","Prijzen en voorraad per fles."],["samples","Samples","Aanvinken van welke flessen je een sample verkoopt, met prijs."],["smaak","Smaakprofielen","Welke flessen een profiel hebben en wat je ervan vond."],["sync","Lightspeed-sync","Gegevens opnieuw ophalen."]]
   .map(function(it){return '<div class="ov-taak"><a href="#/admin/'+it[0]+'">'+it[1]+' →</a><p>'+it[2]+'</p></div>';}).join("")+'</div>'
  +'</div>';
 }
@@ -4111,6 +4112,8 @@ function vAdmin(rt){
   body=typeof vLsProducten==="function"?vLsProducten():'<p>lightspeed.js ontbreekt.</p>';
  }else if(sub==="orders"){
   body=typeof vLsOrders==="function"?vLsOrders():'<p>lightspeed.js ontbreekt.</p>';
+ }else if(sub==="samples"){
+  body=typeof vAdminSamples==="function"?vAdminSamples():'<p>samples.js ontbreekt.</p>';
  }else if(sub==="smaak"){
   body=vAdminSmaak();
  }else if(sub==="sync"){

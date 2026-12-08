@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tools/testsite.js"],
       "port": 8768
+    },
+    {
+      "name": "demo-test-samples",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/testsite.js"],
+      "port": 8769
     }
   ]
 }
