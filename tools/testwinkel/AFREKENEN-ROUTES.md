@@ -107,9 +107,26 @@ Gevonden en opgelost: `quote.price_incl` is het totaal inclusief verzending, nie
 stond het subtotaal te hoog). Bewijs: `bewijs/2026-12-09-route2-overzicht-afhalen.jpg`,
 `bewijs/2026-12-09-route2-bestelling-geplaatst.jpg`.
 
+**Terugkomen op de site na betalen (9 december).** Lightspeed kent geen terugkeeradres: na de betaalstap eindigt
+de klant altijd op `/nl/checkouts/?status=...` van de winkel. Oplossing:
+- De site stuurt de klant na "Bestellen en betalen" via een brug op het winkeldomein:
+  `/nl/?ws_terug=<site>&ws_betaal=/nl/payment/start/<order>/` (`afBrug` in `afrekenen.js`, alleen als de
+  betaallink van dezelfde winkel komt).
+- Het script `terug-naar-site.js` staat in de testwinkel onder Instellingen > Web Extras > Custom JavaScript
+  (aan). Het onthoudt het terugkeeradres, alleen uit een vaste lijst (GitHub Pages en de lokale testsites),
+  gaat door naar het betalen en stuurt de klant op `/checkouts/?status=` terug naar `<site>#/bedankt`.
+  Gewone winkelklanten hebben geen terugkeeradres en merken niets.
+- Lightspeed weigert `http:` in dat veld; daarom staat de lijst zonder schema in het script.
+- Opslaan van Web Extras vraagt één keer een verificatiecode per mail (John).
+- Getest met order 323878983 (bankoverschrijving): site → brug → betaalstap → terug op
+  `localhost:8768/#/bedankt?order=323878983`. Bewijs: `bewijs/2026-12-09-route2-terug-op-site.jpg`.
+- Nog niet getest met een echte betaalprovider (iDEAL): welke `status` Lightspeed dan meegeeft, zien we pas
+  als er een provider in testmodus staat. De bedankpagina toont "Betalen is niet gelukt" bij een status met
+  cancel, fail, error, expired of annul.
+
 **Nog open.**
-- Terugkomen op de site na betalen: de betaallink gaat naar het betaalscherm van Lightspeed en eindigt op de
-  bedankpagina van de testwinkel, niet op de site.
+- De leeftijdsvraag van de site verschijnt bij elk bezoek opnieuw, ook na terugkomst van het betalen
+  (bestaand gedrag, niet onthouden).
 - Echte betaalprovider (iDEAL via Mollie of Lightspeed Payments) in testmodus.
 - Bij afhalen heet het blok in het overzicht nog "Bezorgen bij".
 - Voor de echte winkel: Jacks akkoord, een eigen checkoutsleutel en een privacytekst over het doorgeven van

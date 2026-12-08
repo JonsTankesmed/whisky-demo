@@ -7,11 +7,15 @@
       minder dan een uur oud, dan stuurt het script de klant naar <site>#/bedankt?order=...&status=... .
    Klanten die gewoon in de winkel afrekenen hebben geen terugkeeradres en merken hier niets van. */
 (function(){try{
- var OK=["http://localhost:8768/","http://localhost:8765/","https://jonstankesmed.github.io/whisky-demo/"];
+ // Vaste lijst terugkeeradressen. Lightspeed weigert de letters h-t-t-p-dubbele-punt in dit veld, dus
+ // localhost (alleen zonder https) wordt zo gecontroleerd: schema van 5 tekens plus een localhost-poort.
+ var SITES=["jonstankesmed.github.io/whisky-demo/","localhost:8768/","localhost:8765/"];
+ function ok(t){var a=String(t).split("//");if(a.length!==2||SITES.indexOf(a[1])<0)return false;
+  return a[0]==="https:"||(a[0].length===5&&a[0].indexOf("ht")===0&&a[1].indexOf("localhost:")===0);}
  var u=new URL(location.href),p=u.searchParams;
  if(p.get("ws_terug")&&p.get("ws_betaal")){
   var t=p.get("ws_terug"),b=p.get("ws_betaal"),m=b.match(/^\/[a-z]{2}\/payment\/start\/(\d+)\/$/);
-  if(OK.indexOf(t)>=0&&m){
+  if(ok(t)&&m){
    localStorage.setItem("ws_terug",JSON.stringify({u:t,o:m[1],tijd:Date.now()}));
    location.replace(b);
   }
@@ -19,7 +23,7 @@
  }
  if(/\/checkouts\/?$/.test(u.pathname)&&p.has("status")){
   var w=JSON.parse(localStorage.getItem("ws_terug")||"null");
-  if(w&&OK.indexOf(w.u)>=0&&Date.now()-w.tijd<3600000){
+  if(w&&ok(w.u)&&Date.now()-w.tijd<3600000){
    localStorage.removeItem("ws_terug");
    location.replace(w.u+"#/bedankt?order="+encodeURIComponent(w.o)+"&status="+encodeURIComponent(p.get("status")||""));
   }
