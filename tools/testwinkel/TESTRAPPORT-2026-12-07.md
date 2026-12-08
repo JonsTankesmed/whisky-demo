@@ -139,3 +139,10 @@ het beheer niet aan te roepen.
 ## Commits
 - Op deze branch: `.claude/launch.json` (entry `testsite` voor preview_start), dit rapport en de drie screenshots in
   `tools/testwinkel/bewijs/`. Geen wijzigingen aan site-bestanden.
+
+## Aanvulling 8 december: testflessen geïmporteerd
+- Jack antwoordde in het beheer "Ja, in de testwinkel mag dat" en "Ja, zet ze erin" (q-testwinkel-schrijven, q-testwinkel-20flessen).
+- `testflessen-kaal.csv` geïmporteerd in de backoffice van test-whiskysite (import 1357744): 20 producten en 20 varianten.
+  De eerste poging (1357743) las de komma-CSV als één kolom en is geannuleerd zonder iets aan te maken; het bestand gebruikt nu puntkomma's.
+- Controle op de winkelkant (`/nl/collection/?format=json`): 20 producten, elk met foto, prijs € 11,95 tot en met € 30,95 en te koop.
+- Nog open: catalogussync naar whiskysite-test (testlogin voor het beheer of cron-sleutel nodig), daarna koppeling, productpagina's en mand tot de checkout.

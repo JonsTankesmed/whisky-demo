@@ -23,6 +23,9 @@ hoger). Zo zie je op de site meteen of de prijs uit de testwinkel komt en niet u
 Alle andere informatie moet de site zelf uit de kennisbank halen.
 Kolommen: `Internal_ID`, `Visible`, `NL_Title_Short`, `Price`, `Images` en `Data_03`. `Data_03` is
 alleen de controlesleutel en is niet zichtbaar voor de klant.
+Scheidingsteken is de puntkomma: met komma's leest Lightspeed alle kolommen als één kolom.
+Geïmporteerd op 8 december (import 1357744, Alleen nieuwe producten toevoegen, groeperen op
+Product ID): 20 producten en 20 varianten, product-id's 165715886 tot en met 165715905.
 Koppeltoets zonder merk (7 december): 20 van de 20 goed. Omdat het merk ontbreekt, test deze
 variant de oude-prijscontrole (The Lakes) en de voorraad niet. Voor het importeren gelden dezelfde
 stappen en dezelfde voorwaarde (Jacks "ja").
