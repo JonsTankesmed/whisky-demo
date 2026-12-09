@@ -210,6 +210,7 @@ h2{font-size:29px}
 .price{display:flex;align-items:baseline;gap:9px;margin-top:auto}
 .price b{font-size:18px;font-family:var(--serif)}
 .price s{color:var(--muted);font-size:12.5px}
+.price .apct{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#a2463a;border-radius:5px;padding:1px 6px}
 .prow{display:flex;gap:7px}
 .prow .add{flex:1;background:var(--amber);color:#fff;border:none;border-radius:10px;padding:10px;font-weight:600;font-size:12.5px}
 .prow .add:hover{background:#a12631}
@@ -1435,7 +1436,7 @@ function card(p,prof,opt){
  +'<div class="pmeta">'+p.region+' · '+p.age+' · '+p.abv+'</div>'
  +(p.rev?'<div class="rev" style="color:var(--muted);font-weight:500">Proefnotitie voorzien · '+p.rev.s+'</div>':"")
  +(compact?"":'<div class="tags">'+(p.tags||[]).filter(function(t){return KTAGS[t]&&!(t==="turf"&&p._turf);}).map(t=>'<span class="tag">'+t+'</span>').join("")+turfSchaal(p)+'</div>')
- +'<div class="price"><b>'+eur(p.price)+'</b>'+(p.was?'<s>'+eur(p.was)+'</s>':"")+'</div>'
+ +'<div class="price"><b>'+eur(p.price)+'</b>'+(p.was?'<s>'+eur(p.was)+'</s>':"")+(p._acPct?'<em class="apct" title="Actieprijs; doorgestreept de laagste prijs van de 30 dagen vóór de actie">−'+String(p._acPct).replace(".",",")+'%</em>':"")+'</div>'
  +'<div class="prow"><button class="add" '+(p.rare?"disabled":"")+' onclick="wmToe(\''+p.id+'\')">'+(p.rare?"Op aanvraag":"In winkelwagen")+'</button>'
  +(p.sample?'<button class="smp" onclick="wmSample(\''+p.id+'\')">Sample '+eur(p.sample)+'</button>':"")+'</div>'
  +(compact?'<a class="cardlink" href="#/product/'+p.id+'">Smaakprofiel bekijken →</a>':'<label class="cmp"><input type="checkbox" '+(compareSet.has(p.id)?"checked":"")+' onchange="cmp(\''+p.id+'\',this)"> Vergelijk</label>')+'</div></div>';
@@ -3259,7 +3260,7 @@ function vProduct(rt){
  +(p.rev?revBlok(p):"")
  +'<div class="tags">'+(p.tags||[]).map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>'
  +(typeof acLabel==="function"?acLabel(p):"")
- +'<div class="price"><b>'+eur(p.price)+'</b>'+(p.was?'<s>'+eur(p.was)+'</s>':"")+'</div>'
+ +'<div class="price"><b>'+eur(p.price)+'</b>'+(p.was?'<s>'+eur(p.was)+'</s>':"")+(p._acPct?'<em class="apct" title="Actieprijs; doorgestreept de laagste prijs van de 30 dagen vóór de actie">−'+String(p._acPct).replace(".",",")+'%</em>':"")+'</div>'
  +'<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-a" '+(p.rare?"disabled style='opacity:.5'":"")+' onclick="wmToe(\''+p.id+'\')">'+(p.rare?"Op aanvraag":"In winkelwagen")+'</button>'
  +'<button class="btn btn-g" onclick="cmpAdd(\''+p.id+'\')">+ Vergelijk</button>'
  +(wsUrl(p)?'<a class="btn btn-g" href="'+wsUrl(p)+'" target="_blank" rel="noopener">Bekijk op whiskysite.nl →</a>':"")
@@ -3970,7 +3971,7 @@ var ADM_MARKETING=["seo","verwijzingen","meten","downloads"];
 function admIsMarketing(){return typeof WS!=="undefined"&&!!WS.gebruiker&&WS.rol==="marketing";}
 var ADMBAND={
  stappen:["bouw","<b>Stappenplan.</b> Wat we gaan doen om van de demo een afgesloten testsite te maken, waarom, en wat jij daarvoor doet. Na inloggen kun je stappen afvinken."],
- acties:["echt","<b>Werkt.</b> Acties die je hier maakt, staan op hun datum vanzelf op de site. Prijzen en kortingscodes stel je in Lightspeed in; hier kies je de flessen, de plek, de tekst en de foto. Er verandert niets in Lightspeed."],
+ acties:["echt","<b>Werkt.</b> Acties die je hier maakt, staan op hun datum vanzelf op de site. Hier kies je de flessen, de plek, de tekst en de foto. Met een prijsactie zet de site ook de actieprijs in Lightspeed en na afloop weer terug (getest in de testwinkel; in je echte winkel staat dit nog uit). Kortingscodes stel je zelf in Lightspeed in."],
  gidsen:["echt","<b>Werkt al.</b> Alle gidsen met hun foto en logo. Keur tekst en beeld goed of af; na inloggen wordt je oordeel opgeslagen en in de kennisbank verwerkt."],
  hiaten:["echt","<b>Werkt al.</b> Echte vragen over jullie catalogus en teksten. Je antwoorden worden na inloggen direct opgeslagen."],
  beoordeel:["echt","<b>Werkt al.</b> Echte flessen uit jullie catalogus. Je oordeel wordt na inloggen opgeslagen en verwerkt."],

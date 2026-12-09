@@ -2,11 +2,13 @@
    Opslag in Supabase: ws_acties, ws_actie_producten, ws_actie_log (zie supabase/ws_acties.sql).
    Bezoekers lezen alleen lopende acties (de database filtert op datum, Nederlandse tijd).
    Beheer (ingelogd, in ws_toegang) leest en schrijft alles; elke wijziging komt in het logboek.
-   Prijzen en kortingen komen uit Lightspeed; deze site rekent niets uit en zet niets in Lightspeed.
+   Prijzen komen uit Lightspeed. Een actie met "prijsactie" (percentage en/of vaste prijs per fles) zet
+   de Edge Function ws-acties in Lightspeed: prijs = actieprijs, oude prijs = van-prijs; na afloop terug.
+   Die functie schrijft ws_actie_prijzen; de site toont de actieprijs alleen als hij echt in Lightspeed staat.
    Controles vóór opslaan: Alcoholwet art. 2a (max. 25% korting, ook als indruk), van-prijs
    (laagste prijs van de afgelopen 30 dagen), beeldrechten, looptijd en leverbaarheid.
    Alleen de publieke sleutel van Supabase wordt gebruikt (WS uit vragenlijst.js). */
-var AC={lijst:[],prod:{},geladen:false,fout:"",tabel:true,edit:null,ctrl:null,ctrlBezig:false,bewaar:false,regelCache:{}};
+var AC={lijst:[],prod:{},pprijs:{},prijzen:[],vb:null,geladen:false,fout:"",tabel:true,edit:null,ctrl:null,ctrlBezig:false,bewaar:false,regelCache:{}};
 var AC_PLEK={balk:"Mededelingenbalk",hoofd:"Hoofdactie",tegel:"Tegel",label:"Label op product"};
 var AC_MAX_KORTING=25;
 
@@ -27,13 +29,19 @@ function acLaad(){
  WS.sb.from("ws_acties").select("*").order("van",{ascending:false}).then(function(r){
   if(r.error){AC.tabel=!/does not exist|relation|schema cache/i.test(r.error.message||"");AC.fout=AC.tabel?"Acties laden mislukt.":"";throw r.error;}
   acties=r.data||[];
-  function blok(v){return WS.sb.from("ws_actie_producten").select("actie_id,product_id").range(v,v+999).then(function(q){
+  function blok(v){return WS.sb.from("ws_actie_producten").select("actie_id,product_id,actieprijs").range(v,v+999).then(function(q){
    if(q.error)throw q.error;prod=prod.concat(q.data||[]);if((q.data||[]).length===1000)return blok(v+1000);});}
-  return blok(0);
+  return blok(0).then(function(){
+   /* Prijzen die echt in Lightspeed staan. Bezoekers zien alleen lopende acties (database); beheer ziet alles. */
+   return WS.sb.from("ws_actie_prijzen").select(acBeheer()?"*":"actie_id,product_id,van_prijs,actieprijs,korting_pct,status").limit(5000)
+    .then(function(q){AC.prijzen=q.error?[]:(q.data||[]);});
+  });
  }).then(function(){
   AC.lijst=acties;AC.prod={};AC.regelCache={};AC.tabel=true;AC.fout="";
-  prod.forEach(function(x){(AC.prod[x.actie_id]=AC.prod[x.actie_id]||new Set()).add(String(x.product_id));});
-  acIngang();AC.geladen=true;if(typeof render==="function")render();
+  AC.pprijs={};
+  prod.forEach(function(x){(AC.prod[x.actie_id]=AC.prod[x.actie_id]||new Set()).add(String(x.product_id));
+   if(x.actieprijs!=null)(AC.pprijs[x.actie_id]=AC.pprijs[x.actie_id]||{})[String(x.product_id)]=+x.actieprijs;});
+  acPrijzenToepassen();acIngang();AC.geladen=true;if(typeof render==="function")render();
  }).catch(function(e){AC.geladen=true;console.warn("acties",e&&e.message);if(typeof render==="function")render();});
 }
 /* Acties als 'ingang', zodat de actiepagina dezelfde selectie- en filterweergave gebruikt.
@@ -48,6 +56,38 @@ function acIngang(){
  if(typeof WS!=="undefined"&&WS.sb){acLaad();WS.sb.auth.onAuthStateChange(function(){setTimeout(acLaad,300);});return;}
  if(n<80)setTimeout(function(){wacht(n+1);},150);
 })(0);
+
+/* ---------- actieprijzen op de site ----------
+   Alleen wat ws-acties echt in Lightspeed heeft gezet (status 'gezet') en alleen voor een actie die
+   vandaag loopt. Dan toont de site de actieprijs met de doorgestreepte van-prijs (30-dagenregel).
+   De oorspronkelijke catalogusprijs wordt bewaard, zodat het na afloop vanzelf terugkomt. */
+function acPrijzenToepassen(){
+ if(typeof CAT==="undefined")return;
+ var per={},loopt={};AC.lijst.forEach(function(a){loopt[a.id]=acLoopt(a);});
+ AC.prijzen.forEach(function(x){if(x.status==="gezet"&&loopt[x.actie_id]!==false&&x.actieprijs!=null)per[String(x.product_id)]=x;});
+ CAT.forEach(function(p){
+  if(p._acOrig){p.price=p._acOrig.price;p.was=p._acOrig.was;delete p._acOrig;delete p._acPct;}
+  var x=per[String(p.id)];if(!x)return;
+  p._acOrig={price:p.price,was:p.was};p.price=+x.actieprijs;p.was=x.van_prijs!=null?+x.van_prijs:null;
+  p._acPct=x.korting_pct!=null?Math.floor(+x.korting_pct+1e-9):null;   /* naar beneden: het label overdrijft nooit */
+ });
+ if(typeof WM!=="undefined"&&WM.live)WM.live={};   /* mandje haalt de prijs opnieuw op */
+}
+function acPrijsStaat(id){var r={gezet:0,afwijking:0,terug:0};AC.prijzen.forEach(function(x){if(x.actie_id===id&&r[x.status]!=null)r[x.status]++;});return r;}
+/* Actie nu bijwerken in Lightspeed (aanzetten of terugzetten). */
+function acDoorzetten(id,stil){
+ if(!acBeheer())return Promise.resolve();
+ if(!stil)toast("Prijzen in Lightspeed bijwerken…");
+ return WS.sb.functions.invoke("ws-acties",{body:{actie:id}}).then(function(r){
+  var d=r.data;if(r.error&&r.error.context&&r.error.context.json){return r.error.context.json().then(function(j){throw new Error(j.melding||j.fout||"fout");});}
+  if(r.error)throw r.error;
+  if(!d||d.status!=="ok")throw new Error((d&&d.melding)||"fout");
+  var u=d.uitkomst[0]||{},t=[];
+  if(u.gezet)t.push(u.gezet+" actieprijs(zen) gezet");if(u.bijgewerkt)t.push(u.bijgewerkt+" bijgewerkt");if(u.terug)t.push(u.terug+" prijs(zen) teruggezet");
+  if(u.afwijking)t.push(u.afwijking+" niet aangeraakt (prijs in Lightspeed gewijzigd)");if(u.overgeslagen&&u.overgeslagen.length)t.push(u.overgeslagen.length+" overgeslagen");
+  toast("Lightspeed: "+(t.join(", ")||"niets te wijzigen"));acLaad();return d;
+ }).catch(function(e){toast("Lightspeed bijwerken mislukt: "+(e.message||e));acLaad();});
+}
 
 /* ---------- welke flessen horen bij een actie ---------- */
 function acRegelSet(filter){
@@ -141,12 +181,13 @@ function acToe(id,ids){
  var rijen=nieuw.map(function(x){return {actie_id:id,product_id:String(x)};}),blokken=[];
  for(var i=0;i<rijen.length;i+=500)blokken.push(rijen.slice(i,i+500));
  blokken.reduce(function(p,b){return p.then(function(){return WS.sb.from("ws_actie_producten").insert(b).then(function(r){if(r.error)throw r.error;});});},Promise.resolve())
- .then(function(){toast(nieuw.length+" fles(sen) toegevoegd aan "+a.titel);acLaad();})
+ .then(function(){toast(nieuw.length+" fles(sen) toegevoegd aan "+a.titel);if(a.prijsactie)acDoorzetten(id);else acLaad();})
  .catch(function(e){toast("Toevoegen mislukt: "+(e.message||e));});
 }
 function acUit(id,pid){
  WS.sb.from("ws_actie_producten").delete().eq("actie_id",id).eq("product_id",String(pid)).then(function(r){
-  if(r.error){toast("Mislukt: "+r.error.message);return;}toast("Uit de actie gehaald");acLaad();});
+  if(r.error){toast("Mislukt: "+r.error.message);return;}toast("Uit de actie gehaald");
+  var a=AC.lijst.filter(function(x){return x.id===id;})[0];if((a&&a.prijsactie)||acPrijsStaat(id).gezet)acDoorzetten(id);else acLaad();});
  return false;
 }
 function acAlsRegel(id,filt){
@@ -159,25 +200,27 @@ function acNieuw(){
  var d=acVandaag(),t=new Date(Date.now()+14*86400000);
  AC.edit={id:null,slug:"",titel:"",regel:"",knop:"Bekijk",code:"",code_pct:null,code_niet_op_aanbiedingen:true,voorwaarden:"",
   van:d,tot:new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam"}).format(t),plekken:["tegel"],selectie:"lijst",regel_filter:"",
-  beeld_url:"",beeld_bron:"",beeld_rechten:"",markt:"ALLE",ingetrokken:false,_ids:[]};
+  beeld_url:"",beeld_bron:"",beeld_rechten:"",markt:"ALLE",ingetrokken:false,prijsactie:false,prijs_pct:null,_ids:[],_prijs:{}};AC.vb=null;
  AC.ctrl=null;render();
 }
 function acBewerk(id){
  var a=AC.lijst.filter(function(x){return x.id===id;})[0];if(!a)return;
- AC.edit=JSON.parse(JSON.stringify(a));AC.edit._ids=Array.from(AC.prod[a.id]||[]);AC.ctrl=null;render();
+ AC.edit=JSON.parse(JSON.stringify(a));AC.edit._ids=Array.from(AC.prod[a.id]||[]);AC.edit._prijs=JSON.parse(JSON.stringify(AC.pprijs[a.id]||{}));AC.edit._wasPrijs=!!a.prijsactie;AC.ctrl=null;AC.vb=null;render();
 }
 function acKopie(id){
- acBewerk(id);var e=AC.edit;e.id=null;e.slug="";e.titel=e.titel+" (kopie)";e.van="";e.tot="";e.code="";e.code_pct=null;e.beeld_rechten="";e.ingetrokken=false;render();
+ acBewerk(id);var e=AC.edit;e.id=null;e.slug="";e.titel=e.titel+" (kopie)";e.van="";e.tot="";e.code="";e.code_pct=null;e.beeld_rechten="";e.ingetrokken=false;e._wasPrijs=false;render();
 }
 function acVeld(k,v){
  var e=AC.edit;if(!e)return;
  if(k==="plek"){var i=e.plekken.indexOf(v);if(i>=0)e.plekken.splice(i,1);else e.plekken.push(v);}
  else if(k==="code_pct")e.code_pct=v===""?null:Math.max(0,Math.min(100,+v));
- else if(k==="code_niet_op_aanbiedingen")e[k]=!!v;
+ else if(k==="code_niet_op_aanbiedingen"||k==="prijsactie")e[k]=!!v;
+ else if(k==="prijs_pct")e.prijs_pct=v===""?null:Math.max(0,Math.min(100,+String(v).replace(",",".")));
  else e[k]=v;
  if(k==="titel"&&!e.id)e.slug=acSlug(v);
  AC.ctrl=null;
- if(["selectie","plek","beeld_url","van","tot"].indexOf(k)>=0)render();
+ AC.vb=null;
+ if(["selectie","plek","beeld_url","van","tot","prijsactie"].indexOf(k)>=0)render();
 }
 function acPlak(tekst){
  var e=AC.edit,regels=String(tekst||"").split(/\n|;|,(?=\s*\d{6,})/).map(function(s){return s.trim();}).filter(Boolean),gevonden=[],niet=[];
@@ -189,7 +232,9 @@ function acPlak(tekst){
  AC.plakUitslag=gevonden.length+" gevonden"+(niet.length?", niet gevonden: "+niet.slice(0,8).join(" · ")+(niet.length>8?" …":""):"");
  AC.ctrl=null;render();
 }
-function acUitLijst(pid){var e=AC.edit;e._ids=e._ids.filter(function(x){return x!==String(pid);});AC.ctrl=null;render();}
+function acUitLijst(pid){var e=AC.edit;e._ids=e._ids.filter(function(x){return x!==String(pid);});delete e._prijs[String(pid)];AC.ctrl=null;AC.vb=null;render();}
+function acPrijsFles(pid,v){var e=AC.edit;if(!e)return;v=String(v||"").replace(",",".").trim();
+ if(v===""||isNaN(+v))delete e._prijs[String(pid)];else e._prijs[String(pid)]=Math.round(+v*100)/100;AC.ctrl=null;AC.vb=null;}
 function acLedenEdit(e){
  if(e.selectie==="alles")return null;
  if(e.selectie==="regel")return acRegelSet(e.regel_filter||"");
@@ -209,6 +254,13 @@ function acControleer(){
  if(e.code&&(e.code_pct==null))uit.blok.push("Vul het kortingspercentage van de code in; dat is nodig voor de 25%-controle.");
  if(e.code_pct!=null&&e.code_pct>AC_MAX_KORTING)uit.blok.push("Een code van "+e.code_pct+"% is meer dan de 25% die de Alcoholwet toestaat.");
  if(e.code&&!e.voorwaarden)uit.let.push("Zet de voorwaarden van de code erbij (bv. 'Niet op aanbiedingen en restanten.').");
+ if(e.prijsactie){
+  if(e.selectie!=="lijst")uit.blok.push("Een actieprijs kan alleen bij een vaste lijst flessen.");
+  else if(!e._ids.length)uit.blok.push("Zet eerst flessen in de lijst.");
+  else if(e._ids.length>100)uit.blok.push("Een prijsactie kan voor maximaal 100 flessen tegelijk ("+e._ids.length+" in de lijst).");
+  if(e.prijs_pct!=null&&e.prijs_pct>AC_MAX_KORTING)uit.blok.push("Een korting van "+e.prijs_pct+"% is meer dan de 25% die de Alcoholwet toestaat.");
+  if(e.prijs_pct!=null&&e.prijs_pct<=0)uit.blok.push("Vul een percentage groter dan 0 in, of laat het leeg en geef per fles een prijs.");
+ }
  var lev=ids?ids.map(byId).filter(function(p){return p&&p._voorraad!==false;}):null;
  if(lev&&(e.plekken.indexOf("hoofd")>=0||e.plekken.indexOf("tegel")>=0)&&lev.length<3)uit.let.push("Minder dan 3 leverbare flessen: hoofdactie en tegel blijven dan vanzelf uit.");
  if(lev)uit.info.push(lev.length.toLocaleString("nl-NL")+" van "+ids.length.toLocaleString("nl-NL")+" flessen leverbaar.");
@@ -253,7 +305,21 @@ function acControleer(){
    });
   });
  };
- pr().catch(function(){}).then(function(){AC.ctrl=uit;AC.ctrlBezig=false;render();});
+ /* Prijsactie: de functie rekent per fles de van-prijs en de actieprijs uit (zelfde regel als bij het zetten). */
+ var vb=function(){
+  if(!e.prijsactie||e.selectie!=="lijst"||!e._ids.length||e._ids.length>100)return Promise.resolve();
+  return WS.sb.functions.invoke("ws-acties",{body:{voorbeeld:{actie:e.id||null,van:e.van,pct:e.prijs_pct,
+   flessen:e._ids.map(function(x){return {id:x,prijs:e._prijs[x]!=null?e._prijs[x]:null};})}}}).then(function(r){
+   if(r.error||!r.data||r.data.status!=="ok"){uit.blok.push("De actieprijzen konden niet worden uitgerekend (functie ws-acties niet bereikbaar).");return;}
+   AC.vb=r.data.regels;var fout=0,let_=0,ok=0;
+   r.data.regels.forEach(function(x){var p=acP(x.id),n=p?p.name:"Product "+x.id;
+    if(x.fout){fout++;uit.blok.push(n+": "+x.fout+".");}else{ok++;if(x.let){let_++;}}});
+   if(let_)uit.let.push(let_+" fles(sen): prijshistorie korter dan 30 dagen of afwezig. De van-prijs is dan de prijs vóór de actie; controleer die.");
+   if(ok)uit.ok.push(ok+" actieprijs(zen) klaar om in Lightspeed te zetten"+(e.van>acVandaag()?" op "+acDatum(e.van):" bij opslaan")+"; na "+acDatum(e.tot)+" gaat de prijs vanzelf terug.");
+   if(!r.data.aan)uit.let.push("Actieprijzen in Lightspeed zetten staat in deze omgeving uit: de actie wordt opgeslagen, maar de prijs blijft in Lightspeed ongewijzigd.");
+  });
+ };
+ pr().catch(function(){}).then(vb).catch(function(){}).then(function(){AC.ctrl=uit;AC.ctrlBezig=false;render();});
 }
 function acOpslaan(){
  var e=AC.edit;if(!e||!AC.ctrl||AC.ctrl.blok.length||AC.bewaar)return;
@@ -261,7 +327,9 @@ function acOpslaan(){
  var rij={slug:e.slug||acSlug(e.titel),titel:e.titel.trim(),regel:(e.regel||"").trim()||null,knop:(e.knop||"").trim()||null,
   code:(e.code||"").trim()||null,code_pct:e.code?e.code_pct:null,code_niet_op_aanbiedingen:!!e.code_niet_op_aanbiedingen,voorwaarden:(e.voorwaarden||"").trim()||null,
   van:e.van,tot:e.tot,plekken:e.plekken,selectie:e.selectie,regel_filter:e.selectie==="regel"?(e.regel_filter||""):null,
-  beeld_url:(e.beeld_url||"").trim()||null,beeld_bron:(e.beeld_bron||"").trim()||null,beeld_rechten:(e.beeld_rechten||"").trim()||null,markt:"ALLE",ingetrokken:!!e.ingetrokken};
+  beeld_url:(e.beeld_url||"").trim()||null,beeld_bron:(e.beeld_bron||"").trim()||null,beeld_rechten:(e.beeld_rechten||"").trim()||null,markt:"ALLE",ingetrokken:!!e.ingetrokken,
+  prijsactie:!!e.prijsactie&&e.selectie==="lijst",prijs_pct:e.prijsactie?e.prijs_pct:null};
+ var prijsNodig=rij.prijsactie||!!e._wasPrijs||(e.id&&acPrijsStaat(e.id).gezet>0);
  var q=e.id?WS.sb.from("ws_acties").update(rij).eq("id",e.id).select("id").single():WS.sb.from("ws_acties").insert(rij).select("id").single();
  q.then(function(r){
   if(r.error)throw r.error;var id=r.data.id;
@@ -269,14 +337,22 @@ function acOpslaan(){
   var oud=AC.prod[id]||new Set(),nieuw=new Set(e._ids),weg=Array.from(oud).filter(function(x){return !nieuw.has(x);}),bij=e._ids.filter(function(x){return !oud.has(x);});
   var p=Promise.resolve();
   for(var i=0;i<weg.length;i+=200)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").delete().eq("actie_id",id).in("product_id",b).then(function(x){if(x.error)throw x.error;});});})(weg.slice(i,i+200));
-  for(var j=0;j<bij.length;j+=500)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").insert(b.map(function(x){return {actie_id:id,product_id:x};})).then(function(x){if(x.error)throw x.error;});});})(bij.slice(j,j+500));
+  for(var j=0;j<bij.length;j+=500)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").insert(b.map(function(x){return {actie_id:id,product_id:x,actieprijs:rij.prijsactie&&e._prijs[x]!=null?e._prijs[x]:null};})).then(function(x){if(x.error)throw x.error;});});})(bij.slice(j,j+500));
+  /* Gewijzigde vaste prijzen van flessen die al in de lijst stonden. */
+  var was=AC.pprijs[id]||{};
+  e._ids.filter(function(x){return oud.has(x);}).forEach(function(x){
+   var n=rij.prijsactie&&e._prijs[x]!=null?e._prijs[x]:null,o=was[x]!=null?was[x]:null;
+   if(n!==o)p=p.then(function(){return WS.sb.from("ws_actie_producten").update({actieprijs:n}).eq("actie_id",id).eq("product_id",x).then(function(y){if(y.error)throw y.error;});});
+  });
   return p.then(function(){return id;});
- }).then(function(){AC.bewaar=false;AC.edit=null;AC.ctrl=null;toast("Actie opgeslagen");acLaad();})
+ }).then(function(id){AC.bewaar=false;AC.edit=null;AC.ctrl=null;AC.vb=null;toast("Actie opgeslagen");if(prijsNodig)acDoorzetten(id,true);else acLaad();})
  .catch(function(err){AC.bewaar=false;toast(/duplicate|unique/i.test(err.message||"")?"Er is al een actie met dit webadres; pas de naam aan.":"Opslaan mislukt: "+(err.message||err));render();});
 }
 function acIntrek(id,aan){
  if(aan&&!confirm("Actie intrekken? Hij verdwijnt meteen van de site. Je kunt hem later weer terugzetten."))return;
- WS.sb.from("ws_acties").update({ingetrokken:aan}).eq("id",id).then(function(r){if(r.error){toast("Mislukt: "+r.error.message);return;}toast(aan?"Actie ingetrokken":"Actie teruggezet");acLaad();});
+ var a=AC.lijst.filter(function(x){return x.id===id;})[0];
+ WS.sb.from("ws_acties").update({ingetrokken:aan}).eq("id",id).then(function(r){if(r.error){toast("Mislukt: "+r.error.message);return;}toast(aan?"Actie ingetrokken":"Actie teruggezet");
+  if((a&&a.prijsactie)||acPrijsStaat(id).gezet)acDoorzetten(id,true);else acLaad();});
 }
 function acVoorbeelden(){
  var d=acVandaag(),plus=function(n){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Amsterdam"}).format(new Date(Date.now()+n*86400000));};
@@ -301,17 +377,19 @@ function vAdminActies(){
  var d=acVandaag(),rij=AC.lijst.slice().sort(function(a,b){return (b.tot>=d)-(a.tot>=d)||(a.van<b.van?-1:1);});
  var s=new Date(d),e=new Date(s.getTime()+90*86400000),pos=function(x){return Math.max(0,Math.min(100,(new Date(x)-s)/(e-s)*100));};
  var zicht=rij.filter(function(a){return !a.ingetrokken&&a.tot>=d;});
- return h+'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Acties gaan op hun datum vanzelf aan en uit (Nederlandse tijd). Prijzen en kortingen stel je in Lightspeed in; hier kies je welke flessen erbij horen, waar de actie op de site staat en met welke tekst en foto.</p>'
+ return h+'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Acties gaan op hun datum vanzelf aan en uit (Nederlandse tijd). Hier kies je welke flessen erbij horen, waar de actie op de site staat en met welke tekst en foto. Met een prijsactie (percentage of vaste prijs per fles) zet de site de actieprijs ook in Lightspeed, met de doorgestreepte van-prijs, en zet hem na afloop terug.</p>'
  +'<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><button class="btn btn-a btn-s" onclick="acNieuw()">+ Nieuwe actie</button>'+(AC.lijst.length?'':'<button class="btn btn-g btn-s" onclick="acVoorbeelden()">Drie voorbeeldacties aanmaken</button>')+'</div>'
  +(zicht.length?'<div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between"><span>vandaag</span><span>+90 dagen</span></div><div class="atijd" style="height:'+(10+zicht.length*15)+'px">'+zicht.map(function(a,i){var l=pos(a.van),r=pos(a.tot);return '<i style="left:'+l+'%;width:'+Math.max(3,r-l)+'%;top:'+(4+i*15)+'px;background:'+(a.van>d?"#c9963f":"#a2463a")+'" title="'+wsH(a.titel)+'">'+wsH(a.titel)+'</i>';}).join("")+'</div>':'')
  +(rij.length?'<table class="atable"><tr><th>Actie</th><th>Plek</th><th>Looptijd</th><th>Flessen</th><th>Status</th><th></th></tr>'
   +rij.map(function(a){var st=acStatus(a),l=a.selectie==="alles"?null:acLeverbaar(a);
-   return '<tr><td><b><a href="#/actie/'+a.slug+'" style="color:inherit">'+wsH(a.titel)+'</a></b>'+(a.code?'<br><span style="color:var(--muted)">code '+wsH(a.code)+' · '+(a.code_pct||0)+'%</span>':'')+'</td>'
+   return '<tr><td><b><a href="#/actie/'+a.slug+'" style="color:inherit">'+wsH(a.titel)+'</a></b>'+(a.code?'<br><span style="color:var(--muted)">code '+wsH(a.code)+' · '+(a.code_pct||0)+'%</span>':'')
+   +(a.prijsactie||acPrijsStaat(a.id).gezet||acPrijsStaat(a.id).afwijking?(function(){var ps=acPrijsStaat(a.id);return '<br><span style="color:var(--muted)">Prijsactie'+(a.prijs_pct?' '+String(a.prijs_pct).replace(".",",")+'%':'')+' · '+ps.gezet+' in Lightspeed'+(ps.terug?' · '+ps.terug+' terug':'')+'</span>'+(ps.afwijking?'<br><span style="color:#a2463a">'+ps.afwijking+' niet aangeraakt: prijs in Lightspeed gewijzigd</span>':'');})():'')+'</td>'
    +'<td>'+(a.plekken||[]).map(function(p){return AC_PLEK[p]||p;}).join(", ")+'</td><td>'+acDatum(a.van)+' – '+acDatum(a.tot)+'</td>'
    +'<td>'+(l?l.length.toLocaleString("nl-NL")+(a.selectie==="regel"?' <span style="color:var(--muted)">(regel)</span>':''):'hele assortiment')+'</td>'
    +'<td><span class="st '+st[1]+'">'+st[0]+'</span></td>'
    +'<td style="white-space:nowrap"><button class="btn btn-g btn-s" onclick="acBewerk(\''+a.id+'\')">Bewerken</button> <button class="btn btn-g btn-s" onclick="acKopie(\''+a.id+'\')">Kopie</button> '
-   +(a.ingetrokken?'<button class="btn btn-g btn-s" onclick="acIntrek(\''+a.id+'\',false)">Terugzetten</button>':'<button class="btn btn-g btn-s" onclick="acIntrek(\''+a.id+'\',true)">Intrekken</button>')+'</td></tr>';}).join("")+'</table>'
+   +(a.ingetrokken?'<button class="btn btn-g btn-s" onclick="acIntrek(\''+a.id+'\',false)">Terugzetten</button>':'<button class="btn btn-g btn-s" onclick="acIntrek(\''+a.id+'\',true)">Intrekken</button>')
+   +(a.prijsactie||acPrijsStaat(a.id).gezet?' <button class="btn btn-g btn-s" onclick="acDoorzetten(\''+a.id+'\')" title="Prijzen in Lightspeed nu gelijkzetten met de actie">Prijzen bijwerken</button>':'')+'</td></tr>';}).join("")+'</table>'
   :'<div class="sync-box"><b>Nog geen acties</b><p>Maak een nieuwe actie, of begin met drie voorbeeldacties om te zien hoe het werkt.</p></div>')
  +'<p style="font-size:12px;color:var(--muted);margin-top:14px">Flessen per stuk toevoegen kan op de productpagina; in bulk vanuit de collectie (filter kiezen, dan “alle resultaten toevoegen”). Elke wijziging wordt bewaard in een logboek.</p>';
 }
@@ -325,7 +403,10 @@ function acForm(){
   lijstHtml=veld("Flessen in de lijst ("+ps.length+")",
    '<textarea rows="3" id="acPlakVeld" placeholder="Plak productnamen of Lightspeed-nummers, één per regel"></textarea>'
    +'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><button class="btn btn-g btn-s" onclick="acPlak(document.getElementById(\'acPlakVeld\').value)">Toevoegen</button><span style="font-size:12px;color:var(--muted)">'+wsH(AC.plakUitslag||"Of voeg toe vanuit de collectie en de productpagina.")+'</span></div>'
-   +(ps.length?'<div class="aplijst">'+ps.slice(0,60).map(function(p){return '<div><span>'+wsH(p.name)+'</span>'+(p._voorraad===false?'<em>niet leverbaar</em>':'')+'<button onclick="acUitLijst(\''+p.id+'\')" title="Uit de lijst">✕</button></div>';}).join("")+(ps.length>60?'<div><span style="color:var(--muted)">… en nog '+(ps.length-60)+'</span></div>':'')+'</div>':''));
+   +(ps.length?'<div class="aplijst">'+ps.slice(0,e.prijsactie?100:60).map(function(p){var v=AC.vb&&AC.vb.filter(function(x){return x.id===String(p.id);})[0];
+     return '<div><span>'+wsH(p.name)+(v&&!v.fout?'<br><small style="color:var(--muted)">nu '+eur(v.nu)+' · van '+eur(v.van_prijs)+' → <b style="color:var(--ink)">'+eur(v.actieprijs)+'</b> (−'+String(v.pct).replace(".",",")+'%)</small>':v&&v.fout?'<br><small style="color:#a2463a">'+wsH(v.fout)+'</small>':'')+'</span>'+(p._voorraad===false?'<em>niet leverbaar</em>':'')
+     +(e.prijsactie?'<input type="text" inputmode="decimal" style="width:84px;flex:none" placeholder="vaste prijs" title="Vaste actieprijs voor deze fles (gaat voor het percentage)" value="'+(e._prijs[String(p.id)]!=null?String(e._prijs[String(p.id)]).replace(".",","):"")+'" oninput="acPrijsFles(\''+p.id+'\',this.value)">':'')
+     +'<button onclick="acUitLijst(\''+p.id+'\')" title="Uit de lijst">✕</button></div>';}).join("")+(ps.length>60?'<div><span style="color:var(--muted)">… en nog '+(ps.length-60)+'</span></div>':'')+'</div>':''));
  }else if(e.selectie==="regel"){
   lijstHtml=veld("Regel"+(n!=null?" ("+n.toLocaleString("nl-NL")+" flessen nu)":""),
    inp("regel_filter","bv. dist=Ardnahoe of land=Japan&max=80")
@@ -348,6 +429,11 @@ function acForm(){
  +veld("Plekken op de site",'<div class="aslots">'+Object.keys(AC_PLEK).map(function(k){return '<label><input type="checkbox" '+(e.plekken.indexOf(k)>=0?"checked":"")+' onchange="acVeld(\'plek\',\''+k+'\')"> '+AC_PLEK[k]+'</label>';}).join("")+'</div>')
  +veld("Flessen",'<select onchange="acVeld(\'selectie\',this.value)"><option value="lijst"'+(e.selectie==="lijst"?" selected":"")+'>Vaste lijst (per stuk, geplakt of uit de collectie)</option><option value="regel"'+(e.selectie==="regel"?" selected":"")+'>Regel (groeit mee, bv. alle Ardnahoe)</option><option value="alles"'+(e.selectie==="alles"?" selected":"")+'>Hele assortiment (bv. kortingscode)</option></select>')
  +lijstHtml
+ +'<div class="aveld"><label>Prijs in Lightspeed</label>'
+ +'<label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" style="width:auto;flex:none" '+(e.prijsactie?"checked":"")+(e.selectie!=="lijst"?" disabled":"")+' onchange="acVeld(\'prijsactie\',this.checked)"> Prijsactie: zet de actieprijs in Lightspeed'+(e.selectie!=="lijst"?' (alleen bij een vaste lijst)':'')+'</label>'
+ +(e.prijsactie?'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" inputmode="decimal" style="width:90px;flex:none" placeholder="%" value="'+(e.prijs_pct==null?"":String(e.prijs_pct).replace(".",","))+'" oninput="acVeld(\'prijs_pct\',this.value)"><span style="font-size:12px;color:var(--muted)">% korting op alle flessen. Of vul hierboven per fles een vaste prijs in; die gaat voor.</span></div>'
+   +'<p style="font-size:11.5px;color:var(--muted);margin-top:6px">Op de begindatum zet de site in Lightspeed de actieprijs, met als doorgestreepte prijs de laagste prijs van de 30 dagen ervoor. Na de einddatum of bij intrekken gaat de oude prijs terug. Maximaal 25% korting en 100 flessen. Klik Controleren om per fles de prijzen te zien.</p>':'')
+ +'</div>'
  +'<div class="aveld"><label>Kortingscode (optioneel, alleen tonen; de code zelf stel je in Lightspeed in)</label><div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">'+inp("code","bv. WS2026","maxlength=30")+'<input type="number" min="0" max="100" step="0.5" placeholder="%" value="'+(e.code_pct==null?"":e.code_pct)+'" oninput="acVeld(\'code_pct\',this.value)"></div>'
  +'<label style="display:flex;gap:6px;align-items:center;font-weight:400;margin-top:6px"><input type="checkbox" '+(e.code_niet_op_aanbiedingen?"checked":"")+' onchange="acVeld(\'code_niet_op_aanbiedingen\',this.checked)"> Code geldt niet voor flessen die al in de aanbieding zijn</label>'
  +inp("voorwaarden","Voorwaarden, bv. Niet op aanbiedingen en restanten.","maxlength=200 style=\"margin-top:6px\"")+'</div>'
