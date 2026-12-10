@@ -299,6 +299,7 @@ function vAdminHiaten(){
  }).join("");
  return '<h3 style="font-size:20px;margin-bottom:6px">Vragen voor Jack</h3>'
  +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;max-width:72ch">'+wsH(HIATEN.toelichting||"")+' Kies een antwoord of typ het in; alles wordt direct bewaard en je kunt later verder. Stand: '+wsH(HIATEN.gemaakt)+'.</p>'
+ +(typeof docMelding==="function"?docMelding():"")
  +(WS.gebruiker?wsStatusRegel("hiaten"):wsLoginBlok("de vragen in te vullen"))
  +(WS.gebruiker&&WS.fout?'<p class="wsfout">'+wsH(WS.fout)+'</p>':'')
  +'<div class="bvoortgang"><div style="width:'+Math.round(gedaan/alle.length*100)+'%"></div></div>'

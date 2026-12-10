@@ -1182,6 +1182,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="kaart.js?v=20261013b" onerror="void 0"></script>
 <script src="merkposities.js" onerror="void 0"></script>
 <script src="vragenlijst.js" onerror="void 0"></script>
+<script src="documenten.js" onerror="void 0"></script>
 <script src="acties.js" onerror="void 0"></script>
 <script src="vindbaarheid.js" onerror="void 0"></script>
 <script src="stappenplan.js" onerror="void 0"></script>
@@ -3960,7 +3961,7 @@ function vAdminBeoordeel(){
 /* ---------- Beheer: indeling en overzicht ---------- */
 var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
- {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["gidsen","Gidsen beoordelen"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
+ {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["documenten","Documenten"],["gidsen","Gidsen beoordelen"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
  {k:"Winkel",c:"echt",t:"Lightspeed; schrijven alleen per regel",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["samples","Samples"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
  {k:"Vindbaarheid",c:"bouw",t:"SEO en Google, voorbereiding",items:[["seo","SEO-teksten"],["verwijzingen","Verwijzingen"],["meten","Meten"],["downloads","Downloads"]]}
@@ -3974,6 +3975,7 @@ var ADMBAND={
  acties:["echt","<b>Werkt.</b> Acties die je hier maakt, staan op hun datum vanzelf op de site. Hier kies je de flessen, de plek, de tekst en de foto. Met een prijsactie zet de site ook de actieprijs in Lightspeed en na afloop weer terug (getest in de testwinkel; in je echte winkel staat dit nog uit). Kortingscodes stel je zelf in Lightspeed in."],
  gidsen:["echt","<b>Werkt al.</b> Alle gidsen met hun foto en logo. Keur tekst en beeld goed of af; na inloggen wordt je oordeel opgeslagen en in de kennisbank verwerkt."],
  hiaten:["echt","<b>Werkt al.</b> Echte vragen over jullie catalogus en teksten. Je antwoorden worden na inloggen direct opgeslagen."],
+ documenten:["echt","<b>Werkt.</b> De tekst staat achter de login en is niet openbaar. Je oordeel wordt opgeslagen met de versie van de tekst."],
  beoordeel:["echt","<b>Werkt al.</b> Echte flessen uit jullie catalogus. Je oordeel wordt na inloggen opgeslagen en verwerkt."],
  beeld:["echt","<b>Werkt al.</b> Echte beeldvoorstellen voor de streekpagina's, met maker en licentie per foto."],
  beeldtool:["echt","<b>Werkt al.</b> Opgemaakte productfoto's komen via de opslag direct bij de fles op de site."],
@@ -4109,6 +4111,8 @@ function vAdmin(rt){
   body=typeof vAdminStappen==="function"?vAdminStappen():'<p>stappenplan.js ontbreekt.</p>';
  }else if(sub==="acties"){
   body=typeof vAdminActies==="function"?vAdminActies():'<p>acties.js ontbreekt.</p>';
+ }else if(sub==="documenten"){
+  body=typeof vAdminDocumenten==="function"?vAdminDocumenten():'<p>documenten.js ontbreekt.</p>';
  }else if(sub==="gidsen"){
   body=vAdminGidsen();
  }else if(sub==="hiaten"){

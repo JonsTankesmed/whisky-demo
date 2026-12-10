@@ -27,6 +27,15 @@ const cors = (origin: string | null) => ({
 });
 
 class Melding extends Error {}
+// Fouten van Lightspeed: in het logboek alleen de HTTP-status en een eigen foutcode, nooit tekst
+// van Lightspeed (die kan gegevens van de koper bevatten). Codes: LS_SLEUTEL, LS_DRUK, LS_FOUT,
+// LS_GEEN_ID, INTERN. Het pad gaat mee zonder nummers (checkouts/#/products).
+class LsFout extends Error {
+  code: string; status: number;
+  constructor(code: string, status = 0) { super(code); this.code = code; this.status = status; }
+}
+const logFout = (code: string, status: number, pad = "") =>
+  console.error("ws-afrekenen", code, status || "-", pad.replace(/\d+/g, "#"));
 
 function config() {
   if (env("WS_AFREKENEN") !== "aan") throw new Melding("Afrekenen op de site staat uit.");
@@ -47,12 +56,14 @@ async function ls(method: string, pad: string, body?: unknown) {
   const tekst = await r.text();
   let data: any = null;
   try { data = tekst ? JSON.parse(tekst) : null; } catch { data = null; }
-  if (r.status === 401 || r.status === 403) throw new Error(`Lightspeed ${pad}: sleutel geweigerd (HTTP ${r.status})`);
-  if (r.status === 429) throw new Melding("Het is even druk. Probeer het over een minuut opnieuw.");
+  if (r.status === 401 || r.status === 403) { logFout("LS_SLEUTEL", r.status, `${method} ${pad}`); throw new LsFout("LS_SLEUTEL", r.status); }
+  if (r.status === 429) { logFout("LS_DRUK", r.status, `${method} ${pad}`); throw new Melding("Het is even druk. Probeer het over een minuut opnieuw."); }
   if (!r.ok) {
+    // De melding van Lightspeed gaat wel terug naar de koper zelf (die heeft zijn eigen gegevens
+    // net ingevuld), maar niet naar het logboek.
     const m = data?.error?.message ?? data?.message ?? "";
-    console.error("ls", method, pad.replace(/\d+/g, "#"), r.status, String(m).slice(0, 200));
-    throw new Melding(m ? `Lightspeed: ${m}` : `Lightspeed gaf een fout (HTTP ${r.status}).`);
+    logFout("LS_FOUT", r.status, `${method} ${pad}`);
+    throw new Melding(m ? `Lightspeed: ${String(m).replace(/[\u0000-\u001f]/g, " ").slice(0, 200)}` : `Lightspeed gaf een fout (HTTP ${r.status}).`);
   }
   return data;
 }
@@ -108,7 +119,7 @@ async function start(b: any) {
     notifications: env("WS_AFREKENEN_MAILS") === "aan",
   });
   const id = Number(c?.id);
-  if (!id) throw new Error("Lightspeed gaf geen checkout-id terug");
+  if (!id) throw new LsFout("LS_GEEN_ID");
   for (const r of regels) await ls("POST", `checkouts/${id}/products`, r);
   const methodes = await ls("GET", `checkouts/${id}/shipment_methods`);
   const nu = await ls("GET", `checkouts/${id}`);
@@ -169,7 +180,8 @@ Deno.serve(async (req) => {
     return json(await f(b));
   } catch (e) {
     if (e instanceof Melding) return json({ fout: e.message }, 422);
-    console.error("ws-afrekenen", String((e as Error)?.message ?? e).slice(0, 300));
+    if (e instanceof LsFout) { if (e.code !== "LS_SLEUTEL") logFout(e.code, e.status); }
+    else logFout("INTERN", 0); // geen foutmelding: die kan tekst van Lightspeed of van de koper bevatten
     return json({ fout: "Er ging iets mis bij het afrekenen. Probeer het opnieuw." }, 500);
   }
 });
