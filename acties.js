@@ -29,7 +29,9 @@ function acLaad(){
  WS.sb.from("ws_acties").select("*").order("van",{ascending:false}).then(function(r){
   if(r.error){AC.tabel=!/does not exist|relation|schema cache/i.test(r.error.message||"");AC.fout=AC.tabel?"Acties laden mislukt.":"";throw r.error;}
   acties=r.data||[];
-  function blok(v){return WS.sb.from("ws_actie_producten").select("actie_id,product_id,actieprijs").range(v,v+999).then(function(q){
+  /* Zonder de kolom actieprijs (database zonder actieprijzen) terugvallen op de oude selectie. */
+  function blok(v){return WS.sb.from("ws_actie_producten").select(AC.prijsKol===false?"actie_id,product_id":"actie_id,product_id,actieprijs").range(v,v+999).then(function(q){
+   if(q.error&&AC.prijsKol!==false&&/actieprijs/i.test(q.error.message||"")){AC.prijsKol=false;prod=[];return blok(0);}
    if(q.error)throw q.error;prod=prod.concat(q.data||[]);if((q.data||[]).length===1000)return blok(v+1000);});}
   return blok(0).then(function(){
    /* Prijzen die echt in Lightspeed staan. Bezoekers zien alleen lopende acties (database); beheer ziet alles. */
@@ -329,7 +331,9 @@ function acOpslaan(){
   van:e.van,tot:e.tot,plekken:e.plekken,selectie:e.selectie,regel_filter:e.selectie==="regel"?(e.regel_filter||""):null,
   beeld_url:(e.beeld_url||"").trim()||null,beeld_bron:(e.beeld_bron||"").trim()||null,beeld_rechten:(e.beeld_rechten||"").trim()||null,markt:"ALLE",ingetrokken:!!e.ingetrokken,
   prijsactie:!!e.prijsactie&&e.selectie==="lijst",prijs_pct:e.prijsactie?e.prijs_pct:null};
- var prijsNodig=rij.prijsactie||!!e._wasPrijs||(e.id&&acPrijsStaat(e.id).gezet>0);
+ /* Database zonder actieprijzen: die velden niet meesturen, dan werkt gewoon opslaan nog. */
+ if(AC.prijsKol===false){delete rij.prijsactie;delete rij.prijs_pct;}
+ var prijsNodig=AC.prijsKol!==false&&(rij.prijsactie||!!e._wasPrijs||(e.id&&acPrijsStaat(e.id).gezet>0));
  var q=e.id?WS.sb.from("ws_acties").update(rij).eq("id",e.id).select("id").single():WS.sb.from("ws_acties").insert(rij).select("id").single();
  q.then(function(r){
   if(r.error)throw r.error;var id=r.data.id;
@@ -337,10 +341,10 @@ function acOpslaan(){
   var oud=AC.prod[id]||new Set(),nieuw=new Set(e._ids),weg=Array.from(oud).filter(function(x){return !nieuw.has(x);}),bij=e._ids.filter(function(x){return !oud.has(x);});
   var p=Promise.resolve();
   for(var i=0;i<weg.length;i+=200)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").delete().eq("actie_id",id).in("product_id",b).then(function(x){if(x.error)throw x.error;});});})(weg.slice(i,i+200));
-  for(var j=0;j<bij.length;j+=500)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").insert(b.map(function(x){return {actie_id:id,product_id:x,actieprijs:rij.prijsactie&&e._prijs[x]!=null?e._prijs[x]:null};})).then(function(x){if(x.error)throw x.error;});});})(bij.slice(j,j+500));
+  for(var j=0;j<bij.length;j+=500)(function(b){p=p.then(function(){return WS.sb.from("ws_actie_producten").insert(b.map(function(x){var o={actie_id:id,product_id:x};if(AC.prijsKol!==false)o.actieprijs=rij.prijsactie&&e._prijs[x]!=null?e._prijs[x]:null;return o;})).then(function(x){if(x.error)throw x.error;});});})(bij.slice(j,j+500));
   /* Gewijzigde vaste prijzen van flessen die al in de lijst stonden. */
   var was=AC.pprijs[id]||{};
-  e._ids.filter(function(x){return oud.has(x);}).forEach(function(x){
+  if(AC.prijsKol!==false)e._ids.filter(function(x){return oud.has(x);}).forEach(function(x){
    var n=rij.prijsactie&&e._prijs[x]!=null?e._prijs[x]:null,o=was[x]!=null?was[x]:null;
    if(n!==o)p=p.then(function(){return WS.sb.from("ws_actie_producten").update({actieprijs:n}).eq("actie_id",id).eq("product_id",x).then(function(y){if(y.error)throw y.error;});});
   });
