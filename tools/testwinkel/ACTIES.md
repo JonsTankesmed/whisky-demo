@@ -79,3 +79,24 @@ Op verzoek van John nog een keer van begin tot eind getoond, in de browser pane:
 | 4 | Testwinkel daarna: doorgestreept € 13,95, nu € 11,86 | `bewijs/2026-12-11-demo-4-testwinkel-actieprijs.jpg` |
 
 Schrijfactie 7: 329878537 Glenallachie 15 → 11,86 / oud 13,95. De actie staat nog aan; na 25 december of bij intrekken gaat de prijs vanzelf terug naar € 13,95.
+
+## Tijdelijke tag in Lightspeed (11 december 2026)
+
+Op verzoek van John: in Lightspeed staat bij een actieprijs alleen de oude prijs (onder Voorraad & varianten). Daarom krijgt elke fles met een actieprijs nu ook een tag met de naam en de einddatum van de actie, bijvoorbeeld `Actie t/m 25-12: Demo 15% Glenallachie`.
+
+- Per actie één tag, gemaakt met `POST tags.json` (`title`, `isVisible: false`). Gekoppeld per product met `POST tags/products.json` (`tagsProduct: {tag, product}`). Het id van de tag staat in `ws_acties.ls_tag_id`, het id van de koppeling in `ws_actie_prijzen.ls_tag_link`.
+- Verandert de naam of de einddatum, dan past de functie de titel aan (`PUT tags/{id}.json`).
+- Bij terugzetten gaat eerst de koppeling eraf (`DELETE tags/products/{id}.json`). Staat er niets meer van de actie in Lightspeed, dan verdwijnt ook de tag (`DELETE tags/{id}.json`).
+- Lukt de tag niet, dan gaat de prijs gewoon door en meldt het beheer "tag niet gezet: …".
+- De Lightspeed-documentatie was niet bereikbaar (404). De velden hierboven zijn uitgeprobeerd in de testwinkel en werken: 201 bij aanmaken, 204 bij verwijderen.
+
+| Test | Uitkomst |
+|---|---|
+| Lopende demo-actie Glenallachie 15 bijwerken | Tag 19271493 "Actie t/m 25-12: Demo 15% Glenallachie" aangemaakt en gekoppeld (koppeling 460829553). Prijs ongewijzigd € 11,86 / € 13,95. |
+| Zichtbaar voor klanten? | Nee. De productpagina van de testwinkel bevat de tagnaam niet en `product.tags` is leeg. |
+| Wegwerpactie "Test tag Select Oak" 10%, 11–12 dec | Prijs € 10,76 / oud € 11,95, tag 19271495 gemaakt en gekoppeld. |
+| Diezelfde actie intrekken | Koppeling verwijderd (204), prijs terug naar € 11,95 / 0, tag verwijderd (204), `ls_tag_id` leeg. |
+
+Schrijfacties in de testwinkel bij deze test: 4 keer aangemaakt (2 tags en 2 koppelingen), 1 koppeling en 1 tag verwijderd, 2 prijswijzigingen op Select Oak (gezet en teruggezet). De tag op de Glenallachie blijft staan zolang de demo-actie loopt.
+
+In whiskysite-test: kolommen `ls_tag_id`, `ls_tag_titel` (ws_acties) en `ls_tag_link` (ws_actie_prijzen) toegevoegd en de functie opnieuw gedeployd. In de demo-database (TankeSmed-Web) staan deze kolommen nog niet. Dat hoeft ook niet: de functie draait daar niet en `acties.js` leest ze niet.

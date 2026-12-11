@@ -86,7 +86,7 @@ function acDoorzetten(id,stil){
   if(!d||d.status!=="ok")throw new Error((d&&d.melding)||"fout");
   var u=d.uitkomst[0]||{},t=[];
   if(u.gezet)t.push(u.gezet+" actieprijs(zen) gezet");if(u.bijgewerkt)t.push(u.bijgewerkt+" bijgewerkt");if(u.terug)t.push(u.terug+" prijs(zen) teruggezet");
-  if(u.afwijking)t.push(u.afwijking+" niet aangeraakt (prijs in Lightspeed gewijzigd)");if(u.overgeslagen&&u.overgeslagen.length)t.push(u.overgeslagen.length+" overgeslagen");
+  if(u.afwijking)t.push(u.afwijking+" niet aangeraakt (prijs in Lightspeed gewijzigd)");if(u.overgeslagen&&u.overgeslagen.length)t.push(u.overgeslagen.length+" overgeslagen");if(u.tag)t.push(u.tag);
   toast("Lightspeed: "+(t.join(", ")||"niets te wijzigen"));acLaad();return d;
  }).catch(function(e){toast("Lightspeed bijwerken mislukt: "+(e.message||e));acLaad();});
 }

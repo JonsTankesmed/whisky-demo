@@ -12,6 +12,9 @@
 //   nog de actieprijs is. Heeft iemand hem intussen veranderd, dan blijft die staan (status 'afwijking').
 // - max. 25% korting ten opzichte van de van-prijs (Alcoholwet art. 2a); anders wordt de fles overgeslagen.
 // - elk antwoord van Lightspeed komt (ingekort) in ws_actie_prijs_log.
+// - tijdelijke tag (11-12-2026): per actie één verborgen tag "Actie t/m DD-MM: naam" aan elke fles met een
+//   actieprijs, zodat Jack in Lightspeed ziet waarom de prijs anders is. Bij terugzetten gaat de koppeling
+//   eraf; is de actie klaar, dan ook de tag. Lukt de tag niet, dan gaat de prijs gewoon door (melding in uit.tag).
 // Aanroepen:
 //   POST {actie: <uuid>}                    beheer: deze actie nu bijwerken (aanzetten of terugzetten)
 //   POST {voorbeeld: {van, pct, flessen:[{id, prijs?}]}}  beheer: alleen uitrekenen, niets schrijven
@@ -73,7 +76,10 @@ async function ls(stappen: Stap[], method: string, pad: string, body?: unknown) 
     if (r.status === 429 && poging < 2) { await sleep(5000 * (poging + 1)); continue; }
     const v = data?.variant;
     stappen.push({ stap: `${method} ${pad}`, status: r.status,
-      antwoord: v ? { id: v.id, priceIncl: v.priceIncl, oldPriceIncl: v.oldPriceIncl } : data?.error ? { error: data.error } : null });
+      antwoord: v ? { id: v.id, priceIncl: v.priceIncl, oldPriceIncl: v.oldPriceIncl }
+        : data?.tag ? { tag: data.tag.id, title: data.tag.title }
+        : data?.tagsProduct ? { tagsProduct: data.tagsProduct.id }
+        : data?.error ? { error: data.error } : null });
     if (r.status === 401 || r.status === 403) throw new Melding(`Lightspeed weigert de sleutel (HTTP ${r.status}). Geef de sleutel schrijfrecht op producten.`);
     if (r.status === 429) throw new Melding("Het is even druk bij Lightspeed. Probeer het over een minuut opnieuw.");
     if (r.status === 404) return null;
@@ -163,6 +169,32 @@ async function reken(db: SupabaseClient, van: string, pct: number | null, flesse
   return regels;
 }
 
+// Tijdelijke tag in Lightspeed: titel met einddatum, zodat Jack ziet waarom de prijs afwijkt.
+const tagTitel = (a: any) => `Actie t/m ${String(a.tot).slice(8, 10)}-${String(a.tot).slice(5, 7)}: ${a.titel}`.slice(0, 80);
+const tagFout = (e: unknown) => e instanceof Error ? e.message : String(e);
+
+async function tagZorg(db: SupabaseClient, a: any, stappen: Stap[]): Promise<number | null> {
+  const titel = tagTitel(a);
+  if (a.ls_tag_id) {
+    if (a.ls_tag_titel !== titel) {                     // naam of einddatum veranderd
+      const r = await ls(stappen, "PUT", `tags/${a.ls_tag_id}`, { tag: { title: titel } });
+      if (r === null) { a.ls_tag_id = null; }          // tag bestaat niet meer: opnieuw maken
+      else { await db.from("ws_acties").update({ ls_tag_titel: titel }).eq("id", a.id); a.ls_tag_titel = titel; }
+    }
+    if (a.ls_tag_id) return Number(a.ls_tag_id);
+  }
+  const r = await ls(stappen, "POST", "tags", { tag: { title: titel, isVisible: false } });
+  const id = Number(r?.tag?.id);
+  if (!id) throw new Error("Lightspeed gaf geen tag terug");
+  const { error } = await db.from("ws_acties").update({ ls_tag_id: id, ls_tag_titel: titel }).eq("id", a.id);
+  if (error) {                                          // kan de tag niet bewaren: niet laten slingeren
+    await ls(stappen, "DELETE", `tags/${id}`).catch(() => {});
+    throw new Error("tag kon niet worden bewaard (" + error.message + ")");
+  }
+  a.ls_tag_id = id; a.ls_tag_titel = titel;
+  return id;
+}
+
 // Eén actie bijwerken: wat hoort in Lightspeed te staan, zetten; wat niet meer hoort, terugzetten.
 async function bijwerken(db: SupabaseClient, actieId: string, stappen: Stap[], start: number) {
   const { data: a } = await db.from("ws_acties").select("*").eq("id", actieId).maybeSingle();
@@ -171,7 +203,8 @@ async function bijwerken(db: SupabaseClient, actieId: string, stappen: Stap[], s
   const { data: rijen } = await db.from("ws_actie_producten").select("product_id,actieprijs").eq("actie_id", actieId);
   const { data: staat } = await db.from("ws_actie_prijzen").select("*").eq("actie_id", actieId);
   const gezet = new Map<number, any>((staat ?? []).filter((s: any) => s.status === "gezet").map((s: any) => [Number(s.variant_ls_id), s]));
-  const uit = { actie: a.titel, gezet: 0, bijgewerkt: 0, terug: 0, afwijking: 0, overgeslagen: [] as string[], klaar: true };
+  const uit = { actie: a.titel, gezet: 0, bijgewerkt: 0, terug: 0, afwijking: 0, overgeslagen: [] as string[], klaar: true,
+    tag: "" as string };
 
   let doel: Regel[] = [];
   const liveCache = new Map<number, { prijs: number; oud: number | null }>();
@@ -237,10 +270,53 @@ async function bijwerken(db: SupabaseClient, actieId: string, stappen: Stap[], s
     if (s) uit.bijgewerkt++; else uit.gezet++;
   }
 
+  // Tag koppelen aan elke fles die nu een actieprijs heeft en nog geen tag heeft.
+  if (doel.length) {
+    try {
+      const { data: nuGezet } = await db.from("ws_actie_prijzen").select("variant_ls_id,product_ls_id,ls_tag_link")
+        .eq("actie_id", actieId).eq("status", "gezet");
+      const zonder = (nuGezet ?? []).filter((x: any) => !x.ls_tag_link && doelMap.has(Number(x.variant_ls_id)));
+      // Eén product kan meer varianten hebben: één koppeling per product.
+      const perProduct = new Map<number, number[]>();
+      for (const x of zonder) (perProduct.get(Number(x.product_ls_id)) ?? perProduct.set(Number(x.product_ls_id), []).get(Number(x.product_ls_id))!).push(Number(x.variant_ls_id));
+      const bestaand = new Map<number, number>((nuGezet ?? []).filter((x: any) => x.ls_tag_link).map((x: any) => [Number(x.product_ls_id), Number(x.ls_tag_link)]));
+      if (perProduct.size) {
+        const tagId = await tagZorg(db, a, stappen);
+        for (const [prod, vs] of perProduct) {
+          if (Date.now() - start > BUDGET_MS) { uit.klaar = false; break; }
+          let link = bestaand.get(prod);
+          if (!link) {
+            const r = await ls(stappen, "POST", "tags/products", { tagsProduct: { tag: tagId, product: prod } });
+            link = Number(r?.tagsProduct?.id) || undefined;
+            if (!link) throw new Error("Lightspeed gaf geen koppeling terug");
+          }
+          const { error } = await db.from("ws_actie_prijzen").update({ ls_tag_link: link }).eq("actie_id", actieId).in("variant_ls_id", vs);
+          if (error) throw new Error("koppeling kon niet worden bewaard (" + error.message + ")");
+        }
+      }
+    } catch (e) { uit.tag = "tag niet gezet: " + tagFout(e); }
+  }
+
   // Terugzetten wat niet (meer) in de actie hoort.
+  const losgemaakt = new Set<number>();
+  const tagLos = async (s: any) => {
+    if (!s.ls_tag_link) return;
+    try {
+      const link = Number(s.ls_tag_link);
+      if (!losgemaakt.has(link)) {
+        // Andere varianten van hetzelfde product die nog in de actie blijven, houden de koppeling.
+        const blijft = doel.some((r) => r.product === Number(s.product_ls_id));
+        if (blijft) return;
+        await ls(stappen, "DELETE", `tags/products/${link}`);
+        losgemaakt.add(link);
+      }
+      await db.from("ws_actie_prijzen").update({ ls_tag_link: null }).eq("actie_id", actieId).eq("variant_ls_id", Number(s.variant_ls_id));
+    } catch (e) { uit.tag = "tag niet losgemaakt: " + tagFout(e); }
+  };
   for (const [v, s] of gezet) {
     if (doelMap.has(v)) continue;
     if (Date.now() - start > BUDGET_MS) { uit.klaar = false; break; }
+    await tagLos(s);
     const live = await ls(stappen, "GET", `variants/${v}`);
     if (!live?.variant) {
       await db.from("ws_actie_prijzen").update({ status: "terug", melding: "variant bestaat niet meer", terug_op: nu(), bijgewerkt_op: nu() }).eq("actie_id", actieId).eq("variant_ls_id", v);
@@ -256,6 +332,18 @@ async function bijwerken(db: SupabaseClient, actieId: string, stappen: Stap[], s
     await spiegel(v, Number(s.prijs_voor), s.oud_voor == null ? null : Number(s.oud_voor));
     await db.from("ws_actie_prijzen").update({ status: "terug", melding: null, terug_op: nu(), bijgewerkt_op: nu() }).eq("actie_id", actieId).eq("variant_ls_id", v);
     uit.terug++;
+  }
+
+  // Actie klaar (niets meer gezet en geen koppelingen meer): de tag zelf opruimen.
+  if (a.ls_tag_id && !doel.length && uit.klaar) {
+    try {
+      const { data: rest } = await db.from("ws_actie_prijzen").select("variant_ls_id").eq("actie_id", actieId)
+        .or("status.eq.gezet,ls_tag_link.not.is.null");
+      if (!(rest ?? []).length) {
+        await ls(stappen, "DELETE", `tags/${a.ls_tag_id}`);
+        await db.from("ws_acties").update({ ls_tag_id: null, ls_tag_titel: null }).eq("id", actieId);
+      }
+    } catch (e) { uit.tag = "tag niet verwijderd: " + tagFout(e); }
   }
   return uit;
 }

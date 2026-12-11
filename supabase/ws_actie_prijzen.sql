@@ -114,3 +114,8 @@ revoke all on function public.ws_cron_acties() from public, anon, authenticated;
 
 select cron.unschedule('ws-acties') where exists (select 1 from cron.job where jobname = 'ws-acties');
 select cron.schedule('ws-acties', '*/15 * * * *', 'select public.ws_cron_acties()');
+
+-- Tijdelijke tag in Lightspeed per actie (11-12-2026): id en titel van de tag, en per fles de koppeling.
+alter table public.ws_acties add column if not exists ls_tag_id bigint;
+alter table public.ws_acties add column if not exists ls_tag_titel text;
+alter table public.ws_actie_prijzen add column if not exists ls_tag_link bigint;
