@@ -66,3 +66,16 @@ In whiskysite-test (database): het SQL-bestand, de twee testacties, één tijdel
 5. **Productpagina's van de echte site** tonen nog de catalogusprijs uit `CAT`; de actieprijs wordt erover gelegd uit `ws_actie_prijzen`. Dat is getest op de testsite; op de echte site nog niet.
 6. **Starttijd**: een actie gaat aan bij de eerste cron-ronde na middernacht (uiterlijk 00:15), of meteen bij opslaan in het beheer.
 7. Mogelijke vraag voor Jack (via Vragen voor Jack): moet een percentage-actieprijs afgerond worden op ,99 of ,49, zoals bij de samples, of op de cent blijven?
+
+## Demonstratie 11 december 2026
+
+Op verzoek van John nog een keer van begin tot eind getoond, in de browser pane:
+
+| Stap | Wat | Bewijs |
+|---|---|---|
+| 1 | Testwinkel vooraf: Glenallachie 15 op € 13,95, geen doorgestreepte prijs | `bewijs/2026-12-11-demo-1-testwinkel-vooraf.jpg` |
+| 2 | Beheer: nieuwe actie "Demo 15% Glenallachie", 11–25 dec, tegel, Prijsactie 15%. Controle: van € 13,95 → € 11,86 (−15%) | `bewijs/2026-12-11-demo-2-beheer-actie.jpg` |
+| 3 | Opslaan en live zetten: "Lightspeed: 1 actieprijs(zen) gezet", actie staat Live | `bewijs/2026-12-11-demo-3-beheer-live.jpg` |
+| 4 | Testwinkel daarna: doorgestreept € 13,95, nu € 11,86 | `bewijs/2026-12-11-demo-4-testwinkel-actieprijs.jpg` |
+
+Schrijfactie 7: 329878537 Glenallachie 15 → 11,86 / oud 13,95. De actie staat nog aan; na 25 december of bij intrekken gaat de prijs vanzelf terug naar € 13,95.
