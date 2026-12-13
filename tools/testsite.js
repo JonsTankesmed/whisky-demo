@@ -32,7 +32,8 @@ const BANNER = `<style>
 function toon(){b.classList.remove("uit");l.classList.remove("zicht");requestAnimationFrame(function(){b.classList.add("in")});
 clearTimeout(toon.t);toon.t=setTimeout(function(){b.classList.add("uit");b.classList.remove("in");l.classList.add("zicht")},6000)}
 l.onclick=toon;b.onclick=function(){clearTimeout(toon.t);b.classList.add("uit");b.classList.remove("in");l.classList.add("zicht")};
-setTimeout(toon,300);document.title="[TEST] "+document.title;})();</script>`;
+setTimeout(toon,300);document.title="[TEST] "+document.title;})();</script>
+<script src="tools/testwinkel/nieuwe-flessen-test.js"></script>`;
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (p.endsWith("/")) p += "index.html";

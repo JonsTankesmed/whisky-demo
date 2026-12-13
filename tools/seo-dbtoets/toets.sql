@@ -25,6 +25,8 @@ select pg_temp.eis('1b status concept, herkomst automatisch', pg_temp.st('produc
 create temp table if not exists _n(n int); truncate _n; insert into _n select count(*) from public.ws_seo_auto_zet('[{"sleutel":"product:1","titel":"ANDERS","omschrijving":"x","bron":{}}]'::jsonb, :'B');
 select pg_temp.eis('1c tweede keer schrijven overschrijft niets (aantal)', (select n from _n) = 0);
 select pg_temp.eis('1c tweede keer schrijven overschrijft niets', (select titel from public.ws_seo where sleutel='product:1') = 'Ardbeg 10');
+create temp table if not exists _j(n int); insert into _j select count(*) from public.ws_seo_auto_zet('[{"sleutel":"product:1","titel":"x","omschrijving":"y","bron":{}}]'::jsonb, :'J');
+select pg_temp.eis('1d schrijver mag namens de beoordelaar starten (overschrijft niets)', (select n from _j) = 0);
 select pg_temp.moet_falen('2 schrijver namens marketing',
  $q$select public.ws_seo_auto_zet('[{"sleutel":"product:1","titel":"x","omschrijving":"y","bron":{}}]'::jsonb, '00000000-0000-0000-0000-00000000000c')$q$);
 
@@ -55,7 +57,9 @@ select pg_temp.eis('6b schrijver vervangt de tekst die opnieuw moet', pg_temp.st
  and (select titel from public.ws_seo where sleutel='product:2') = 'Glenallachie 15 nieuw');
 select pg_temp.als(:'J');
 update public.ws_antwoorden set waarde='{"w":{"a":[1,2,3,4],"was":[0,2,3,4],"oms":"ja"}}' where vraag_id='product:2';
-select pg_temp.eis('6c volgend besluit met dezelfde assen keurt de nieuwe tekst goed', pg_temp.st('product:2') = 'akkoord_profiel/automatisch/false');
+select pg_temp.eis('6c alleen omschrijving akkoord keurt de tekst niet goed', pg_temp.st('product:2') = 'concept/automatisch/false');
+update public.ws_antwoorden set waarde='{"w":{"a":[1,2,3,4],"was":[0,2,3,4],"oms":"ja","seo":"ja"}}' where vraag_id='product:2';
+select pg_temp.eis('6d akkoord op de tekst met dezelfde assen keurt de nieuwe tekst goed', pg_temp.st('product:2') = 'akkoord_profiel/automatisch/false');
 
 -- 7. Een mens past een automatische tekst aan: die is daarna van de mens
 select pg_temp.als(:'M');
@@ -92,10 +96,37 @@ select pg_temp.eis('10c handmatig goedgekeurde tekst blijft staan', pg_temp.st('
 
 -- 11. Akkoord ingetrokken
 select pg_temp.als(:'J');
-update public.ws_antwoorden set oordeel='akkoord', waarde='{"w":{"a":[1,2,3,4],"was":[0,2,3,4],"oms":"ja","x":1}}' where vraag_id='product:2';
+update public.ws_antwoorden set oordeel='akkoord', waarde='{"w":{"a":[1,2,3,4],"was":[0,2,3,4],"oms":"ja","seo":"ja","x":1}}' where vraag_id='product:2';
 select pg_temp.eis('11 opnieuw goedgekeurd na noodknop', pg_temp.st('product:2') = 'akkoord_profiel/automatisch/false');
 update public.ws_antwoorden set oordeel='afgekeurd', waarde='{"w":"nee"}' where vraag_id='product:2';
 select pg_temp.eis('11b afgekeurd profiel trekt het akkoord op de tekst in', pg_temp.st('product:2') = 'concept/automatisch/false');
+
+-- 11c. Eén besluitobject per fles: alleen seo:'ja' keurt de tekst
+select pg_temp.als(:'B');
+insert into public.ws_ls_producten (ls_id, titel, merk, ls_aangemaakt) values (5,'Springbank 10 0,70 ltr 46%','Springbank','2026-12-09');
+create temp table if not exists _k(n int); insert into _k select count(*) from public.ws_seo_auto_zet('[{"sleutel":"product:5","titel":"Springbank 10","omschrijving":"e","bron":{}}]'::jsonb, :'B');
+select pg_temp.als(:'J');
+insert into public.ws_antwoorden (vraag_id, lijst, oordeel, waarde) values ('product:5','beoordelen','bijgesteld','{"w":{"oms":"nee"}}');
+select pg_temp.eis('11c niet plaatsen op de omschrijving keurt de tekst niet goed', pg_temp.st('product:5') = 'concept/automatisch/false');
+update public.ws_antwoorden set waarde='{"w":{"oms":"Eigen tekst van Jack"}}' where vraag_id='product:5';
+select pg_temp.eis('11d eigen omschrijving keurt de tekst niet goed', pg_temp.st('product:5') = 'concept/automatisch/false');
+update public.ws_antwoorden set oordeel='akkoord', waarde='{"w":{"oms":"Eigen tekst van Jack","prof":"ja","seo":"ja"}}' where vraag_id='product:5';
+select pg_temp.eis('11e alles klopt met eigen omschrijving keurt de tekst goed', pg_temp.st('product:5') = 'akkoord_profiel/automatisch/false');
+update public.ws_antwoorden set oordeel='bijgesteld', waarde='{"w":{"oms":"ja","prof":"ja","seo":"ja"}}' where vraag_id='product:5';
+select pg_temp.eis('11f omschrijving wijzigen houdt het akkoord op de tekst', pg_temp.st('product:5') = 'akkoord_profiel/automatisch/false');
+update public.ws_antwoorden set waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0]}}' where vraag_id='product:5';
+select pg_temp.eis('11g as bijstellen na akkoord: tekst moet opnieuw', pg_temp.st('product:5') = 'concept/automatisch/true');
+update public.ws_antwoorden set oordeel='akkoord', waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0],"seo":"ja"}}' where vraag_id='product:5';
+select pg_temp.eis('11h akkoord terwijl de tekst opnieuw moet keurt niets', pg_temp.st('product:5') = 'concept/automatisch/true');
+select pg_temp.als(:'B');
+truncate _k; insert into _k select count(*) from public.ws_seo_auto_zet('[{"sleutel":"product:5","titel":"Springbank 10 herschreven","omschrijving":"e2","bron":{}}]'::jsonb, :'B');
+select pg_temp.eis('11i herschreven tekst wacht weer op akkoord', pg_temp.st('product:5') = 'concept/automatisch/false');
+select pg_temp.als(:'J');
+update public.ws_antwoorden set waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0]}}' where vraag_id='product:5';
+update public.ws_antwoorden set waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0],"seo":"ja"}}' where vraag_id='product:5';
+select pg_temp.eis('11j nieuw akkoord op de herschreven tekst', pg_temp.st('product:5') = 'akkoord_profiel/automatisch/false');
+update public.ws_antwoorden set waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0]}}' where vraag_id='product:5';
+select pg_temp.eis('11k akkoord op de tekst intrekken', pg_temp.st('product:5') = 'concept/automatisch/false');
 
 -- 12. Rechten
 select pg_temp.eis('12 ingelogde gebruiker kan de schrijver-opslag niet aanroepen',

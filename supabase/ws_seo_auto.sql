@@ -73,15 +73,15 @@ create trigger ws_seo_auto_bewaak before insert or update on public.ws_seo
   for each row execute function public.ws_seo_auto_bewaak();
 
 -- ---------- 3. De schrijver bewaart ----------
--- Alleen aanroepbaar met de servicesleutel (de edge function). 'door' is de beheerder die de
--- run startte. Geeft de sleutels terug die echt zijn bewaard.
+-- Alleen aanroepbaar met de servicesleutel (de edge function). 'door' is de beheerder of
+-- beoordelaar die de run startte (sinds 14-12: het schrijven start vanzelf in het beheer, ook bij Jack). Geeft de sleutels terug die echt zijn bewaard.
 create or replace function public.ws_seo_auto_zet(rijen jsonb, door uuid)
 returns setof text language plpgsql security definer set search_path = public as $$
 begin
   if jsonb_typeof(rijen) is distinct from 'array' or jsonb_array_length(rijen) > 20 then
     raise exception 'ongeldige invoer' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.ws_toegang t where t.user_id = door and t.rol = 'beheer') then
+  if not exists (select 1 from public.ws_toegang t where t.user_id = door and t.rol in ('beheer','beoordelaar')) then
     raise exception 'geen toegang' using errcode = '42501';
   end if;
   perform set_config('ws.seo_auto', 'schrijf', true);
@@ -105,13 +105,17 @@ revoke execute on function public.ws_seo_auto_zet(jsonb, uuid) from public, anon
 grant execute on function public.ws_seo_auto_zet(jsonb, uuid) to service_role;
 
 -- ---------- 4. Akkoord samen met het smaakprofiel ----------
--- Het akkoord op een smaakprofiel is een rij in ws_antwoorden (vraag_id 'product:<nummer>',
--- lijst 'beoordelen'). Jack ziet de SEO-tekst onder het profiel; zijn akkoord keurt beide goed.
--- Stelt hij de assen bij, dan klopt de tekst mogelijk niet meer: die gaat terug naar concept
--- en wordt opnieuw geschreven. Een groepsbesluit keurt geen tekst goed (niet stuk voor stuk gezien).
+-- Het besluit over een fles is een rij in ws_antwoorden (vraag_id 'product:<nummer>', lijst
+-- 'beoordelen'). Sinds 14-12 is dat één object per fles: w = {oms, a, was, prof, seo}, waarin elk
+-- blok zijn eigen veld heeft. De tekst voor Google wordt alleen goedgekeurd met een expliciet
+-- akkoord daarop: w.seo = 'ja' ("Alles klopt" of de knop bij de tekst), of het oude w = 'ja'.
+-- Een besluit over alleen de omschrijving ("Niet plaatsen", eigen tekst) keurt de tekst dus niet.
+-- Stelt Jack de assen bij, dan klopt de tekst mogelijk niet meer: die gaat terug naar concept
+-- en wordt opnieuw geschreven. Een tekst die opnieuw moet, wordt nooit goedgekeurd.
+-- Een groepsbesluit keurt geen tekst goed (niet stuk voor stuk gezien).
 create or replace function public.ws_seo_bij_profiel()
 returns trigger language plpgsql security definer set search_path = public as $$
-declare nieuw_a jsonb; oud_a jsonb; gewijzigd boolean;
+declare nieuw_a jsonb; oud_a jsonb; gewijzigd boolean; keurt boolean;
 begin
   if new.lijst is distinct from 'beoordelen' or new.vraag_id !~ '^product:[0-9]{1,12}$' then return null; end if;
   if coalesce(public.ws_mijn_rol(), '') not in ('beheer','beoordelaar') then return null; end if;
@@ -127,16 +131,18 @@ begin
     oud_a := old.waarde->'w'->'a';
   end if;
   gewijzigd := jsonb_typeof(nieuw_a) = 'array' and nieuw_a is distinct from oud_a;
+  keurt := new.waarde->'w' = '"ja"'::jsonb
+        or (jsonb_typeof(new.waarde->'w') = 'object' and new.waarde->'w'->>'seo' = 'ja');
 
   perform set_config('ws.seo_auto', 'profiel', true);
   if gewijzigd then
     update public.ws_seo set opnieuw = true, status = 'concept', beoordeeld_door = null, beoordeeld_op = null
      where sleutel = new.vraag_id and herkomst = 'automatisch' and status in ('concept','akkoord_profiel');
-  elsif new.oordeel in ('akkoord','bijgesteld') then
+  elsif keurt then
     update public.ws_seo set status = 'akkoord_profiel', beoordeeld_door = auth.uid(), beoordeeld_op = now()
      where sleutel = new.vraag_id and herkomst = 'automatisch' and status = 'concept' and not opnieuw;
   else
-    -- Akkoord ingetrokken, afgekeurd of 'weet niet': de tekst is niet meer goedgekeurd.
+    -- Geen (of ingetrokken) akkoord op de tekst: de tekst is niet meer goedgekeurd.
     update public.ws_seo set status = 'concept', beoordeeld_door = null, beoordeeld_op = null
      where sleutel = new.vraag_id and herkomst = 'automatisch' and status = 'akkoord_profiel';
   end if;

@@ -44,7 +44,12 @@ function lsDraai(soort,vervolg,onderdeel){
   }
   else toast(onderdeel==="orders"?"Orders opgehaald: "+lsNl(d.orders):onderdeel==="acties"?"Acties gelezen: "+lsNl(d.categorieen)+" categorieën, "+lsNl(d.koppelingen)+" producten in actiecategorieën · "+(d.kortingen||""):"Sync klaar: "+lsNl(d.producten)+" producten, "+lsNl(d.varianten)+" varianten");
   lsVernieuw();LO.rij=null;LD.d=null;if(typeof wsHerteken==="function")wsHerteken();
-  if(onderdeel==="catalogus"&&!r.error&&d.status==="ok")kpDraai();
+  if(onderdeel==="catalogus"&&!r.error&&d.status==="ok"){
+   kpDraai();
+   /* Nieuwe flessen: de lijst opnieuw ophalen en de teksten voor Google vanzelf laten schrijven. */
+   if(typeof NF!=="undefined")NF.rijen=null;
+   if(typeof vbAutoStil==="function"){try{localStorage.removeItem("wsseoauto");}catch(e){}vbAutoStil();}
+  }
  }).catch(function(){LS.bezig=false;LS.voortgang="";toast("Sync onderbroken. Start opnieuw; een halve sync wordt na 15 minuten vanzelf afgesloten.");lsVernieuw();});
 }
 function lsNietIngelogd(){

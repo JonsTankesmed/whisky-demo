@@ -3,7 +3,8 @@
 // keurt beide goed (supabase/ws_seo_auto.sql). Er wordt niets gepubliceerd en niets naar
 // Lightspeed geschreven.
 //
-// Toegang: alleen een ingelogde gebruiker met rol 'beheer'.
+// Toegang: een ingelogde gebruiker met rol 'beheer' of 'beoordelaar' (het beheer start het schrijven
+// vanzelf, ook bij Jack). Kosten blijven begrensd door de daglimiet.
 // Geheim: WS_ANTHROPIC_API_KEY (alleen server-side, zetten met tools/ws-geheimen.ps1).
 // Optioneel: WS_SEO_MODEL (standaard claude-opus-5-5), WS_SEO_DAGLIMIET (standaard 200 flessen per dag).
 //
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
     const { data: wie } = await userDb.auth.getUser();
     if (!wie?.user) return json(401, { fout: "niet ingelogd" });
     const { data: toegang } = await db.from("ws_toegang").select("rol").eq("user_id", wie.user.id).maybeSingle();
-    if (toegang?.rol !== "beheer") return json(403, { fout: "alleen beheer kan teksten laten schrijven" });
+    if (toegang?.rol !== "beheer" && toegang?.rol !== "beoordelaar") return json(403, { fout: "alleen beheer en beoordelaar kunnen teksten laten schrijven" });
 
     const sleutel = env("ANTHROPIC_API_KEY");
     if (!sleutel) return json(503, { fout: "de schrijver is nog niet ingericht (geen sleutel op de server)" });

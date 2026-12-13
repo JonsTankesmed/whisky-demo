@@ -128,8 +128,10 @@ function vVbSeo(){
 }
 /* ---------- Automatisch geschreven teksten voor nieuwe flessen ----------
    De edge function ws-seo-schrijf schrijft per nieuwe fles met een smaakprofiel een titel en
-   meta-omschrijving. Die staan als concept klaar en Jack ziet ze onder het smaakprofiel; zijn
-   akkoord daar keurt beide goed (supabase/ws_seo_auto.sql). Alleen flessen van na de peildatum.
+   meta-omschrijving. Die staan als concept klaar en Jack ziet ze in Beheer › Nieuwe flessen en
+   op de productpagina; alleen zijn akkoord op de tekst (knop Akkoord of Alles klopt) keurt hem
+   goed (supabase/ws_seo_auto.sql). Alleen flessen van na de peildatum. Het schrijven start vanzelf
+   (vbAutoStil); de knop hieronder blijft voor beheer.
    Er gaat niets naar Lightspeed en niets naar Google: ws_seo is alleen in het beheer te lezen. */
 var VBA={bezig:false,stap:"",uit:null,fout:""};
 function vbAutoRijen(){return Object.keys(VB.seo||{}).map(function(k){return VB.seo[k];}).filter(function(s){return s.herkomst==="automatisch";});}
@@ -137,9 +139,9 @@ function vbAutoBlok(){
  if(vbRol()!=="beheer")return "";
  var r=vbAutoRijen(),n=function(f){return r.filter(f).length;};
  var h='<div class="sync-box" style="margin:0 0 14px"><b>Automatische teksten voor nieuwe flessen</b>'
-  +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 8px;max-width:75ch">Voor elke nieuwe fles met een smaakprofiel schrijft het beheer een titel en omschrijving. Jack ziet de tekst onder het smaakprofiel; zijn akkoord daar keurt beide goed. Een tekst die iemand aanpast, blijft van die persoon. Niets hiervan is zichtbaar voor Google.</p>'
-  +'<p style="font-size:13px;margin-bottom:8px">'+n(function(s){return s.status==="concept"&&!s.opnieuw;})+' wachten op het akkoord bij het profiel · '
-  +n(function(s){return s.status==="akkoord_profiel";})+' goedgekeurd met het profiel · '+n(function(s){return s.opnieuw;})+' worden opnieuw geschreven</p>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 8px;max-width:75ch">Voor elke nieuwe fles met een smaakprofiel schrijft het beheer vanzelf een titel en omschrijving: na de Lightspeed-sync en bij het openen van Nieuwe flessen. Jack keurt de tekst daar goed, samen met de rest van de fles. Een tekst die iemand aanpast, blijft van die persoon. Niets hiervan is zichtbaar voor Google.</p>'
+  +'<p style="font-size:13px;margin-bottom:8px">'+n(function(s){return s.status==="concept"&&!s.opnieuw;})+' wachten op akkoord · '
+  +n(function(s){return s.status==="akkoord_profiel";})+' goedgekeurd door Jack · '+n(function(s){return s.opnieuw;})+' worden opnieuw geschreven</p>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
   +'<button class="btn btn-a btn-s"'+(VBA.bezig?' disabled':'')+' onclick="vbAutoSchrijf()">'+(VBA.bezig?(vbH(VBA.stap)||"Bezig…"):"Schrijf teksten voor nieuwe flessen")+'</button>'
   +'<button class="btn btn-g btn-s"'+(VBA.bezig?' disabled':'')+' onclick="vbAutoIntrekken()">Trek alle automatische akkoorden in</button></div>';
@@ -168,8 +170,16 @@ function vbAutoKandidaten(){
    return{id:id,streek:p.region||"",land:(p.country&&p.country!=="Onbekend")?p.country:"",assen:metProfiel[id]};});
  });
 }
+/* Vanzelf schrijven: na de catalogus-sync, bij het openen van Nieuwe flessen en nadat Jack een
+   profiel heeft bijgesteld. Hooguit eens per twee minuten per browser; de kosten blijven begrensd
+   door de daglimiet in ws-seo-schrijf, en een fles die al een tekst heeft wordt overgeslagen. */
+function vbAutoStil(){
+ if(VBA.bezig||!vbKeurt())return;
+ try{var t=+localStorage.getItem("wsseoauto")||0;if(Date.now()-t<120000)return;localStorage.setItem("wsseoauto",String(Date.now()));}catch(e){}
+ vbAutoSchrijf();
+}
 function vbAutoSchrijf(){
- if(VBA.bezig||vbRol()!=="beheer")return;
+ if(VBA.bezig||!vbKeurt())return;
  VBA.bezig=true;VBA.fout="";VBA.stap="Nieuwe flessen zoeken…";VBA.uit=null;render();
  var uit={bewaard:0,gezakt:[],kandidaten:0};
  vbAutoKandidaten().then(function(l){
@@ -187,7 +197,7 @@ function vbAutoSchrijf(){
   VBA.uit=uit.bewaard?uit:null;
   VBA.fout=m===503?"De schrijver heeft nog geen sleutel op de server. Er is niets geschreven."
    :m===429?"De daglimiet van de schrijver is bereikt. Morgen gaat hij verder."
-   :m===404?"De schrijver (ws-seo-schrijf) staat nog niet op de server."
+   :(m===404||/FunctionsFetchError|Failed to send/i.test(((e&&e.bron)&&(e.bron.name+" "+e.bron.message))||""))?"De schrijver (ws-seo-schrijf) is niet bereikbaar. Staat hij op de server?"
    :/does not exist|schema cache|ws_seo_peildatum/i.test((e&&e.message)||"")?"De inrichting ontbreekt: voer supabase/ws_seo_auto.sql uit."
    :"Schrijven mislukt. Probeer het later opnieuw.";
  }).then(function(){VBA.bezig=false;VBA.stap="";VB.seo=null;render();});
@@ -208,24 +218,57 @@ function vbSeoVerversen(sleutels){
   sleutels.forEach(function(k){delete VB.seo[k];});
   (r.data||[]).forEach(function(x){VB.seo[x.sleutel]=x;});
   if(typeof wsHerteken==="function")wsHerteken();
+  /* Een bijgesteld profiel: de tekst moet opnieuw. Dan meteen laten schrijven. */
+  if((r.data||[]).some(function(x){return x.herkomst==="automatisch"&&x.opnieuw;})){
+   try{localStorage.removeItem("wsseoauto");}catch(e){}
+   setTimeout(vbAutoStil,300);
+  }
   /* Op de productpagina (Beoordelen aan) staat de tekst onder het profiel: ook daar de nieuwe status tonen. */
   if(typeof route==="function"&&route().r==="product"&&typeof render==="function")render();
  });
 }
-/* Het blok onder het smaakprofiel in Beoordelen (productpagina). Alleen als er een tekst is. */
-function vbSeoBijProfiel(pid){
+/* Hoe staat de tekst voor Google van een fles ervoor, gezien vanuit Jacks besluit (bid)?
+   laden: nog niet opgehaald · geen: geen tekst · wacht: automatisch, wacht op akkoord · opnieuw: wordt herschreven ·
+   ok: goedgekeurd · mens: door een mens aangepast, wacht op een eigen akkoord. */
+function vbSeoStaat(pid,bid){
+ if(typeof VB==="undefined")return{k:"geen"};
+ if(!VB.seo)return{k:vbMag()?"laden":"geen"};
+ var s=VB.seo["product:"+pid];
+ if(!s||(!s.titel&&!s.omschrijving))return{k:"geen"};
+ if(s.herkomst==="automatisch"){
+  if(s.opnieuw)return{k:"opnieuw",s:s};
+  var w=bid&&typeof bBesluit==="function"?bBesluit(bid):{};
+  return{k:(w.seo==="ja"||(!bid&&s.status==="akkoord_profiel"))?"ok":"wacht",s:s};
+ }
+ return{k:s.status==="akkoord"?"ok":"mens",s:s};
+}
+/* Jack stelt een as bij: de automatische tekst klopt mogelijk niet meer. Alvast zo tonen;
+   de database zet hem op 'opnieuw' zodra het besluit is opgeslagen. */
+function vbSeoBijAs(pid){
+ var s=VB.seo&&VB.seo["product:"+pid];
+ if(s&&s.herkomst==="automatisch"&&(s.status==="concept"||s.status==="akkoord_profiel")){s.opnieuw=true;s.status="concept";}
+}
+/* Het blok Tekst voor Google in de beoordelingsset (productpagina en Nieuwe flessen). */
+function vbSeoBijProfiel(pid,bid){
  if(!vbMag())return "";
  if(VB.seo===null){vbLaad();return "";}
- var k="product:"+pid,s=VB.seo[k];if(!s||(!s.titel&&!s.omschrijving))return "";
- var uitleg=s.status==="akkoord_profiel"?"Goedgekeurd met je akkoord op dit product."
-  :s.status==="akkoord"?"Goedgekeurd."
-  :s.opnieuw?"Je hebt het smaakprofiel bijgesteld; deze tekst wordt opnieuw geschreven."
-  :s.herkomst==="automatisch"?"Automatisch geschreven. Je akkoord op dit product keurt ook deze tekst goed."
-  :"Aangepast door een mens. Deze tekst keur je apart goed.";
+ var st=vbSeoStaat(pid,bid),s=st.s,k="product:"+pid;
+ if(st.k==="geen"){
+  if(!(typeof nfIsNieuw==="function"&&nfIsNieuw(pid)))return "";
+  return '<div class="pblok"><div class="pkop">Tekst voor Google <span>nog niet geschreven</span></div>'
+   +'<div style="font-size:13px;color:var(--muted);margin:4px 0">'+(VBA.bezig?vbH(VBA.stap||"Wordt geschreven…"):'Het beheer schrijft de titel en omschrijving vanzelf zodra deze fles een smaakprofiel heeft.')+'</div></div>';
+ }
+ var w=bid&&typeof bBesluit==="function"?bBesluit(bid):{};
+ var uitleg=st.k==="opnieuw"?"Je hebt het smaakprofiel bijgesteld; deze tekst wordt opnieuw geschreven en wacht daarna weer op je akkoord."
+  :st.k==="ok"?(s.herkomst==="automatisch"?"Goedgekeurd.":"Aangepast door een mens en goedgekeurd.")
+  :st.k==="mens"?"Aangepast door een mens. Deze tekst keur je apart goed."
+  :"Automatisch geschreven uit de gegevens en het profiel. Keur hem goed met Akkoord of met Alles klopt.";
  return '<div class="pblok"><div class="pkop">Tekst voor Google <span>'+vbH(uitleg)+'</span></div>'
-  +'<div style="font-size:13.5px;line-height:1.45;margin:6px 0 8px"><b>'+vbH(s.titel||"")+'</b><br>'+vbH(s.omschrijving||"")+'</div>'
-  +'<div class="pkn"><button class="bbtn" onclick="vbSeoPasAan(\''+vbH(k)+'\')">Aanpassen…</button>'
+  +'<div style="font-size:13.5px;line-height:1.45;margin:6px 0 8px'+(st.k==="opnieuw"?';opacity:.5':'')+'"><b>'+vbH(s.titel||"")+'</b><br>'+vbH(s.omschrijving||"")+'</div>'
+  +'<div class="pkn">'
+  +(s.herkomst==="automatisch"&&bid&&vbKeurt()?'<button class="bbtn'+(w.seo==="ja"?" aan ja":"")+'"'+(st.k==="opnieuw"?' disabled':'')+' onclick="bSeo(\''+vbH(bid)+'\')">Akkoord</button>':'')
   +(vbKeurt()&&s.herkomst!=="automatisch"&&s.status!=="akkoord"?'<button class="bbtn" onclick="vbSeoKeur(\''+vbH(k)+'\',\'akkoord\')">Akkoord op deze tekst</button>':'')
+  +'<button class="bbtn" onclick="vbSeoPasAan(\''+vbH(k)+'\')"'+(st.k==="opnieuw"?' disabled':'')+'>Aanpassen…</button>'
   +'</div></div>';
 }
 function vbSeoPasAan(k){

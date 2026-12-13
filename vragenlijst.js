@@ -196,6 +196,8 @@ function wsOordeelVan(e){
  if(w==="ja")return "akkoord";
  if(w==="nee")return "afgekeurd";
  if(w==="onbekend")return "weet niet";
+ /* Eén besluitobject per fles (index.html, bBesluit): alles akkoord zonder eigen tekst of eigen profiel = akkoord. */
+ if(typeof w==="object"&&w.oms==="ja"&&w.prof==="ja"&&w.seo==="ja"&&(!w.a||JSON.stringify(w.a)===JSON.stringify(w.was)))return "akkoord";
  return "bijgesteld";
 }
 function wsMengBeoordeling(){
