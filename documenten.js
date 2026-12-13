@@ -59,7 +59,9 @@ function docAlinea(s){
  if(!s.trim())return '<div style="height:8px"></div>';
  if(s.indexOf("## ")===0)return '<h4 style="font-size:15px;margin:18px 0 6px">'+wsH(s.slice(3))+'</h4>';
  /* Open plekken [zo] vallen op, zodat Jack ziet wat nog moet worden ingevuld. */
- return '<p style="font-size:14px;line-height:1.6;margin:0 0 8px">'+wsH(s).replace(/\[([^\]]+)\]/g,'<mark style="background:#FFF2CC;padding:0 3px;border-radius:3px">[$1]</mark>')+'</p>';
+ return '<p style="font-size:14px;line-height:1.6;margin:0 0 8px">'+wsH(s).replace(/\[([^\]]+)\]/g,'<mark style="background:#FFF2CC;padding:0 3px;border-radius:3px">[$1]</mark>')
+  /* Een https-adres in de tekst wordt een link (alleen veilige tekens, zonder leesteken aan het eind). */
+  .replace(/https:\/\/[A-Za-z0-9\-._~\/?#=%]*[A-Za-z0-9\-_~\/#=%]/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>';})+'</p>';
 }
 
 function docKaart(d){
