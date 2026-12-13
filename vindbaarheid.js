@@ -208,6 +208,8 @@ function vbSeoVerversen(sleutels){
   sleutels.forEach(function(k){delete VB.seo[k];});
   (r.data||[]).forEach(function(x){VB.seo[x.sleutel]=x;});
   if(typeof wsHerteken==="function")wsHerteken();
+  /* Op de productpagina (Beoordelen aan) staat de tekst onder het profiel: ook daar de nieuwe status tonen. */
+  if(typeof route==="function"&&route().r==="product"&&typeof render==="function")render();
  });
 }
 /* Het blok onder het smaakprofiel in Beoordelen (productpagina). Alleen als er een tekst is. */
