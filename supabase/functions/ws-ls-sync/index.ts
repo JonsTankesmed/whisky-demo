@@ -34,6 +34,14 @@ const FASEN_PRIJS = ["varianten"] as const;
 type Fase = "merken" | "producten" | "varianten" | "orders" | "categorieen" | "koppelingen" | "kortingen";
 const ORDER_DAGEN = 90;
 const ACTIE_RE = /aanbied|restant|actie|sale|korting|deal|outlet|op=op|black ?friday|uitverkoop/i;
+// v10 (15-12-2026): de koppelingen worden ook bewaard voor de categorieën die de kennisbank
+// (pijplijn 11 en 17) nodig heeft: wat whisky is, de streek, onafhankelijke botteling, sample en
+// nieuw binnen. Vaste Lightspeed-id's, zodat een hernoemde categorie niet stil wegvalt.
+const FACET_CATEGORIEEN = [
+  1037697, 1037923, 1037925, 1036277, 1050138, 1037926, 1050382, 1050383, // whisky (scope)
+  1049935, 1038788, 1049892, 1037698, 1049864, 1038666, 1083750,         // streek
+  1038088, 11040918,                                                      // onafh. botteling, nieuw toegevoegd
+];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const env = (n: string) => (Deno.env.get("WS_" + n) ?? Deno.env.get(n) ?? "").trim();
 
@@ -151,11 +159,19 @@ Deno.serve(async (req) => {
       }
       const pad = fase;
 
-      // ---------- acties: productkoppelingen, één actiecategorie per stap (pagina = volgnummer) ----------
+      // ---------- acties: productkoppelingen, één categorie per stap (pagina = volgnummer) ----------
+      // Actiecategorieën plus de vaste kennisbankcategorieën (FACET_CATEGORIEEN).
       if (pad === "koppelingen") {
-        const { data: cats } = await db.from("ws_ls_categorieen").select("ls_id").eq("actiecategorie", true).order("ls_id");
+        const { data: cats } = await db.from("ws_ls_categorieen").select("ls_id")
+          .or("actiecategorie.eq.true,ls_id.in.(" + FACET_CATEGORIEEN.join(",") + ")").order("ls_id");
         const cat = (cats ?? [])[pagina - 1];
         if (!cat) { fase = "kortingen"; pagina = 1; continue; }
+        // Een grote categorie (Single Malt, ~16 bladen) duurt tot ~40 s: alleen beginnen als dat nog past.
+        if (Date.now() - start > BUDGET_MS - 45_000) {
+          await opslaanTellers();
+          await db.from("ws_ls_sync_log").update({ vervolg: { fase, pagina } }).eq("id", logId);
+          return json({ status: "verder", soort, onderdeel, log_id: logId, fase, pagina, producten: p, varianten: v });
+        }
         const rows: any[] = [];
         for (let blad = 1; blad <= 40; blad++) {
           const d = await lsGet("categories/products", { category: String(cat.ls_id), limit: String(PER_PAGINA), page: String(blad) });
@@ -298,7 +314,7 @@ Deno.serve(async (req) => {
     }
     if (onderdeel === "acties") {
       await db.from("ws_ls_sync_log").update({ status: "ok", klaar_op: nu(), producten_bijgewerkt: p, varianten_bijgewerkt: v,
-        melding: p + " categorieën · " + v + " productkoppelingen in actiecategorieën · " + kortingMelding }).eq("id", logId);
+        melding: p + " categorieën · " + v + " productkoppelingen (actie- en kennisbankcategorieën) · " + kortingMelding }).eq("id", logId);
       return json({ status: "ok", soort, onderdeel, log_id: logId, categorieen: p, koppelingen: v, kortingen: kortingMelding });
     }
     if (onderdeel === "orders") {
