@@ -175,6 +175,15 @@ function vbAutoKandidaten(){
    door de daglimiet in ws-seo-schrijf, en een fles die al een tekst heeft wordt overgeslagen. */
 function vbAutoStil(){
  if(VBA.bezig||!vbKeurt())return;
+ /* Eerst de bestaande teksten laden: zonder die weet het beheer niet welke flessen al een tekst
+    hebben, en dan mislukt het schrijven. Opnieuw proberen tot ze er zijn (hooguit ±20 seconden). */
+ if(!VB.seo){
+  if(!VB.bezig)vbLaad();
+  vbAutoStil.n=(vbAutoStil.n||0)+1;
+  if(vbAutoStil.n<=40)setTimeout(vbAutoStil,500);
+  return;
+ }
+ vbAutoStil.n=0;
  try{var t=+localStorage.getItem("wsseoauto")||0;if(Date.now()-t<120000)return;localStorage.setItem("wsseoauto",String(Date.now()));}catch(e){}
  vbAutoSchrijf();
 }
