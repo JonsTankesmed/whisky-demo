@@ -3248,6 +3248,7 @@ function bBlokken(x,p,opt){
     +'<span class="pbol">'+[0,1,2,3,4,5].map(function(n){
        return '<b class="'+(a&&a[i]===n?"aan":"")+'" title="'+n+'" onclick="bAs(\''+x.id+'\','+i+','+n+')"></b>';}).join("")+'</span>'
     +'<span class="pbew">'+(bw||"geen woorden op deze fles gelezen")+'</span></div>';}).join("")
+  :bZonderProfiel(x)?'<div class="pleeg">Geen smaakprofiel: bij deze fles staan geen proefnotities in de winkel.</div>'
   :'<div class="pleeg">Nog geen smaakprofiel. Dat komt uit de kennisbank (proefnotities); deze fles wacht op de volgende run.</div>';
  var omsTxt=eigen?oms:(p.sum||"");
  var po=typeof prodItem==="function"&&p.id?prodItem(p):null;
@@ -3266,7 +3267,10 @@ function bBlokken(x,p,opt){
     +x.bronnen.map(function(bn){return bn.u?'<a href="'+bn.u+'" target="_blank" rel="noopener">'+bn.n+' ↗</a>':'<span>'+bn.n+'</span>';}).join("")
     +'</div></div>':"");
 }
+/* In de kennisbank, maar zonder proefnotities: er komt geen profiel, dus telt alleen de omschrijving. */
+function bZonderProfiel(x){return !x._leeg&&!(x.assen&&x.assen.some(function(v){return v!=null;}));}
 function bAllesKnop(x,p){
+ if(bZonderProfiel(x))return '<span style="font-size:12px;color:var(--muted)">Geen proefnotities, dus geen smaakprofiel. Een oordeel over de omschrijving is genoeg.</span>';
  var klaar=bKlaar(x.id,x.pid),mist=bWachtOp(x,p||{});
  return '<button class="bbtn'+(klaar?" aan ja":"")+(mist.length&&!klaar?" bwacht":"")+'"'
   +(mist.length&&!klaar?' title="Wacht op: '+hTxt(mist.join(", "))+'"':'')

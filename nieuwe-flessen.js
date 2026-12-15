@@ -7,10 +7,14 @@
    ze nog, dan staat de fles er wel, met "wacht op kennisbank". De tekst voor Google schrijft het
    beheer vanzelf (vbAutoStil in vindbaarheid.js). Alleen lezen uit ws_ls_producten; er gaat niets
    naar Lightspeed.
+   Alleen whisky: andere dranken staan apart, als namenlijst. Staat de fles wel in de kennisbank,
+   maar zijn er geen proefnotities, dan is een oordeel over de omschrijving genoeg.
    Tweede groep: de whisky's die in de catalogusronde van december op de site zijn gekomen (upd en
    updWat "nieuw" in beoordeling.js). Die stonden al langer in Lightspeed. Ze tellen bewust niet mee
    in nfIsNieuw: daarvoor wordt geen tekst voor Google geschreven of geëist. */
-var NF={rijen:null,laden:false,fout:"",filter:"open",groep:"",ids:{},peil:null};
+/* De whiskycategorieën van de winkel; dezelfde acht als in ws-ls-sync (FACET_CATEGORIEEN). */
+var NF_WHISKY=[1037697,1037923,1037925,1036277,1050138,1037926,1050382,1050383];
+var NF={rijen:null,whisky:null,laden:false,fout:"",filter:"open",groep:"",ids:{},peil:null};
 function nfIsNieuw(pid){return !!NF.ids[String(pid)];}
 function nfRij(pid){return (NF.rijen||[]).filter(function(r){return String(r.ls_id)===String(pid);})[0]||null;}
 /* De fles zoals de site hem kent, of anders de kale gegevens uit Lightspeed. */
@@ -33,7 +37,15 @@ function nfLaad(){
    .gte("ls_aangemaakt",r.data).order("ls_aangemaakt",{ascending:false}).limit(500);
  }).then(function(r){
   if(r.error)throw r.error;
-  NF.rijen=r.data||[];NF.ids={};NF.rijen.forEach(function(x){NF.ids[String(x.ls_id)]=1;});
+  var rijen=r.data||[];
+  /* Welke zijn whisky? Lukt dat niet, dan blijft NF.whisky leeg en tonen we alles. */
+  return (rijen.length?WS.sb.from("ws_ls_categorie_producten").select("product_ls_id").in("categorie_ls_id",NF_WHISKY)
+   .in("product_ls_id",rijen.map(function(x){return x.ls_id;})).limit(5000):Promise.resolve({data:[]})).then(function(c){
+   NF.whisky=null;
+   if(!c.error&&(c.data||[]).length){NF.whisky={};c.data.forEach(function(x){NF.whisky[String(x.product_ls_id)]=1;});}
+   NF.rijen=rijen;NF.ids={};rijen.forEach(function(x){NF.ids[String(x.ls_id)]=1;});
+  });
+ }).then(function(){
   /* Alleen op de lokale testsite (tools/testsite.js): testflessen een profiel geven. */
   return typeof window.wsTestNieuw==="function"?window.wsTestNieuw(NF.rijen):null;
  }).then(function(){
@@ -47,8 +59,11 @@ function nfLaad(){
 }
 function nfFilter(f){NF.filter=f;render();}
 function nfGroep(g){NF.groep=g;NF.filter="open";render();}
-/* Een fles uit de decemberronde zonder proefnotities krijgt geen profiel; dan telt alleen de omschrijving. */
-function nfZonderProfiel(f){return !!f.ronde&&!(f.x.assen&&f.x.assen.some(function(v){return v!=null;}));}
+/* Whisky volgens de winkelcategorie, of al als whisky bekend in de kennisbank. */
+function nfIsWhisky(pid){pid=String(pid);return !NF.whisky||!!NF.whisky[pid]||!nfItem(pid)._leeg;}
+/* Een fles zonder proefnotities krijgt geen profiel; dan telt alleen de omschrijving. Kent de
+   kennisbank de fles nog niet (_leeg), dan wacht hij daar wel op. */
+function nfZonderProfiel(f){return bZonderProfiel(f.x);}
 function nfKlaar(f){return bKlaar(f.x.id,f.x.pid)||(nfZonderProfiel(f)&&!!bBesluit(f.x.id).oms);}
 /* De decemberronde: op voorraad eerst, daarbinnen de flessen met een smaakprofiel. */
 function nfRonde(){
@@ -59,26 +74,34 @@ function nfRonde(){
   .sort(function(a,b){return (b.p._voorraad?2:0)+(b.x.assen?1:0)-(a.p._voorraad?2:0)-(a.x.assen?1:0);});
 }
 function nfDatum(t){if(!t)return "";var d=new Date(t);return d.toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"});}
+/* De nieuwe flessen die geen whisky zijn: alleen de namen, zodat Jack ziet dat er niets kwijt is. */
+function nfAndersBlok(l){
+ if(!l.length)return "";
+ return '<details style="font-size:12.5px;color:var(--muted);margin:0 0 12px;max-width:72ch"><summary style="cursor:pointer">'+l.length+' nieuwe '+(l.length===1?'fles is':'flessen zijn')+' geen whisky en '+(l.length===1?'hoeft':'hoeven')+' hier niet beoordeeld te worden</summary>'
+  +'<ul style="margin:8px 0 0 18px">'+l.map(function(r){return '<li>'+hTxt(r.titel||r.ls_id)+'</li>';}).join("")+'</ul>'
+  +'<p style="margin-top:6px">Staat er toch een whisky tussen? Zet hem in Lightspeed in een whiskycategorie; na de volgende sync staat hij in de lijst.</p></details>';
+}
 function vAdminNieuw(){
  var kop='<h3 style="font-size:20px;margin-bottom:6px">Nieuwe flessen te beoordelen</h3>';
  if(typeof WS==="undefined")return kop+'<p>De opslag is niet geladen.</p>';
  if(!WS.gebruiker)return kop+wsLoginBlok("de nieuwe flessen te zien");
  if(NF.rijen===null){nfLaad();return kop+wsStatusRegel()+'<p style="color:var(--muted)">Nieuwe flessen ophalen…</p>';}
  if(typeof VB!=="undefined"&&VB.seo===null&&typeof vbLaad==="function")vbLaad();
- var binnen=NF.rijen.map(function(r){var x=nfItem(r.ls_id),p=(typeof byId==="function"&&byId(String(r.ls_id)))||nfProduct(r.ls_id);
+ var anders=NF.rijen.filter(function(r){return !nfIsWhisky(r.ls_id);});
+ var binnen=NF.rijen.filter(function(r){return nfIsWhisky(r.ls_id);}).map(function(r){var x=nfItem(r.ls_id),p=(typeof byId==="function"&&byId(String(r.ls_id)))||nfProduct(r.ls_id);
   return {r:r,x:x,p:p};}),ronde=nfRonde();
  binnen.concat(ronde).forEach(function(f){f.klaar=nfKlaar(f);});
  var groep=NF.groep||(binnen.some(function(f){return !f.klaar;})||!ronde.length?"binnen":"ronde");
  var alle=groep==="ronde"?ronde:binnen;
  var tel={open:alle.filter(function(f){return !f.klaar;}).length,gedaan:alle.filter(function(f){return f.klaar;}).length,
-  kennis:groep==="ronde"?0:alle.filter(function(f){return f.x._leeg||!f.x.assen||!(f.p&&f.p.sum);}).length};
+  kennis:groep==="ronde"?0:alle.filter(function(f){return f.x._leeg||!(f.p&&f.p.sum);}).length};
  var lijst=NF.filter==="open"?alle.filter(function(f){return !f.klaar;}):NF.filter==="gedaan"?alle.filter(function(f){return f.klaar;}):alle;
  var open=function(l){return l.filter(function(f){return !f.klaar;}).length;};
  var h=kop+wsStatusRegel()
   +(ronde.length?'<div class="bfilters">'+[["binnen","Net binnen in Lightspeed ("+open(binnen)+" te doen)"],["ronde","Toegevoegd aan de site in december ("+open(ronde)+" te doen)"]].map(function(g){
     return '<button class="bfil'+(groep===g[0]?" aan":"")+'" onclick="nfGroep(\''+g[0]+'\')">'+g[1]+'</button>';}).join("")+'</div>':'')
   +(groep==="ronde"?'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Whisky\'s die al in je winkel stonden en in december op deze site zijn gekomen. Klopt alles, klik dan op <b>Alles klopt</b>. Heeft een fles geen smaakprofiel, omdat er geen proefnotities bij staan, dan beoordeel je alleen de omschrijving. Flessen op voorraad staan bovenaan.</p>'
-  :'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Elke fles die sinds '+nfDatum(NF.peil)+' in Lightspeed is aangemaakt. Per fles alles wat bij de productpagina hoort. Klopt alles, klik dan op <b>Alles klopt</b>. Klopt iets niet, stel dan dat blok bij: een ander smaakprofiel laat de tekst voor Google opnieuw schrijven, en die komt dan weer bij je terug.</p>')
+  :'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Elke whisky die sinds '+nfDatum(NF.peil)+' in Lightspeed is aangemaakt. Per fles alles wat bij de productpagina hoort. Klopt alles, klik dan op <b>Alles klopt</b>. Klopt iets niet, stel dan dat blok bij: een ander smaakprofiel laat de tekst voor Google opnieuw schrijven, en die komt dan weer bij je terug. Heeft een fles geen smaakprofiel, omdat er geen proefnotities bij staan, dan beoordeel je alleen de omschrijving.</p>'+nfAndersBlok(anders))
   +(NF.fout?'<p class="wsfout">'+hTxt(NF.fout)+'</p>':'')
   +'<p style="font-size:12.5px;color:var(--muted);margin:0 0 12px"><b>'+tel.open+'</b> nog te doen · <b>'+tel.gedaan+'</b> klaar'
   +(tel.kennis?' · '+tel.kennis+' wachten (deels) op de kennisbank':'')
@@ -97,7 +120,7 @@ function vAdminNieuw(){
    +(opSite?'<a href="#/product/'+f.r.ls_id+'" onclick="bModus(true)">bekijk op de site, met beoordelen aan</a>':'nog niet in de catalogus van de site')+'</div></div>'
    +'<span class="st '+(f.klaar?"ok":"warn")+'">'+(f.klaar?"Klaar":"Te doen")+'</span></div>'
    +bBlokken(f.x,p,{omsHier:true})
-   +'<div class="pkn" style="margin-top:12px">'+(nfZonderProfiel(f)?'<span style="font-size:12px;color:var(--muted)">Geen proefnotities, dus geen smaakprofiel. Een oordeel over de omschrijving is genoeg.</span>':bAllesKnop(f.x,p))+'</div></div>';
+   +'<div class="pkn" style="margin-top:12px">'+bAllesKnop(f.x,p)+'</div></div>';
  }).join("")+(lijst.length>30?'<p style="color:var(--muted);font-size:12.5px;padding:14px 0">Nog '+(lijst.length-30)+' meer. Beoordeel de bovenste, dan schuiven ze door.</p>':'');
 }
 (function(){var c=document.createElement("style");c.textContent=

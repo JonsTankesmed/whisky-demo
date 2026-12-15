@@ -264,6 +264,8 @@ function vbSeoBijProfiel(pid,bid){
  var st=vbSeoStaat(pid,bid),s=st.s,k="product:"+pid;
  if(st.k==="geen"){
   if(!(typeof nfIsNieuw==="function"&&nfIsNieuw(pid)))return "";
+  /* Zonder smaakprofiel wordt er niets geschreven; dan ook geen blok dat iets belooft. */
+  if(typeof bZonderProfiel==="function"&&bZonderProfiel(nfItem(pid)))return "";
   return '<div class="pblok"><div class="pkop">Tekst voor Google <span>nog niet geschreven</span></div>'
    +'<div style="font-size:13px;color:var(--muted);margin:4px 0">'+(VBA.bezig?vbH(VBA.stap||"Wordt geschreven…"):'Het beheer schrijft de titel en omschrijving vanzelf zodra deze fles een smaakprofiel heeft.')+'</div></div>';
  }
