@@ -1,0 +1,8 @@
+{
+  "name": "ws-video",
+  "private": true,
+  "description": "Opnamescripts voor de interne handleidingvideo's",
+  "dependencies": {
+    "playwright": "1.58"
+  }
+}
