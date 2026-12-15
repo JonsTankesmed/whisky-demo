@@ -19,6 +19,38 @@ function somCat(id){id=String(id);return (typeof CAT!=="undefined"&&CAT.find(fun
 function somScroll(){var b=document.getElementById("somB");if(b)b.scrollTop=b.scrollHeight;}
 function somOpnieuw(){var sv=document.getElementById("som");if(sv&&sv.classList.contains("priv"))somPrivacy();SOM.gesprek=[];SOM.teller=0;var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
 
+/* Breedte van het venster: de klant sleept de linkerrand, gebruikt de pijltjestoetsen op die rand of
+   de knop Breder. De keuze blijft in deze browser bewaard (localStorage, alleen een getal). Op een
+   telefoon vult het venster de breedte al en is er niets te verstellen. */
+var SOM_BR={min:320,std:410,breed:720,max:1000,nu:410};
+function somBrMax(){return Math.max(SOM_BR.min,Math.min(SOM_BR.max,document.documentElement.clientWidth-44));}
+function somBreedte(px,bewaar){
+ var s=document.getElementById("som");if(!s)return;
+ if(!SOM_BR.wens)SOM_BR.wens=px;
+ var n=Math.round(Math.max(SOM_BR.min,Math.min(somBrMax(),px)));SOM_BR.nu=n;
+ s.style.setProperty("--somb",n+"px");
+ var g=document.getElementById("somSleep"),k=document.getElementById("somBr");
+ if(g){g.setAttribute("aria-valuemin",SOM_BR.min);g.setAttribute("aria-valuemax",somBrMax());g.setAttribute("aria-valuenow",n);}
+ if(k)k.textContent=n>SOM_BR.std+60?"Smaller":"Breder";
+ if(bewaar){SOM_BR.wens=n;try{localStorage.setItem("wssombreed",String(n));}catch(e){}}
+}
+function somBreder(){somBreedte(SOM_BR.nu>SOM_BR.std+60?SOM_BR.std:SOM_BR.breed,true);}
+(function(){
+ var g=document.getElementById("somSleep");if(!g)return;
+ var v=0;try{v=+localStorage.getItem("wssombreed");}catch(e){}
+ somBreedte(v>0?v:SOM_BR.std,false);
+ var sx=0,sb=0,bezig=false;
+ g.addEventListener("pointerdown",function(e){if(e.button)return;bezig=true;sx=e.clientX;sb=SOM_BR.nu;
+  try{g.setPointerCapture(e.pointerId);}catch(x){}document.getElementById("som").classList.add("sleept");e.preventDefault();g.focus({preventScroll:true});});
+ g.addEventListener("pointermove",function(e){if(bezig)somBreedte(sb+sx-e.clientX,false);});
+ function los(){if(!bezig)return;bezig=false;document.getElementById("som").classList.remove("sleept");somBreedte(SOM_BR.nu,true);}
+ g.addEventListener("pointerup",los);g.addEventListener("pointercancel",los);g.addEventListener("lostpointercapture",los);
+ g.addEventListener("dblclick",function(){somBreedte(SOM_BR.std,true);});
+ g.addEventListener("keydown",function(e){var d=e.key==="ArrowLeft"?30:e.key==="ArrowRight"?-30:0;
+  if(d)somBreedte(SOM_BR.nu+d,true);else if(e.key==="Home")somBreedte(SOM_BR.min,true);else if(e.key==="End")somBreedte(somBrMax(),true);else return;e.preventDefault();});
+ window.addEventListener("resize",function(){somBreedte(SOM_BR.wens||SOM_BR.std,false);});
+})();
+
 /* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
 function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;}
 SomAntwoord.prototype.teken=function(){
