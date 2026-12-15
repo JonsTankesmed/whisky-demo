@@ -378,6 +378,37 @@ h2{font-size:29px}
 .msg .rec{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;cursor:pointer}
 .msg .rec b{color:var(--amber)}
 .som-i{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.som-h{position:relative}.som-h span{padding-right:70px}
+.som-nw{position:absolute;right:14px;top:12px;font:inherit;font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);cursor:pointer}
+.som{width:410px;max-height:calc(100vh - 104px)}.som-b{height:auto;flex:1 1 auto;min-height:120px;max-height:460px}
+.somtxt{white-space:pre-wrap}
+.somstat{font-size:11.5px;color:var(--muted);font-style:italic;margin-bottom:4px}
+.somfles{color:var(--amber);font-weight:600;text-decoration:none;border-bottom:1px dotted var(--amber)}
+.sombron{font-size:9.5px;color:var(--muted);margin-left:1px}
+.somkaarten{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.somkaart{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--bg2)}
+.somkaart a{display:flex;gap:9px;align-items:center;text-decoration:none;color:inherit}
+.somkaart img{width:34px;height:48px;object-fit:contain;flex:none}
+.somkaart b{display:block;font-size:12.5px;line-height:1.3}.somkaart small{font-size:11px;color:var(--muted)}
+.somkrij{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:5px;font-size:12px}
+.somkrij button{font:inherit;font-size:11px;padding:3px 8px;border-radius:10px;border:1px solid var(--amber);background:transparent;color:var(--amber);cursor:pointer}
+.somkrij s{color:var(--muted);font-size:11px}.somlab{font-size:10.5px;padding:1px 6px;border-radius:8px;background:#f6e7d4;color:#8a4b12}.somlab.nw{background:#e8f1ea;color:#2f6b3b}
+.somop{color:#3c7a3c;font-size:11px}.somniet{color:var(--muted);font-size:11px}
+.somnoot,.sombronnen{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.4}
+.sombronnen a{color:var(--muted)}
+.somduim{font-size:11px;color:var(--muted);margin-top:7px}.somduim button{border:none;background:none;cursor:pointer;font-size:13px;padding:0 3px}
+.sombst{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:18px}
+.sombst>div{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.sombst b{font-size:18px}.sombst small{font-size:11.5px;color:var(--muted)}
+.sombh{font-size:15px;margin:18px 0 8px}
+.sombt{border-collapse:collapse;font-size:12.5px;width:100%;max-width:760px}.sombt th,.sombt td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
+.somblog{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--card)}
+.sombv{display:flex;gap:10px;align-items:baseline;padding:8px 11px;cursor:pointer;font-size:12.5px}.sombv span{color:var(--muted);font-size:11.5px;flex:none}
+.sombv i{font-style:normal;font-size:11px}.somw{color:#a12631}
+.somba{padding:4px 12px 10px;font-size:12.5px;white-space:pre-wrap;line-height:1.5}.somba small{display:block;color:var(--muted);margin-top:6px;white-space:normal}
+.sombg{border-bottom:1px solid var(--line);padding:10px 0;font-size:12.5px}.sombg>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.sombg input{font:inherit;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);min-width:200px;flex:1}
+.sombg small{color:var(--muted)}
 .som-i input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 13px;color:var(--text);font-size:13px;outline:none}
 .som-i button{background:var(--amber);border:none;border-radius:11px;padding:0 16px;font-weight:700;color:#fff}
 .sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
@@ -1113,15 +1144,16 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 
 <button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg>AI Sommelier</button>
 <div class="som" id="som">
-  <div class="som-h"><b>AI Whisky Sommelier</b><span>demo — antwoorden op basis van het smaak­datamodel</span></div>
+  <div class="som-h"><b>AI Whisky Sommelier</b><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+.</span></div>
   <div class="som-b" id="somB">
-    <div class="msg ai">Slàinte! Vertel me wat je zoekt — een smaak, een budget, of een fles die je al goed vindt. Bijvoorbeeld: <i>"alternatief voor Lagavulin 16 onder €60"</i>.</div>
+    <div class="msg ai">Slàinte! Vertel me wat je zoekt: een smaak, een budget of een fles die je al goed vindt. Of vraag iets over whisky zelf, bijvoorbeeld <i>"waarom smaakt Islay-whisky naar rook?"</i></div>
   </div>
   <div class="sugg">
     <button onclick="ask('Alternatief voor Lagavulin 16 onder €60')">Alternatief Lagavulin &lt; €60</button>
     <button onclick="ask('Iets zoets met sherry')">Zoet &amp; sherry</button>
     <button onclick="ask('Rokerig onder €70')">Rokerig &lt; €70</button>
     <button onclick="ask('Een goed cadeau onder €80')">Cadeau &lt; €80</button>
+    <button onclick="ask('Wat is het verschil tussen single malt en blend?')">Single malt of blend?</button>
   </div>
   <div class="som-i">
     <input id="somQ" placeholder="Stel je vraag…" onkeydown="if(event.key==='Enter')ask()">
@@ -1196,6 +1228,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
+<script src="sommelier.js" onerror="void 0"></script>
 <script>
 "use strict";
 /* ================= DATA (prijzen/afbeeldingen: whiskysite.nl juli 2026; smaakprofielen indicatief) ================= */
@@ -4064,7 +4097,7 @@ function vAdminBeoordeel(){
 /* ---------- Beheer: indeling en overzicht ---------- */
 var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
- {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["nieuw","Nieuwe flessen"],["documenten","Documenten"],["gidsen","Gidsen beoordelen"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
+ {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["nieuw","Nieuwe flessen"],["documenten","Documenten"],["gidsen","Gidsen beoordelen"],["sommelier","Sommelier"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
  {k:"Winkel",c:"echt",t:"Lightspeed; schrijven alleen per regel",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["samples","Samples"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
  {k:"Vindbaarheid",c:"bouw",t:"SEO en Google, voorbereiding",items:[["seo","SEO-teksten"],["verwijzingen","Verwijzingen"],["meten","Meten"],["downloads","Downloads"]]}
@@ -4078,6 +4111,7 @@ var ADMBAND={
  acties:["echt","<b>Werkt.</b> Acties die je hier maakt, staan op hun datum vanzelf op de site. Hier kies je de flessen, de plek, de tekst en de foto. Met een prijsactie zet de site ook de actieprijs in Lightspeed en na afloop weer terug (getest in de testwinkel; in je echte winkel staat dit nog uit). Kortingscodes stel je zelf in Lightspeed in."],
  gidsen:["echt","<b>Werkt al.</b> Alle gidsen met hun foto en logo. Keur tekst en beeld goed of af; na inloggen wordt je oordeel opgeslagen en in de kennisbank verwerkt."],
  hiaten:["echt","<b>Werkt al.</b> Echte vragen over jullie catalogus en teksten. Je antwoorden worden na inloggen direct opgeslagen."],
+ sommelier:["echt","<b>Werkt.</b> De AI-sommelier op de site: gesprekken (90 dagen, zonder IP), kosten per dag, aan/uit en plafonds. Onderaan de gouden set: jouw eigen top 3 per klantvraag, waarmee we meten of hij goed adviseert."],
  documenten:["echt","<b>Werkt.</b> De tekst staat achter de login en is niet openbaar. Je oordeel wordt opgeslagen met de versie van de tekst."],
  nieuw:["echt","<b>Werkt.</b> Elke fles die na 6 december in Lightspeed is aangemaakt, met alles wat erbij hoort op één kaart: omschrijving, smaakprofiel, tekst voor Google en bronnen. Je oordeel wordt na inloggen direct opgeslagen. Er gaat niets naar Lightspeed en niets naar Google."],
  beoordeel:["echt","<b>Werkt al.</b> Echte flessen uit jullie catalogus. Je oordeel wordt na inloggen opgeslagen en verwerkt."],
@@ -4221,6 +4255,8 @@ function vAdmin(rt){
   body=typeof vAdminDocumenten==="function"?vAdminDocumenten():'<p>documenten.js ontbreekt.</p>';
  }else if(sub==="gidsen"){
   body=vAdminGidsen();
+ }else if(sub==="sommelier"){
+  body=typeof vAdminSommelier==="function"?vAdminSommelier():'<p>sommelier.js ontbreekt.</p>';
  }else if(sub==="hiaten"){
   body=typeof vAdminHiaten==="function"?vAdminHiaten():'<p>De hiatenlijst kon niet worden geladen.</p>';
  }else if(sub==="beeld"){
@@ -4309,11 +4345,10 @@ function best(scoreFn,exclude,budget){
 function recHtml(list,why){
  return list.map(p=>'<div class="rec" onclick="go(\'#/product/'+p.id+'\');somToggle()"><b>'+p.name+'</b> — '+eur(p.price)+(p.sample?' (sample '+eur(p.sample)+')':'')+'<br>'+why(p)+'</div>').join("");
 }
-function ask(preset){
- var inp=el("somQ");var q=(preset||inp.value).trim();if(!q)return;inp.value="";
- var b=el("somB");
- b.insertAdjacentHTML("beforeend",'<div class="msg me">'+q.replace(/</g,"&lt;")+'</div>');
- var lq=q.toLowerCase();var m=lq.match(/onder\s*€?\s*(\d+)/);var budget=m?+m[1]:null;
+/* Eenvoudige sommelier in de browser: terugval als de AI-sommelier (sommelier.js, Edge Function
+   ws-sommelier) uit staat, zijn plafond bereikt heeft of niet bereikbaar is. Geeft alleen html terug. */
+function somLokaal(q){
+ var lq=String(q||"").toLowerCase();var m=lq.match(/onder\s*€?\s*(\d+)/);var budget=m?+m[1]:null;
  var html;
  var ref=P.find(p=>lq.includes(p.name.split(" ")[0].toLowerCase()));
  if(lq.includes("alternatief")&&ref){
@@ -4334,8 +4369,7 @@ function ask(preset){
  }else{
   html="In de volledige versie doorzoek ik alle 10.000+ artikelen. Probeer in deze demo: een smaak (rokerig, zoet, sherry, fruitig), 'beginner', een budget ('onder €60') of 'alternatief voor Lagavulin'.";
  }
- setTimeout(function(){b.insertAdjacentHTML("beforeend",'<div class="msg ai">'+html+'</div>');b.scrollTop=b.scrollHeight;},350);
- b.scrollTop=b.scrollHeight;
+ return html;
 }
 /* ================= INIT ================= */
 function kopMaat(){var h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hdr",h.offsetHeight+"px");}

@@ -1,0 +1,228 @@
+/* AI-sommelier: chatvenster (zwevende knop) en het blad 'Sommelier' in het beheer.
+   De sommelier zelf draait in de Edge Function ws-sommelier (supabase/functions/ws-sommelier):
+   Claude zoekt daar in de catalogus en de kennisbank. Dit bestand stuurt het gesprek, toont de
+   stroom (status, tekst, flessen, bronnen) en bouwt de kaartjes uit wat de server teruggeeft.
+   Prijs en voorraad komen van de server (Lightspeed-sync), nooit uit de tekst van het model.
+   Staat de sommelier uit, is het plafond bereikt of is er een storing, dan valt het venster terug
+   op de eenvoudige sommelier in de browser (somLokaal in index.html).
+   Geen persoonsgegevens: de sessiecode is willekeurig en staat alleen in deze browsersessie. */
+var SOM_FUNCTIE="https://fbtsezpjutzhvjodexpa.supabase.co/functions/v1/ws-sommelier";
+var SOM_SLEUTEL="sb_publishable_RFNsxnzhA7Pi4f1uo7LigQ_xf1z8sri"; /* publieke sleutel, geen geheim */
+var SOM_TURNSTILE=""; /* site key van Cloudflare Turnstile; leeg = geen botcheck in de browser */
+var SOM={gesprek:[],bezig:false,pas:null,sessie:null,teller:0};
+(function(){try{SOM.sessie=sessionStorage.getItem("wssom");if(!SOM.sessie){SOM.sessie=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());sessionStorage.setItem("wssom",SOM.sessie);}
+ SOM.pas=sessionStorage.getItem("wssompas");}catch(e){SOM.sessie="s"+Date.now()+String(Math.random()).slice(2,10);}})();
+
+function somH(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function somEur(v){return typeof eur==="function"?eur(v):"€ "+Number(v).toFixed(2).replace(".",",");}
+function somCat(id){id=String(id);return (typeof CAT!=="undefined"&&CAT.find(function(p){return String(p.id)===id;}))||null;}
+function somScroll(){var b=document.getElementById("somB");if(b)b.scrollTop=b.scrollHeight;}
+function somOpnieuw(){SOM.gesprek=[];SOM.teller=0;var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
+
+/* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
+function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;}
+SomAntwoord.prototype.teken=function(){
+ var self=this,bronNr={};
+ this.bronnen.forEach(function(b,i){bronNr[b.id]=i+1;});
+ var t=this.delen.map(function(d){
+  if(d.t==="tekst")return somH(d.d);
+  if(d.t==="fles"){var k=self.kaarten[d.id],p=somCat(d.id);var naam=k?k.naam:(p?p.name:"deze fles");
+   return '<a class="somfles" href="#/product/'+somH(d.id)+'" onclick="somToggle()">'+somH(naam)+'</a>';}
+  if(d.t==="bron"){var n=bronNr[d.id];return n?'<sup class="sombron">'+n+'</sup>':'';}
+  return "";}).join("");
+ var h=(this.status&&!this.klaar?'<div class="somstat">'+somH(this.status)+'</div>':'')+'<div class="somtxt">'+t+'</div>';
+ var ids=Object.keys(this.kaarten);
+ if(this.klaar&&ids.length){
+  h+='<div class="somkaarten">'+ids.map(function(id){var k=self.kaarten[id];var p=somCat(id);
+   var img=p&&p.img?p.img:(k.img||"");
+   return '<div class="somkaart"><a href="#/product/'+somH(id)+'" onclick="somToggle()">'+(img?'<img src="'+somH(img)+'" alt="" loading="lazy">':'')
+    +'<span><b>'+somH(k.naam)+'</b><small>'+somH([k.stokerij,k.streek||k.land].filter(Boolean).join(" · "))+'</small></span></a>'
+    +'<div class="somkrij">'+(k.van_prijs!=null&&k.prijs!=null?'<s>'+somEur(k.van_prijs)+'</s>':'')+(k.prijs!=null?'<b>'+somEur(k.prijs)+'</b>':'')
+    +(k.aanbieding?'<span class="somlab">aanbieding</span>':'')+(k.nieuw?'<span class="somlab nw">nieuw binnen</span>':'')
+    +(k.uit_assortiment?'<span class="somniet">niet meer leverbaar</span>':k.voorraad?'<span class="somop">op voorraad</span>':'<span class="somniet">niet op voorraad</span>')
+    +(k.sample_id?'<button onclick="wmToe(\''+somH(k.sample_id)+'\')">Sample'+(k.sample_prijs!=null?' '+somEur(k.sample_prijs):'')+'</button>':'')
+    +(k.voorraad&&p&&!k.uit_assortiment?'<button onclick="wmToe(\''+somH(id)+'\')">In mandje</button>':'')+'</div></div>';}).join("")
+   +'<p class="somnoot">Prijs en voorraad volgens de winkel'+(this.bijgewerkt?' ('+somH(this.bijgewerkt)+')':'')+'. De productpagina is leidend.</p></div>';
+ }
+ if(this.klaar&&this.bronnen.length){
+  h+='<div class="sombronnen">Bronnen: '+this.bronnen.map(function(b,i){var lab=(i+1)+'. '+somH(b.titel)+(b.kop?' — '+somH(b.kop):'');
+   return b.gids?'<a href="'+somH(b.gids)+'" onclick="somToggle()">'+lab+'</a>':'<span>'+lab+'</span>';}).join(" · ")+'</div>';
+ }
+ if(this.klaar&&this.log){
+  h+='<div class="somduim" data-log="'+this.log+'">Was dit nuttig? <button onclick="somDuim(this,1)" aria-label="Ja">👍</button><button onclick="somDuim(this,-1)" aria-label="Nee">👎</button></div>';
+ }
+ this.el.innerHTML=h;somScroll();
+};
+/* Tekst voor het geheugen van het gesprek: flessen met naam en id, zodat een vervolgvraag ernaar kan verwijzen. */
+SomAntwoord.prototype.platteTekst=function(){var self=this;return this.delen.map(function(d){
+ if(d.t==="tekst")return d.d;if(d.t==="fles"){var k=self.kaarten[d.id];return (k?k.naam:"fles")+" (fles "+d.id+")";}return "";}).join("").trim();};
+
+function ask(preset){
+ var inp=document.getElementById("somQ");var q=String(preset||inp.value||"").trim();if(!q||SOM.bezig)return;inp.value="";
+ q=q.slice(0,600);
+ var b=document.getElementById("somB");
+ b.insertAdjacentHTML("beforeend",'<div class="msg me">'+somH(q)+'</div>');
+ var div=document.createElement("div");div.className="msg ai";b.appendChild(div);somScroll();
+ var a=new SomAntwoord(div);a.status="Even nadenken…";a.teken();
+ SOM.gesprek.push({rol:"klant",tekst:q});
+ SOM.bezig=true;
+ somVraag(a,q).then(function(){SOM.bezig=false;},function(){SOM.bezig=false;});
+}
+function somTerug(a,q,melding){
+ a.klaar=true;a.status="";
+ var html=typeof somLokaal==="function"?somLokaal(q):"Ik kan je nu even niet helpen.";
+ a.el.innerHTML=(melding?'<div class="somstat">'+somH(melding)+'</div>':'')+html;
+ SOM.gesprek.push({rol:"sommelier",tekst:a.el.textContent.slice(0,1500)});somScroll();
+}
+async function somVraag(a,q){
+ var body={sessie:SOM.sessie,gesprek:SOM.gesprek.slice(-24),pas:SOM.pas};
+ if(SOM_TURNSTILE&&!SOM.pas&&typeof turnstile!=="undefined"){try{body.turnstile=await somBotcheck();}catch(e){}}
+ var r;
+ try{r=await fetch(SOM_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":SOM_SLEUTEL,"Authorization":"Bearer "+SOM_SLEUTEL},body:JSON.stringify(body)});}
+ catch(e){return somTerug(a,q);}
+ var type=r.headers.get("Content-Type")||"";
+ if(type.indexOf("ndjson")<0){
+  var j=await r.json().catch(function(){return{};});
+  if(j.botcheck){SOM.pas=null;return somTerug(a,q,"De sommelier kon niet controleren of je een mens bent. Hieronder het eenvoudige advies.");}
+  if(j.melding){a.klaar=true;a.status="";a.delen=[{t:"tekst",d:j.melding}];a.teken();SOM.gesprek.pop();return;}
+  return somTerug(a,q);
+ }
+ var lezer=r.body.getReader(),dec=new TextDecoder(),rest="",fout=false;
+ while(true){
+  var s=await lezer.read();if(s.done)break;
+  rest+=dec.decode(s.value,{stream:true});
+  var regels=rest.split("\n");rest=regels.pop();
+  regels.forEach(function(l){if(!l.trim())return;var e;try{e=JSON.parse(l);}catch(x){return;}
+   if(e.t==="status"){a.status=e.s;}
+   else if(e.t==="tekst"){var l2=a.delen[a.delen.length-1];if(l2&&l2.t==="tekst")l2.d+=e.d;else a.delen.push({t:"tekst",d:e.d});}
+   else if(e.t==="fles"||e.t==="bron"){a.delen.push(e);}
+   else if(e.t==="fout"){fout=true;}
+   else if(e.t==="klaar"){
+    (e.kaarten||[]).forEach(function(k){a.kaarten[k.id]=k;});
+    a.bronnen=e.bronnen||[];a.log=e.log_id;a.klaar=true;
+    var t=(e.kaarten||[]).map(function(k){return k.bijgewerkt;}).filter(Boolean).sort().pop();
+    if(t){try{a.bijgewerkt=new Date(t).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});}catch(x){}}
+    if(e.pas){SOM.pas=e.pas;try{sessionStorage.setItem("wssompas",e.pas);}catch(x){}}
+   }
+   a.teken();});
+ }
+ if(fout&&!a.platteTekst())return somTerug(a,q);
+ a.klaar=true;a.status="";a.teken();
+ SOM.gesprek.push({rol:"sommelier",tekst:a.platteTekst().slice(0,3000)||"(geen antwoord)"});
+}
+function somBotcheck(){return new Promise(function(ok,nee){
+ var h=document.getElementById("somTs");if(!h){h=document.createElement("div");h.id="somTs";h.style.cssText="position:fixed;bottom:0;right:0;opacity:.01";document.body.appendChild(h);}
+ turnstile.render(h,{sitekey:SOM_TURNSTILE,size:"invisible",callback:ok,"error-callback":nee});});}
+function somDuim(btn,w){
+ var d=btn.parentNode,id=+d.getAttribute("data-log");if(!id)return;
+ d.innerHTML=w>0?"Dank je.":"Dank je, we kijken ernaar.";
+ fetch(SOM_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":SOM_SLEUTEL,"Authorization":"Bearer "+SOM_SLEUTEL},
+  body:JSON.stringify({sessie:SOM.sessie,duim:{log_id:id,waarde:w}})}).catch(function(){});
+}
+
+/* ======================= Beheer: blad Sommelier ======================= */
+/* Gouden set: klantvragen waarvoor Jack zijn eigen top 3 geeft. De meting legt de sommelier ernaast
+   (tools/sommelier/meet.mjs). Voorstel van John; Jack mag vragen vervangen door echte vragen uit de winkel. */
+var SOM_GOUD=[
+ "Ik drink graag Lagavulin 16, maar zoek iets vergelijkbaars onder de 60 euro.",
+ "Wat is een goede eerste single malt voor iemand die nog nooit whisky dronk?",
+ "Ik zoek een cadeau voor mijn vader, hij houdt van zoete sherry-whisky, budget 80 euro.",
+ "Een rokerige whisky die niet te medicinaal is, rond de 50 euro.",
+ "Welke Japanse whisky raden jullie aan onder de 100 euro?",
+ "Iets fruitigs en lichts voor op een zomeravond.",
+ "Ik vond Glendronach 12 heerlijk. Wat moet ik daarna proberen?",
+ "Een stevige cask strength met sherry, mag tot 120 euro.",
+ "Welke bourbon is goed om mee te beginnen?",
+ "Ik zoek een Ierse whiskey die anders is dan Jameson.",
+ "Wat is een mooie Speyside onder de 45 euro?",
+ "Een whisky met veel kruidigheid, rye of iets in die richting.",
+ "Kan ik eerst een sample proberen van een rokerige Islay?",
+ "Welke Nederlandse whisky hebben jullie en wat is aan te raden?",
+ "Een oude whisky, 18 jaar of ouder, voor een jubileum, budget 200 euro.",
+ "Ik hou van port- of wijnvat-afwerkingen. Wat is een goede keuze?",
+ "Iets van een onafhankelijke bottelaar dat de moeite waard is onder de 90 euro.",
+ "Ik zoek een zachte blend voor in een cocktail.",
+ "Wat lijkt op Talisker 10 maar dan iets zachter?",
+ "Een verrassende whisky uit een land dat je niet verwacht."
+];
+var SOMB={stand:null,dagen:null,log:null,goud:null,bron:[],bezig:false,fout:"",voor:null,filter:"alles",open:null};
+function somBLaad(){
+ if(SOMB.bezig||!WS.sb||!WS.gebruiker)return;SOMB.bezig=true;SOMB.fout="";SOMB.voor=WS.gebruiker.id;
+ Promise.all([
+  WS.sb.from("ws_sommelier_stand").select("*").eq("id",1).maybeSingle(),
+  WS.sb.from("ws_sommelier_kosten_dag").select("*").order("dag",{ascending:false}).limit(14),
+  WS.sb.from("ws_sommelier_log").select("id,gemaakt,sessie,beurt,vraag,antwoord,flessen,stukken,model,kosten_eur,eerste_ms,duur_ms,verwijderd,duim,terugval,fout").order("gemaakt",{ascending:false}).limit(60),
+  WS.sb.from("ws_sommelier_goud").select("*"),
+  WS.sb.from("ws_sommelier_bron").select("*")
+ ]).then(function(r){
+  SOMB.bezig=false;
+  if(r.some(function(x){return x.error;})){SOMB.fout="De gegevens van de sommelier konden niet worden geladen (is supabase/ws_sommelier.sql al uitgevoerd?).";console.warn(r);}
+  SOMB.stand=r[0].data;SOMB.dagen=r[1].data||[];SOMB.log=r[2].data||[];
+  SOMB.goud={};(r[3].data||[]).forEach(function(g){SOMB.goud[g.vraag_id]=g;});
+  SOMB.bron=r[4].data||[];
+  wsHerteken();
+ });
+}
+function somBTekst(t){return somH(t||"").replace(/\[\[fles:(\d+)\]\]/g,function(m,id){var p=somCat(id);return '<a href="#/product/'+id+'">'+somH(p?p.name:"fles "+id)+'</a>';}).replace(/\[\[bron:(k\d+)\]\]/g,'<sup>$1</sup>');}
+function vAdminSommelier(){
+ var kop='<h3 style="font-size:20px;margin-bottom:6px">Sommelier</h3>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;max-width:76ch">De AI-sommelier adviseert uit de hele catalogus en beantwoordt vragen uit de kennisbank, met bron. Hier zie je wat klanten vragen en wat hij antwoordt, wat het kost, en zet je hem aan of uit. Gesprekken worden 90 dagen bewaard, zonder IP-adres.</p>';
+ if(typeof WS==="undefined")return kop+'<p>De opslag kon niet worden geladen.</p>';
+ if(!WS.gebruiker)return kop+wsLoginBlok("de sommelier te beheren");
+ if(WS.rol==="marketing")return kop+'<p style="color:var(--muted)">Dit account kan de sommelier niet beheren.</p>';
+ if(SOMB.voor!==WS.gebruiker.id)SOMB.stand=null;
+ if(SOMB.stand===null&&!SOMB.fout){somBLaad();return kop+'<p style="color:var(--muted)">Laden…</p>';}
+ if(SOMB.fout)return kop+'<p class="wsfout">'+somH(SOMB.fout)+'</p>';
+ var st=SOMB.stand||{},beheer=WS.rol==="beheer";
+ var vandaag=(SOMB.dagen[0]||{}),maand=SOMB.dagen.reduce(function(s,d){return String(d.dag).slice(0,7)===new Date().toISOString().slice(0,7)?s+Number(d.kosten_eur||0):s;},0);
+ var h=kop+'<div class="sombst">'
+  +'<div><b>'+(st.aan?'Aan':'Uit')+'</b><small>'+(st.aan?'Klanten praten met de AI-sommelier.':'Klanten krijgen het eenvoudige advies in de browser.')+'</small>'
+  +(beheer?'<button class="btn '+(st.aan?'btn-g':'btn-a')+' btn-s" onclick="somBZet({aan:'+(!st.aan)+'})">'+(st.aan?'Zet uit':'Zet aan')+'</button>':'')+'</div>'
+  +'<div><b>'+somEur(Number(vandaag.dag===new Date().toISOString().slice(0,10)?vandaag.kosten_eur:0)||0)+'</b><small>vandaag, plafond '+somEur(st.dagplafond_eur||0)+'</small>'
+  +(beheer?'<button class="btn btn-g btn-s" onclick="somBPlafond(\'dagplafond_eur\')">Wijzig</button>':'')+'</div>'
+  +'<div><b>'+somEur(maand)+'</b><small>deze maand, plafond '+somEur(st.maandplafond_eur||0)+'</small>'
+  +(beheer?'<button class="btn btn-g btn-s" onclick="somBPlafond(\'maandplafond_eur\')">Wijzig</button>':'')+'</div>'
+  +'<div><b>'+(st.max_vragen_uur||"–")+' / '+(st.max_vragen_dag||"–")+'</b><small>vragen per bezoeker per uur / dag</small></div></div>';
+ /* Hoe actueel is wat de sommelier weet? */
+ var BRONNAAM={lightspeed:["Prijs, voorraad, aanbiedingen","altijd live; nieuwe flessen en assortiment elke nacht na de sync"],oordelen:["Jouw oordelen","direct na elk oordeel in Beoordelen"],catalogus:["Catalogus en smaakprofielen","bij elke catalogusronde"],kennisbank:["Kennisbank en gidsen","na werk in de kennisbank"]};
+ h+='<h4 class="sombh">Wat de sommelier weet, en van wanneer</h4><table class="sombt"><tr><th>Onderdeel</th><th>Bijgewerkt</th><th>Hoe</th><th></th></tr>'
+  +["lightspeed","oordelen","catalogus","kennisbank"].map(function(k){var b=SOMB.bron.find(function(x){return x.onderdeel===k;})||{};
+   var oud=b.bijgewerkt&&(Date.now()-Date.parse(b.bijgewerkt))>(k==="lightspeed"?2:k==="kennisbank"?30:60)*864e5;
+   return '<tr><td>'+BRONNAAM[k][0]+'</td><td'+(oud?' class="somw"':'')+'>'+(b.bijgewerkt?somH(new Date(b.bijgewerkt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):"–")+'</td><td style="color:var(--muted)">'+BRONNAAM[k][1]+'</td><td style="color:var(--muted)">'+somH(b.toelichting||(b.aantal!=null?b.aantal+" stuks":""))+'</td></tr>';}).join("")+'</table>';
+ h+='<h4 class="sombh">Per dag</h4><table class="sombt"><tr><th>Dag</th><th>Vragen</th><th>Kosten</th><th>👍</th><th>👎</th><th>Terugval</th><th>Eerste tekst (mediaan)</th></tr>'
+  +(SOMB.dagen.length?SOMB.dagen.map(function(d){return '<tr><td>'+somH(d.dag)+'</td><td>'+d.vragen+'</td><td>'+somEur(d.kosten_eur||0)+'</td><td>'+d.duim_op+'</td><td>'+d.duim_neer+'</td><td>'+d.terugval+'</td><td>'+(d.eerste_ms_mediaan!=null?(d.eerste_ms_mediaan/1000).toFixed(1)+' s':'–')+'</td></tr>';}).join(""):'<tr><td colspan="7" style="color:var(--muted)">Nog geen gesprekken.</td></tr>')+'</table>';
+ var log=SOMB.log.filter(function(l){return SOMB.filter==="neer"?l.duim===-1:SOMB.filter==="proef"?/^proef-/.test(l.sessie):!/^proef-/.test(l.sessie);});
+ h+='<h4 class="sombh">Gesprekken</h4><div class="bfilters">'+[["alles","Klanten"],["neer","Duim omlaag"],["proef","Metingen"]].map(function(f){return '<button class="bfil'+(SOMB.filter===f[0]?" aan":"")+'" onclick="SOMB.filter=\''+f[0]+'\';render()">'+f[1]+'</button>';}).join("")+'</div>'
+  +(log.length?log.slice(0,40).map(function(l){var open=SOMB.open===l.id;
+   return '<div class="somblog'+(open?' open':'')+'"><div class="sombv" onclick="SOMB.open='+(open?'null':l.id)+';render()"><span>'+somH(new Date(l.gemaakt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</span><b>'+somH(l.vraag)+'</b>'
+    +(l.duim===1?'<i>👍</i>':l.duim===-1?'<i>👎</i>':'')+(l.terugval?'<i class="somw">terugval</i>':'')+(l.verwijderd?'<i class="somw">'+l.verwijderd+' geschrapt</i>':'')+'</div>'
+    +(open?'<div class="somba">'+somBTekst(l.antwoord)+'<small>'+somH(l.model||"")+' · '+somEur(l.kosten_eur||0)+' · '+(l.duur_ms?(l.duur_ms/1000).toFixed(1)+' s':'')+(l.fout?' · '+somH(l.fout):'')+'</small></div>':'')+'</div>';}).join(""):'<p style="color:var(--muted)">Geen gesprekken in deze lijst.</p>');
+ h+='<h4 class="sombh">Gouden set — jouw top 3</h4><p style="font-size:12.5px;color:var(--muted);max-width:76ch;margin-bottom:10px">Geef bij elke klantvraag de drie flessen die jij zelf zou aanraden. Daarmee meten we of de sommelier goed adviseert. Typ een deel van de naam en kies uit de lijst. Vervang gerust een vraag door een echte vraag uit de winkel (zet die in de toelichting).</p>'
+  +'<datalist id="somNamen">'+(typeof CAT!=="undefined"?CAT.filter(function(p){return !p._sample&&/^\d+$/.test(String(p.id));}).slice(0,8000).map(function(p){return '<option value="'+somH(p.name)+' #'+p.id+'">';}).join(""):"")+'</datalist>'
+  +SOM_GOUD.map(function(v,i){var id="goud-"+(i+1),g=SOMB.goud[id]||{};var t=g.top3||[];
+   return '<div class="sombg" id="sg-'+id+'"><b>'+(i+1)+'. '+somH(v)+'</b><div>'
+    +[0,1,2].map(function(k){var p=t[k]?somCat(t[k]):null;return '<input list="somNamen" placeholder="Fles '+(k+1)+'" value="'+(t[k]?somH((p?p.name:"fles")+" #"+t[k]):"")+'">';}).join("")
+    +'<input class="sombtl" placeholder="Toelichting (optioneel)" value="'+somH(g.toelichting||"")+'"><button class="btn btn-a btn-s" onclick="somBGoud(\''+id+'\')">Bewaar</button>'
+    +(g.op?'<small>Bewaard '+somH(new Date(g.op).toLocaleDateString("nl-NL"))+'</small>':'')+'</div></div>';}).join("");
+ return h;
+}
+function somBZet(w){
+ if(!WS.sb)return;w.bijgewerkt_door=WS.gebruiker.id;w.bijgewerkt_op=new Date().toISOString();
+ WS.sb.from("ws_sommelier_stand").update(w).eq("id",1).select().then(function(r){
+  if(r.error||!r.data||!r.data.length){toast("Opslaan lukte niet (alleen beheer mag dit)");return;}
+  SOMB.stand=r.data[0];toast("Opgeslagen");render();});
+}
+function somBPlafond(k){
+ var huidig=SOMB.stand&&SOMB.stand[k];var v=prompt("Nieuw plafond in euro's:",huidig);if(v==null)return;
+ v=parseFloat(String(v).replace(",","."));if(!isFinite(v)||v<0){toast("Geen geldig bedrag");return;}
+ var w={};w[k]=v;somBZet(w);
+}
+function somBGoud(id){
+ var d=document.getElementById("sg-"+id);if(!d)return;var ins=d.querySelectorAll("input");
+ var top=[];for(var i=0;i<3;i++){var m=/#(\d+)\s*$/.exec(ins[i].value||"");if(m)top.push(+m[1]);else if(ins[i].value.trim()){toast("Kies fles "+(i+1)+" uit de lijst");return;}}
+ if(!top.length){toast("Kies minstens één fles");return;}
+ var rij={vraag_id:id,top3:top,toelichting:ins[3].value.trim().slice(0,1000)||null,door:WS.gebruiker.id,op:new Date().toISOString()};
+ WS.sb.from("ws_sommelier_goud").upsert(rij).select().then(function(r){
+  if(r.error){toast("Opslaan lukte niet");console.warn(r.error);return;}
+  SOMB.goud[id]=r.data&&r.data[0]||rij;toast("Opgeslagen");render();});
+}

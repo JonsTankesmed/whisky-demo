@@ -2,3 +2,5 @@ cache/
 fase0-*
 *.backup-*
 supabase/.temp/
+tools/sommelier/uit/
+tools/sommelier/node_modules/

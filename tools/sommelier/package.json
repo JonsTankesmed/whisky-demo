@@ -1,0 +1,13 @@
+{
+  "name": "ws-sommelier-meting",
+  "private": true,
+  "type": "module",
+  "description": "Meting en toetsen van de sommelier (tools/sommelier). Niet nodig voor de site zelf.",
+  "scripts": {
+    "toets": "node kerntoets.mjs && node afstandtoets.mjs",
+    "meet": "node meet.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "*"
+  }
+}
