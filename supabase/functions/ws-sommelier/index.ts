@@ -93,17 +93,26 @@ async function kandidaten(db: SupabaseClient) {
   const rijen: any[] = [];
   for (let van = 0; ; van += 1000) {
     const { data, error } = await db.from("ws_fles_profiel")
-      .select("id,naam,assen,zilt,leeftijd,abv,sherry,stokerij,streek,land,catalogusprijs,sample_id,zeldzaam")
-      .not("assen", "is", null).eq("is_sample", false).eq("uit_ls", false).range(van, van + 999);
+      .select("id,naam,assen,geleend,zilt,leeftijd,abv,sherry,stokerij,streek,land,catalogusprijs,sample_id,zeldzaam")
+      .or("assen.not.is.null,geleend.not.is.null").eq("is_sample", false).eq("uit_ls", false).eq("andere_drank", false).order("id").range(van, van + 999);
     if (error) throw error;
-    rijen.push(...(data ?? []));
+    rijen.push(...(data ?? []).map(metProfiel));
     if (!data || data.length < 1000) break;
   }
   KANDIDATEN = { t: Date.now(), rijen };
   return rijen;
 }
 
+// Geen eigen profiel, maar wel van exact dezelfde whisky onder een andere vermelding (sample, literfles): dat geldt ook hier.
+const metProfiel = (r: any) => (r && !r.assen && r.geleend ? { ...r, assen: r.geleend, profielbron: "zelfde whisky" } : r);
+
 const nieuwBinnen = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 30 * 86_400_000;
+
+// Een sample noemen we alleen als hij nu te koop is.
+const samplePrijs = (r: any, l: Map<number, Live>) => {
+  const s = r.sample_id ? l.get(Number(r.sample_id)) : undefined;
+  return s?.voorraad ? s.prijs ?? null : null;
+};
 
 // ---------------------------------------------------------------- tools uitvoeren
 class Beurt {
@@ -117,24 +126,29 @@ class Beurt {
     if (!r) { r = "k" + (this.stukken.size + 1); this.stukken.set(r, stukId); this.perStuk.set(stukId, r); }
     return r;
   }
-  #onthoud(rij: any, l?: Live, samplePrijs?: number | null) {
+  #onthoud(rij: any, l0?: Live, samplePrijs?: number | null) {
     const id = String(rij.id);
+    // Staat de fles nu niet in de winkel, dan ook geen prijs, voorraad of actie op de kaart.
+    const l: Live | undefined = rij.uit_ls ? { prijs: null, voorraad: false, bijgewerkt: l0?.bijgewerkt ?? null } : l0;
     this.flessen.set(id, {
-      id, naam: rij.naam, prijs: l?.prijs ?? (rij.catalogusprijs != null ? Number(rij.catalogusprijs) : null),
+      id, naam: rij.naam, prijs: rij.uit_ls ? null : l?.prijs ?? (rij.catalogusprijs != null ? Number(rij.catalogusprijs) : null),
       voorraad: !!l?.voorraad, bijgewerkt: l?.bijgewerkt ?? null, van_prijs: l?.van_prijs ?? null, aanbieding: !!l?.aanbieding,
-      nieuw: nieuwBinnen(rij.ls_aangemaakt) || !!rij.nieuw, uit_assortiment: !!rij.uit_ls, sample_id: rij.sample_id ? String(rij.sample_id) : null, sample_prijs: samplePrijs ?? null,
+      nieuw: nieuwBinnen(rij.ls_aangemaakt) || !!rij.nieuw, uit_assortiment: !!rij.uit_ls, sample_id: rij.sample_id && samplePrijs != null ? String(rij.sample_id) : null, sample_prijs: samplePrijs ?? null,
       url: rij.url ?? null, img: rij.img ?? null, stokerij: rij.stokerij ?? null, streek: rij.streek ?? null, land: rij.land ?? null,
     });
   }
-  #kort(r: any) {
+  #kort(r0: any) {
+    const r = metProfiel(r0), hs = r.huisstijl as number[] | null;
     const a = r.assen as (number | null)[] | null;
     return {
       id: r.id, naam: r.naam, stokerij: r.stokerij, streek: r.streek, land: r.land, leeftijd: r.leeftijd, vat: r.vat, soort: r.soort,
       profiel: a ? { rook: a[0], zoet: a[1], fruit: a[2], kruidig: a[3], bron: r.profielbron } : null,
-      prijs_eur: r.prijs ?? r.catalogusprijs ?? null, op_voorraad: !!r.voorraad,
+      ...(!a && r.smaakwoorden?.length ? { smaak_volgens_proefnotitie: r.smaakwoorden } : {}),
+      ...(!a && hs ? { huisstijl_stokerij: { rook: hs[0], zoet: hs[1], fruit: hs[2], kruidig: hs[3] } } : {}),
+      prijs_eur: r.prijs ?? r.catalogusprijs ?? null, op_voorraad: !!r.voorraad && !r.uit_ls,
       ...(r.aanbieding ? { aanbieding: true } : {}), ...(r.nieuw || nieuwBinnen(r.ls_aangemaakt) ? { nieuw_binnen: true } : {}),
       ...(r.uit_ls ? { uit_assortiment: true } : {}), ...(r.merk && r.merk !== r.stokerij ? { merk: r.merk } : {}),
-      sample: r.sample_id ? { id: r.sample_id, prijs_eur: r.sample_prijs ?? null } : null,
+      sample: r.sample_id && r.sample_prijs != null ? { id: r.sample_id, prijs_eur: r.sample_prijs ?? null } : null,
     };
   }
 
@@ -152,7 +166,8 @@ class Beurt {
     }
     if (naam === "lijkt_op") {
       if (!inv.fles_id) return { fout: "fles_id ontbreekt" };
-      const { data: ref } = await this.db.from("ws_fles_profiel").select("*").eq("id", inv.fles_id).maybeSingle();
+      const { data: ref0 } = await this.db.from("ws_fles_profiel").select("*").eq("id", inv.fles_id).maybeSingle();
+      const ref = metProfiel(ref0);
       if (!ref) return { fout: "fles niet gevonden" };
       let gekozen: any[] = [], melding: string | undefined;
       if (!ref.assen || ref.assen.filter((v: unknown) => v != null).length < 3) {
@@ -160,7 +175,7 @@ class Beurt {
         const veld = ref.stokerij ? "stokerij" : "streek";
         const waarde = ref.stokerij ?? ref.streek;
         if (waarde) {
-          const { data } = await this.db.from("ws_fles_profiel").select("*").neq("id", ref.id).eq("is_sample", false).eq("uit_ls", false)
+          const { data } = await this.db.from("ws_fles_profiel").select("*").neq("id", ref.id).eq("is_sample", false).eq("uit_ls", false).eq("andere_drank", false)
             .eq(veld, waarde).limit(40);
           gekozen = data ?? [];
         }
@@ -180,7 +195,7 @@ class Beurt {
         const prijs = lv?.prijs ?? r.catalogusprijs ?? null;
         if (inv.prijs_max != null && (prijs == null || prijs > inv.prijs_max)) continue;
         if (inv.op_voorraad && !lv?.voorraad) continue;
-        const sp = r.sample_id ? l.get(Number(r.sample_id))?.prijs ?? null : null;
+        const sp = samplePrijs(r, l);
         this.#onthoud(r, lv, sp);
         uit.push(this.#kort({ ...r, prijs, voorraad: lv?.voorraad, aanbieding: lv?.aanbieding, sample_prijs: sp }));
         if (uit.length >= inv.limiet) break;
@@ -194,7 +209,7 @@ class Beurt {
       const { data: r } = await this.db.from("ws_fles_profiel").select("*").eq("id", inv.id).maybeSingle();
       if (!r) return { fout: "fles niet gevonden" };
       const l = await live(this.db, [Number(r.id), Number(r.sample_id)].filter(Boolean));
-      const lv = l.get(Number(r.id)), sp = r.sample_id ? l.get(Number(r.sample_id))?.prijs ?? null : null;
+      const lv = l.get(Number(r.id)), sp = samplePrijs(r, l);
       this.#onthoud(r, lv, sp);
       return {
         ...this.#kort({ ...r, prijs: lv?.prijs, voorraad: lv?.voorraad, aanbieding: lv?.aanbieding, sample_prijs: sp }),

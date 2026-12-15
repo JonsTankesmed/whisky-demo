@@ -29,7 +29,8 @@
   "campbeltown": ["campbelltown", "kampbeltown"],
   "lowlands": ["lowland", "laaglanden"],
   "highlands": ["highland", "hooglanden"],
-  "schotland": ["scotland", "schots", "schotse", "scotch"],
+  "schotland": ["scotland", "scotch"],
+  "schotland scotch": ["schots", "schotse"],
   "ierland": ["ireland", "iers", "ierse", "irish"],
   "japan": ["japans", "japanse", "japanese"],
   "verenigde staten": ["amerika", "amerikaans", "amerikaanse", "usa", "vs"],
@@ -48,5 +49,7 @@
   "blend": ["blended", "melange"],
   "rye": ["rogge", "roggewhisky"],
   "bottelaar": ["bottler", "independent", "onafhankelijke"],
-  "distilleerderij": ["stokerij", "distillery", "brouwerij"]
+  "distilleerderij": ["stokerij", "distillery", "brouwerij"],
+  "oudste vermelding 1494": ["ooit", "allereerste"],
+  "rijping gerijpt": ["rijpen", "rijpt"]
 }

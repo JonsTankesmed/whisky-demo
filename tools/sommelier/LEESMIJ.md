@@ -19,7 +19,7 @@ In Beheer › Sommelier staat per onderdeel wanneer het voor het laatst is bijge
 node tools/sommelier/vul_flessen.cjs
 ```
 
-Laad daarna `tools/sommelier/uit/flessen-01.sql` … `flessen-10.sql`, `alias.sql` en als laatste `flessen-99.sql` op de database (Supabase, project fbtsezpjutzhvjodexpa). `flessen-99.sql` legt Jacks oordelen opnieuw over de nieuwe stand, vult aan uit Lightspeed en zet de datum.
+Laad daarna `tools/sommelier/uit/flessen-01.sql` … `flessen-10.sql`, `alias.sql` en als laatste `flessen-99.sql` op de database (Supabase, project fbtsezpjutzhvjodexpa). `flessen-99.sql` legt Jacks oordelen opnieuw over de nieuwe stand, vult aan uit Lightspeed en zet de datum. Daarbij leidt `ws_sommelier_afleiden()` (ook elke nacht) af welke producten geen whisky zijn, welke smaak uit de proefnotitie blijkt en welk profiel van dezelfde whisky overgenomen kan worden.
 
 ## Verversen na werk in de kennisbank
 

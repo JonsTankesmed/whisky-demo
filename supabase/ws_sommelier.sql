@@ -88,6 +88,13 @@ create table if not exists public.ws_fles_profiel (
 );
 create index if not exists ws_fles_profiel_zoek on public.ws_fles_profiel using gin (zoek);
 create index if not exists ws_fles_profiel_naam_trgm on public.ws_fles_profiel using gin (lower(naam) extensions.gin_trgm_ops);
+-- Afgeleide kolommen; ws_sommelier_afleiden() vult ze na elke lading en elke nacht.
+alter table public.ws_fles_profiel add column if not exists andere_drank boolean not null default false;  -- gin, rum, sake, likeur: niet adviseren
+alter table public.ws_fles_profiel add column if not exists geleend smallint[];    -- profiel van dezelfde whisky onder een andere vermelding (sample, literfles)
+alter table public.ws_fles_profiel add column if not exists profiel_van bigint;    -- van welk product dat profiel komt
+alter table public.ws_fles_profiel add column if not exists smaakwoorden text[];   -- rook/zoet/fruit/kruidig, gelezen uit de proefnotitie
+alter table public.ws_fles_profiel add column if not exists huisstijl smallint[];  -- per as wat minstens 3 van de 4 flessen van deze stokerij halen
+alter table public.ws_fles_profiel add column if not exists huisstijl_rook_max smallint;
 alter table public.ws_fles_profiel enable row level security;
 
 -- ===================================================================== aliassen
@@ -210,24 +217,34 @@ returns text language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.ws_alias_uitbreid(text) from public, anon, authenticated;
 
--- Kennis zoeken: full-text (simpel en Nederlands) + trigram op de notitietitel.
+-- Kennis zoeken: full-text (simpel en Nederlands) + trigram op de notitietitel. Elk zoekwoord telt naar
+-- zeldzaamheid: 'whisky' staat bijna overal en weegt dus bijna niets, 'bourbon' of 'E150a' weegt zwaar.
 create or replace function public.ws_zoek_kennis(q text, n int default 8)
 returns table (id text, notitie text, kop text, map text, soort text, bronkwaliteit text, zekerheid text,
                is_bronnotitie boolean, gids_url text, fragment text, score real)
 language sql stable security definer set search_path = public, extensions as $$
-  with uq as (select ws_alias_uitbreid(q) as t),
-  tq as (
-    select websearch_to_tsquery('simple', replace((select t from uq), ' ', ' or ')) as s,
-           websearch_to_tsquery('dutch',  replace((select t from uq), ' ', ' or ')) as d
+  with woord as (
+    select w, plainto_tsquery('simple', w) as s, plainto_tsquery('dutch', w) as d
+    from (select distinct w from regexp_split_to_table(lower(ws_alias_uitbreid(left(q, 300))), '[^[:alnum:]]+') w where length(w) > 1) x
+    where numnode(plainto_tsquery('dutch', w)) > 0      -- Nederlandse stopwoorden vallen weg
+      and w not in ('hoe','wat','waarom','welke','welk','wie','waar','wanneer','moet','moeten','mag','lang','heeft','hebben','komt','komen','vertel','iets','over')
+  ), treffer as materialized (
+    select woord.w, k.id, greatest(ts_rank(k.zoek_simpel, woord.s), ts_rank(k.zoek_nl, woord.d)) as r
+    from woord join ws_kennis k on k.zoek_simpel @@ woord.s or k.zoek_nl @@ woord.d
+  ), gewicht as (
+    select w, ln((select count(*) from ws_kennis)::numeric / count(*)) as g from treffer group by w
+  ), som as (
+    select t.id, sum(g.g * (0.3 + t.r)) as punten from treffer t join gewicht g using (w) group by t.id
+  ), titel as (
+    select k.id, similarity(lower(k.notitie), lower(q)) as sim from ws_kennis k
   )
   select k.id, k.notitie, k.kop, k.map, k.soort, k.bronkwaliteit, k.zekerheid, k.is_bronnotitie, k.gids_url,
          left(k.tekst, 600) as fragment,
-         (ts_rank_cd(k.zoek_simpel, tq.s) + ts_rank_cd(k.zoek_nl, tq.d)
-          + 2 * similarity(lower(k.notitie), lower(q))
-          + case when k.is_bronnotitie then -0.15 else 0 end
-          + case when k.gids_url is not null then 0.1 else 0 end)::real as score
-  from ws_kennis k, tq
-  where k.zoek_simpel @@ tq.s or k.zoek_nl @@ tq.d or similarity(lower(k.notitie), lower(q)) > 0.35
+         (coalesce(som.punten, 0) + 2 * titel.sim
+          + case when k.is_bronnotitie then -0.4 else 0 end
+          + case when k.gids_url is not null then 0.2 else 0 end)::real as score
+  from ws_kennis k join titel on titel.id = k.id left join som on som.id = k.id
+  where som.id is not null or titel.sim > 0.35
   order by score desc
   limit least(greatest(coalesce(n, 8), 1), 20)
 $$;
@@ -363,6 +380,89 @@ drop trigger if exists ws_sommelier_oordeel on public.ws_antwoorden;
 create trigger ws_sommelier_oordeel after insert or update of waarde, oordeel on public.ws_antwoorden
   for each row execute function public.ws_sommelier_oordeel_trigger();
 
+-- Andere dranken die tussen de whisky's staan. 'Rum Cask Finish' e.d. blijft whisky.
+create or replace function public.ws_is_andere_drank(p_naam text, p_abv numeric)
+returns boolean language sql immutable set search_path = public as $$
+  select coalesce(p_abv < 37, false)
+      or p_naam ~* '\m(liqueurs?|liquer|likeur(en)?|jenever|mead)\M'
+      or (p_naam ~* '\m(gin|rum|brandy|vodka|grappa)\M(?!\s*(&|cask|finish|barrel|wood|matured|seasoned|riot|single cask))' and p_naam !~* 'first fill rum')
+      or (p_naam ~* '\m(cognac|armagnac|calvados|tequila|mezcal|sake|saké)\M' and p_naam !~* '(cask|fini|barrel|wood|matured)');
+$$;
+revoke all on function public.ws_is_andere_drank(text, numeric) from public, anon, authenticated;
+
+-- Smaakrichting uit een proefnotitie. Ontkenningen ('ongeturfd') en zwakke hints ('vleugje rook') tellen niet mee.
+create or replace function public.ws_smaakwoorden(p_tekst text)
+returns text[] language sql immutable set search_path = public as $$
+  with t as (
+    select lower(coalesce(p_tekst, '')) as ruw,
+           regexp_replace(regexp_replace(lower(coalesce(p_tekst, '')),
+             'ongeturf\w*|turfvrij\w*|un-?peated|non-?peated|(zonder|geen|niet|nauwelijks|no)\s+(\w+\s+)?(turf|rook|gerookt|geturfd|rokerig|smoke|peat)\w*', ' ', 'g'),
+             '(vleugje|hint|zweem|snufje|lichte?|subtiele?|beetje|tikje|touch|toets)\M[^.,;]{0,20}(rook|rokerig|turf|smok|peat)\w*', ' ', 'g') as rook
+  )
+  select nullif(array_remove(array[
+    case when rook ~ '\m(rook|rokerig|turf|geturfd|smok|peat)' then 'rook' end,
+    case when ruw ~ '\m(zoet|honing|karamel|caramel|toffee|vanille|stroop|siroop|fudge|chocola|honey|sweet|vanilla)' then 'zoet' end,
+    case when ruw ~ 'fruit|\m(appel|peer|peren|citrus|sinaasappel|citroen|rozijn|kers|abrikoos|abrikozen|perzik|pruim|banaan|bananen|ananas|mango|vijg|dadel|bessen|bosbes|framboz|apple|pear|raisin|cherr|orange|lemon)' then 'fruit' end,
+    case when ruw ~ 'kruid|\m(peper|kaneel|gember|nootmuskaat|anijs|spic|pepper|cinnamon|ginger)' then 'kruidig' end
+  ], null), '{}') from t;
+$$;
+revoke all on function public.ws_smaakwoorden(text) from public, anon, authenticated;
+
+-- Sleutel van een whisky: naam met alcoholpercentage, zonder inhoud, 'sample' en verpakking. Gelijke sleutel = dezelfde whisky.
+create or replace function public.ws_whiskysleutel(p_naam text)
+returns text language sql immutable set search_path = public as $$
+  select case when k ~ '\d%' then k end from (select trim(regexp_replace(regexp_replace(regexp_replace(lower(coalesce(p_naam, '')),
+    '\m\d+(?:[.,]\d+)?\s*(?:ltr|liter|cl)\M\.?|\msample\M|\m(?:giftpack|giftset|cadeauverpakking)\M|\mmet (?:2 )?glas(?:zen|en)?\M', ' ', 'g'),
+    '(\d),(\d)', '\1.\2', 'g'), '\s+', ' ', 'g')) as k) x;
+$$;
+revoke all on function public.ws_whiskysleutel(text) from public, anon, authenticated;
+
+create or replace function public.ws_sommelier_afleiden()
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  -- Samples die niet als sample gemarkeerd zijn: 'Sample' in de naam, of geen inhoudsmaat en een samplesprijs.
+  update ws_fles_profiel f set is_sample = true
+   where not f.is_sample and (f.naam ~* '\msample\M'
+      or (f.naam !~* '(ltr|liter|\mcl\M|\d\s*l\M)' and exists (select 1 from ws_sommelier_live l where l.id = f.id and l.prijs < 12)));
+  -- Zelfde whisky, andere vermelding: profiel overnemen. Jacks oordeel eerst, dan de vermelding die nu in de winkel staat.
+  with bron as materialized (
+    select distinct on (sl) sl, id, assen from (select ws_whiskysleutel(naam) as sl, id, assen, profielbron, uit_ls from ws_fles_profiel where assen is not null) b
+    where sl is not null order by sl, (profielbron = 'jack') desc, uit_ls, id desc
+  ), doel as materialized (
+    select id, case when assen is null then ws_whiskysleutel(naam) end as sl from ws_fles_profiel
+  )
+  update ws_fles_profiel f set geleend = b.assen, profiel_van = b.id from doel d left join bron b on b.sl = d.sl
+   where f.id = d.id and (f.geleend, f.profiel_van) is distinct from (b.assen, b.id);
+  -- Sample bij een fles zonder sample: zelfde whisky, en de sample staat in de winkel.
+  with sm as materialized (
+    select ws_whiskysleutel(naam) as sl, max(id) as id from ws_fles_profiel where is_sample and not uit_ls and naam ~* '\msample\M' group by 1
+  ), fl as materialized (
+    select f.id, ws_whiskysleutel(f.naam) as sl from ws_fles_profiel f where not f.is_sample and not f.uit_ls
+       and (f.sample_id is null or exists (select 1 from ws_fles_profiel x where x.id = f.sample_id and x.uit_ls))
+  )
+  update ws_fles_profiel f set sample_id = sm.id from fl join sm on sm.sl = fl.sl where f.id = fl.id and f.sample_id is distinct from sm.id;
+  with stijl as (
+    select stokerij, array[
+        percentile_disc(0.25) within group (order by assen[1]), percentile_disc(0.25) within group (order by assen[2]),
+        percentile_disc(0.25) within group (order by assen[3]), percentile_disc(0.25) within group (order by assen[4])]::smallint[] as laag,
+      percentile_disc(0.75) within group (order by assen[1])::smallint as rook_hoog
+    from ws_fles_profiel where assen is not null and not is_sample and stokerij is not null and stokerij <> 'Onbekend'
+    group by stokerij having count(assen[1]) >= 4
+  ), nieuw as (
+    select f.id, ws_is_andere_drank(f.naam, f.abv) as ad,
+           case when coalesce(f.assen, f.geleend) is null then ws_smaakwoorden(concat_ws(' ', f.notitie, f.samenvatting)) end as sw,
+           case when coalesce(f.assen, f.geleend) is null then s.laag end as hs, case when coalesce(f.assen, f.geleend) is null then s.rook_hoog end as hr
+    from ws_fles_profiel f left join stijl s on s.stokerij = f.stokerij
+  )
+  update ws_fles_profiel f set andere_drank = n2.ad, smaakwoorden = n2.sw, huisstijl = n2.hs, huisstijl_rook_max = n2.hr
+    from nieuw n2 where n2.id = f.id
+     and (f.andere_drank, f.smaakwoorden, f.huisstijl, f.huisstijl_rook_max) is distinct from (n2.ad, n2.sw, n2.hs, n2.hr);
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.ws_sommelier_afleiden() from public, anon, authenticated;
+
 -- Elke nacht na de Lightspeed-sync: nieuwe whisky's erbij, namen/foto's van die nieuwe flessen bijwerken,
 -- 'aangemaakt' bijhouden (nieuw binnen) en flessen die niet meer zichtbaar zijn uit de adviezen halen.
 create or replace function public.ws_sommelier_bij()
@@ -416,7 +516,8 @@ begin
   )
   update ws_fles_profiel f set sample_id = s.id from h join s on s.sleutel = h.sleutel where f.id = h.id;
   perform ws_sommelier_oordelen(id) from ws_fles_profiel where bron = 'lightspeed' and ls_aangemaakt > now() - interval '2 days';
-  perform ws_sommelier_bron_zet('lightspeed', (select count(*)::int from ws_fles_profiel where not uit_ls and not is_sample),
+  perform ws_sommelier_afleiden();
+  perform ws_sommelier_bron_zet('lightspeed', (select count(*)::int from ws_fles_profiel where not uit_ls and not is_sample and not andere_drank),
           format('%s nieuw, %s uit het assortiment, %s terug', nieuw, weg, terug));
   return jsonb_build_object('nieuw', nieuw, 'uit', weg, 'terug', terug);
 end $$;
@@ -427,30 +528,39 @@ do $$ begin
   perform cron.schedule('ws_sommelier_bij', '10 3 * * *', 'select public.ws_sommelier_bij()');
 end $$;
 
-create or replace function public.ws_zoek_flessen(f jsonb)
+-- Flessen die nu niet in de winkel staan (uit_ls) komen mee, achteraan en nooit als 'op voorraad', tenzij de
+-- vraag om voorraad, aanbieding, nieuw of sample gaat. Zonder profiel telt de proefnotitie (smaakwoorden) of
+-- de huisstijl van de stokerij; de sommelier krijgt erbij waar de smaak vandaan komt.
+drop function if exists public.ws_zoek_flessen(jsonb);
+create function public.ws_zoek_flessen(f jsonb)
 returns table (id bigint, naam text, merk text, stokerij text, streek text, land text, leeftijd text, vat text, soort text,
                assen smallint[], profielbron text, prijs numeric, voorraad boolean, van_prijs numeric,
                aanbieding boolean, nieuw boolean, sample_id bigint,
-               sample_prijs numeric, heeft_notitie boolean, score real)
+               sample_prijs numeric, heeft_notitie boolean, smaakwoorden text[], huisstijl smallint[], uit_ls boolean, score real)
 language sql stable security definer set search_path = public, extensions as $$
   with par as (
     select nullif(trim(f->>'tekst'),'') as tekst,
            websearch_to_tsquery('simple', replace(ws_alias_uitbreid(f->>'tekst'), ' ', ' or ')) as tq
   ),
   live as (select * from ws_sommelier_live)
-  select p.id, p.naam, p.merk, p.stokerij, p.streek, p.land, p.leeftijd, p.vat, p.soort, p.assen, p.profielbron,
-         coalesce(l.prijs, p.catalogusprijs) as prijs, coalesce(l.voorraad, false) as voorraad,
-         l.van_prijs, coalesce(l.aanbieding, false) as aanbieding,
+  select p.id, p.naam, p.merk, p.stokerij, p.streek, p.land, p.leeftijd, p.vat, p.soort, coalesce(p.assen, p.geleend) as assen, case when p.assen is not null then p.profielbron when p.geleend is not null then 'zelfde whisky' end as profielbron,
+         coalesce(l.prijs, p.catalogusprijs) as prijs, coalesce(l.voorraad, false) and not p.uit_ls as voorraad,
+         case when not p.uit_ls then l.van_prijs end as van_prijs, coalesce(l.aanbieding, false) and not p.uit_ls as aanbieding,
          coalesce(p.ls_aangemaakt > now() - interval '30 days', false) as nieuw,
-         p.sample_id, ls.prijs as sample_prijs, p.notitie is not null as heeft_notitie,
+         case when coalesce(ls.voorraad, false) then p.sample_id end as sample_id, case when coalesce(ls.voorraad, false) then ls.prijs end as sample_prijs,
+         p.notitie is not null as heeft_notitie, p.smaakwoorden, p.huisstijl, p.uit_ls,
          (case when par.tekst is null then 0 else ts_rank_cd(p.zoek, par.tq) + similarity(lower(p.naam), lower(par.tekst)) end
-          + case when coalesce(l.voorraad, false) then 0.2 else 0 end
-          + case when p.assen is not null then 0.1 else 0 end)::real as score
+          + case when p.uit_ls then -0.4 when coalesce(l.voorraad, false) then 0.2 else 0 end
+          + case when coalesce(p.assen, p.geleend) is not null then 0.1 when p.smaakwoorden is not null or p.huisstijl is not null then 0.06 else 0 end
+          -- binnen een budget liever een fles die het budget benut dan de allergoedkoopste
+          + case when (f->>'prijs_max')::numeric > 0 then 0.15 * least(coalesce(l.prijs, p.catalogusprijs, 0) / (f->>'prijs_max')::numeric, 1) else 0 end)::real as score
   from ws_fles_profiel p
   cross join par
   left join live l on l.id = p.id
-  left join live ls on ls.id = p.sample_id
-  where not p.is_sample and not p.uit_ls
+  left join live ls on ls.id = p.sample_id and exists (select 1 from ws_ls_producten sp where sp.ls_id = p.sample_id and sp.zichtbaar)
+  where not p.is_sample and not p.andere_drank
+    and (not p.uit_ls or not (coalesce((f->>'op_voorraad')::boolean, false) or coalesce((f->>'sample')::boolean, false)
+                              or coalesce((f->>'aanbieding')::boolean, false) or f->>'nieuw_dagen' is not null))
     and (par.tekst is null or p.zoek @@ par.tq or similarity(lower(p.naam), lower(par.tekst)) > 0.3)
     and (f->>'land'     is null or p.land     ilike '%' || (f->>'land') || '%')
     and (f->>'streek'   is null or p.streek   ilike '%' || (f->>'streek') || '%')
@@ -461,17 +571,18 @@ language sql stable security definer set search_path = public, extensions as $$
     and (f->>'prijs_max' is null or coalesce(l.prijs, p.catalogusprijs) <= (f->>'prijs_max')::numeric)
     and (f->>'leeftijd_min' is null or nullif(regexp_replace(coalesce(p.leeftijd,''), '[^0-9]', '', 'g'), '')::int >= (f->>'leeftijd_min')::int)
     and (coalesce((f->>'op_voorraad')::boolean, false) = false or coalesce(l.voorraad, false))
-    and (coalesce((f->>'sample')::boolean, false) = false or p.sample_id is not null)
+    and (coalesce((f->>'sample')::boolean, false) = false or coalesce(ls.voorraad, false))
     and (f->>'sherry' is null or coalesce(p.sherry, false) = (f->>'sherry')::boolean)
-    and (f->>'turf'   is null or coalesce(p.turf, p.assen[1] >= 3, false) = (f->>'turf')::boolean)
-    and (coalesce((f->>'met_profiel')::boolean, false) = false or p.assen is not null)
+    and (f->>'turf'   is null or coalesce(p.turf, (coalesce(p.assen, p.geleend))[1] >= 3, 'rook' = any(p.smaakwoorden) or p.huisstijl[1] >= 3, false) = (f->>'turf')::boolean)
+    and (coalesce((f->>'met_profiel')::boolean, false) = false or coalesce(p.assen, p.geleend) is not null)
     and (coalesce((f->>'aanbieding')::boolean, false) = false or coalesce(l.aanbieding, false))
     and (f->>'nieuw_dagen' is null or p.ls_aangemaakt >= now() - make_interval(days => least((f->>'nieuw_dagen')::int, 365)))
-    and (f->>'rook_min'    is null or p.assen[1] >= (f->>'rook_min')::int)
-    and (f->>'rook_max'    is null or p.assen[1] <= (f->>'rook_max')::int)
-    and (f->>'zoet_min'    is null or p.assen[2] >= (f->>'zoet_min')::int)
-    and (f->>'fruit_min'   is null or p.assen[3] >= (f->>'fruit_min')::int)
-    and (f->>'kruidig_min' is null or p.assen[4] >= (f->>'kruidig_min')::int)
+    and (f->>'rook_min' is null or (coalesce(p.assen, p.geleend))[1] >= (f->>'rook_min')::int or (coalesce(p.assen, p.geleend) is null and ((f->>'rook_min')::int <= 4 and 'rook' = any(p.smaakwoorden) or p.huisstijl[1] >= (f->>'rook_min')::int)))
+    and (f->>'rook_max' is null or (coalesce(p.assen, p.geleend))[1] <= (f->>'rook_max')::int
+         or (coalesce(p.assen, p.geleend) is null and p.huisstijl_rook_max <= (f->>'rook_max')::int and not coalesce('rook' = any(p.smaakwoorden), false)))
+    and (f->>'zoet_min' is null or (coalesce(p.assen, p.geleend))[2] >= (f->>'zoet_min')::int or (coalesce(p.assen, p.geleend) is null and ((f->>'zoet_min')::int <= 4 and 'zoet' = any(p.smaakwoorden) or p.huisstijl[2] >= (f->>'zoet_min')::int)))
+    and (f->>'fruit_min' is null or (coalesce(p.assen, p.geleend))[3] >= (f->>'fruit_min')::int or (coalesce(p.assen, p.geleend) is null and ((f->>'fruit_min')::int <= 4 and 'fruit' = any(p.smaakwoorden) or p.huisstijl[3] >= (f->>'fruit_min')::int)))
+    and (f->>'kruidig_min' is null or (coalesce(p.assen, p.geleend))[4] >= (f->>'kruidig_min')::int or (coalesce(p.assen, p.geleend) is null and ((f->>'kruidig_min')::int <= 4 and 'kruidig' = any(p.smaakwoorden) or p.huisstijl[4] >= (f->>'kruidig_min')::int)))
   order by case when f->>'nieuw_dagen' is not null then p.ls_aangemaakt end desc nulls last,
            score desc, coalesce(l.prijs, p.catalogusprijs) nulls last
   limit least(greatest(coalesce((f->>'limiet')::int, 8), 1), 15)

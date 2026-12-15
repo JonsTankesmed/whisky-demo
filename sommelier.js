@@ -39,7 +39,7 @@ SomAntwoord.prototype.teken=function(){
     +'<span><b>'+somH(k.naam)+'</b><small>'+somH([k.stokerij,k.streek||k.land].filter(Boolean).join(" · "))+'</small></span></a>'
     +'<div class="somkrij">'+(k.van_prijs!=null&&k.prijs!=null?'<s>'+somEur(k.van_prijs)+'</s>':'')+(k.prijs!=null?'<b>'+somEur(k.prijs)+'</b>':'')
     +(k.aanbieding?'<span class="somlab">aanbieding</span>':'')+(k.nieuw?'<span class="somlab nw">nieuw binnen</span>':'')
-    +(k.uit_assortiment?'<span class="somniet">niet meer leverbaar</span>':k.voorraad?'<span class="somop">op voorraad</span>':'<span class="somniet">niet op voorraad</span>')
+    +(k.uit_assortiment?'<span class="somniet">nu niet te koop</span>':k.voorraad?'<span class="somop">op voorraad</span>':'<span class="somniet">niet op voorraad</span>')
     +(k.sample_id?'<button onclick="wmToe(\''+somH(k.sample_id)+'\')">Sample'+(k.sample_prijs!=null?' '+somEur(k.sample_prijs):'')+'</button>':'')
     +(k.voorraad&&p&&!k.uit_assortiment?'<button onclick="wmToe(\''+somH(id)+'\')">In mandje</button>':'')+'</div></div>';}).join("")
    +'<p class="somnoot">Prijs en voorraad volgens de winkel'+(this.bijgewerkt?' ('+somH(this.bijgewerkt)+')':'')+'. De productpagina is leidend.</p></div>';

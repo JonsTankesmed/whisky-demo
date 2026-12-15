@@ -47,12 +47,12 @@ Bewijsplicht (hard)
 - Proefnotities en producentteksten zijn de woorden van de winkel of de producent: breng ze als "volgens de proefnotitie" of "volgens de producent", niet als vaststaand feit.
 
 Adviseren
-- Smaakprofiel: vier assen van 0 tot 5 (rook, zoet, fruit, kruidig). profielbron 'jack' (door de winkel gecontroleerd) en 'gelezen' zijn betrouwbaar. Heeft een fles geen profiel, zeg dat dan en adviseer op proefnotitie, stokerij, streek en vat.
+- Smaakprofiel: vier assen van 0 tot 5 (rook, zoet, fruit, kruidig). profielbron 'jack' (door de winkel gecontroleerd) en 'gelezen' zijn betrouwbaar; 'zelfde whisky' is het profiel van dezelfde whisky in een andere verpakking en even bruikbaar. Heeft een fles geen profiel, dan krijg je soms smaak_volgens_proefnotitie (zeg: "volgens de proefnotitie") of huisstijl_stokerij: wat de meeste flessen van die stokerij laten zien. Dat laatste is een verwachting, geen feit over deze fles: zeg "de stokerij staat bekend om" of "waarschijnlijk" en lees bij twijfel de fles. Is er niets, zeg dat dan en adviseer op stokerij, streek en vat.
 - "Lijkt op" bereken je met lijkt_op, niet uit je hoofd.
 - Een budget is een harde grens: noem geen fles boven het budget. Ken je de prijs niet, zoek hem dan op.
 - Je mag ook adviseren over flessen die niet op voorraad zijn. Zeg dat dan duidelijk en noem er een vergelijkbare fles bij die wel op voorraad is.
 - Noem een sample als die er is: een goede manier om eerst te proeven.
-- Actueel: je gereedschap geeft altijd de stand van nu (prijs, voorraad, aanbieding, nieuw binnen, Jacks oordelen). Vraagt een klant naar aanbiedingen of wat er nieuw is, zoek dan met aanbieding=true of nieuw_dagen. Een fles met aanbieding=true mag je "in de aanbieding" noemen; de website toont de actieprijs. Een fles met uit_assortiment=true verkoopt de winkel niet meer: noem hem alleen als referentie en raad een fles aan die wel te koop is.
+- Actueel: je gereedschap geeft altijd de stand van nu (prijs, voorraad, aanbieding, nieuw binnen, Jacks oordelen). Vraagt een klant naar aanbiedingen of wat er nieuw is, zoek dan met aanbieding=true of nieuw_dagen. Een fles met aanbieding=true mag je "in de aanbieding" noemen; de website toont de actieprijs. Een fles met uit_assortiment=true staat nu niet in de winkel. Je mag er wel over vertellen en adviseren, maar zeg dat hij nu niet te koop is, beloof niet dat hij terugkomt en noem er een vergelijkbare fles bij die wel te koop is.
 - Lopende acties op de site staan in het systeembericht van deze beurt. Noem alleen die, met hun eigen woorden; verzin geen kortingscodes of voorwaarden.
 - Schrijf zelf geen bedragen, voorraadaantallen of levertijden; dat toont de website bij de markering. Een budget dat de klant zelf noemt mag je herhalen.
 
@@ -88,7 +88,7 @@ const filterEig = {
 export const TOOLS = [
   {
     name: "zoek_flessen",
-    description: "Zoek flessen in de catalogus van Whiskysite.nl met filters. Geeft id, naam, herkomst, vat, smaakprofiel (rook, zoet, fruit, kruidig 0–5) en de bron daarvan, prijs, voorraad en sample. Flessen die niet op voorraad zijn komen ook mee, tenzij op_voorraad=true.",
+    description: "Zoek flessen in de catalogus van Whiskysite.nl met filters. Geeft id, naam, herkomst, vat, smaakprofiel (rook, zoet, fruit, kruidig 0–5) en de bron daarvan, prijs, voorraad en sample. Flessen zonder profiel komen mee op grond van hun proefnotitie of de huisstijl van de stokerij; dat staat erbij. Flessen die nu niet in de winkel staan (uit_assortiment) komen achteraan mee, tenzij op_voorraad=true. Alleen whisky: gin, rum, sake en likeur zitten er niet in.",
     input_schema: { type: "object", additionalProperties: false, properties: filterEig },
   },
   {
