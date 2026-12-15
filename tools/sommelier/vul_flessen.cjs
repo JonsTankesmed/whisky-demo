@@ -21,6 +21,9 @@ function laad(bestand) {
 const { CATALOGUS_LOKAAL: CAT } = laad("catalogus-lokaal.js");
 const { WINKELTEKST } = laad("winkelteksten.js");
 const { OORDELEN } = laad("oordelen-jack.js");
+const { BEOORDELING } = laad("beoordeling.js");
+// Flessen waarvan de rookscore niet uit eigen tekst komt maar van zusterflessen. Jack zette die bijna altijd op 0.
+const ROOK_GEERFD = new Set(BEOORDELING.items.filter((i) => i.k === "product" && (i.herk || [])[0] === "zuster").map((i) => String(i.pid)));
 
 const turfVan = (r) => (r == null ? null : r >= 4 ? 3 : r >= 3 ? 2 : r >= 2 ? 1 : 0);
 const TG = { "Licht turfig": [1, 2], "Licht": [1, 2], "Middel": [2, 3], "Zwaar": [3, 4], "Toch uitgesproken": [3, 4], "Ongeturfd": [0, 0] };
@@ -95,7 +98,7 @@ for (const p of CAT) {
     bron: "catalogus",
     /* Waarden vóór Jacks oordelen. De database legt zijn oordelen er opnieuw overheen (ws_sommelier_oordelen),
        ook meteen bij elk nieuw oordeel in het beheer; daarom hoeft dit bestand daar niet op te wachten. */
-    basis: { assen: basisAssen, bron: basisAssen ? "gelezen" : null, sum: p.sum || null, soort: soortUitNaam(p) },
+    basis: { assen: basisAssen, bron: basisAssen ? "gelezen" : null, sum: p.sum || null, soort: soortUitNaam(p), ...(ROOK_GEERFD.has(id) ? { rook_geerfd: true } : {}) },
   });
 }
 // Sample koppelen aan de hoofdfles.
@@ -152,5 +155,7 @@ fs.writeFileSync(path.join(UIT, "alias.sql"),
   "\non conflict (term) do update set doel=excluded.doel;\n");
 
 const metProfiel = rijen.filter((r) => r.assen).length, metNotitie = rijen.filter((r) => r.notitie).length;
+// Alleen de markering bijwerken, zonder de hele catalogus opnieuw te laden.
+fs.writeFileSync(path.join(UIT, "rook-geerfd.sql"), "update public.ws_fles_profiel set basis = basis - 'rook_geerfd' || case when id in (" + [...ROOK_GEERFD].filter((i) => /^\d+$/.test(i)).join(",") + ") then '{\"rook_geerfd\":true}'::jsonb else '{}'::jsonb end where basis is not null;\nselect public.ws_sommelier_oordelen();\nselect public.ws_sommelier_afleiden();\n");
 console.log(JSON.stringify({ flessen: rijen.length, met_profiel: metProfiel, met_notitie: metNotitie,
   samples: rijen.filter((r) => r.is_sample).length, aliassen: aliasRijen.length, porties: n, map: UIT }));

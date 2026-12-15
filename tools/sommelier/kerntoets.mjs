@@ -1,6 +1,6 @@
 // Toets de kern van de sommelier (supabase/functions/ws-sommelier/kern.mjs) zonder netwerk.
 // Gebruik: node tools/sommelier/kerntoets.mjs
-import { MarkerFilter, schoonInvoer, kostenEur, TOOLS, SYSTEEM } from "../../supabase/functions/ws-sommelier/kern.mjs";
+import { MarkerFilter, RondeFilter, schoonInvoer, kostenEur, TOOLS, SYSTEEM } from "../../supabase/functions/ws-sommelier/kern.mjs";
 
 let fouten = 0;
 const is = (naam, ok, extra = "") => { if (!ok) { fouten++; console.log("FOUT  " + naam + " " + extra); } else console.log("ok    " + naam); };
@@ -32,6 +32,18 @@ is("open eind", r.tekst === "Klaar [[fles:12", r.tekst);
 // 6. tekst in log bevat alleen toegestane markers
 r = draai(["A [[fles:1]] B [[fles:2]]"], ["1"], {});
 is("logtekst", r.f.tekst === "A [[fles:1]] B " && r.f.flessen.join() === "1", r.f.tekst);
+
+// 7. tussennotitie voor een zoekactie komt niet bij de klant
+let q = new RondeFilter((id) => id === "1", () => null);
+let ev = [...q.push("No profile; search sherry."), ...q.verwerp(), ...q.push("Neem [[fles:1]]."), ...q.einde()];
+is("korte notitie weg", JSON.stringify(ev) === JSON.stringify([{ t: "tekst", d: "Neem " }, { t: "fles", id: "1" }, { t: "tekst", d: "." }]) && q.tekst === "Neem [[fles:1]]." && q.verworpen.length === 1, JSON.stringify(ev));
+// 8. was er al iets getoond, dan krijgt de site 'wis', en tellen de flessen uit die ronde niet mee
+q = new RondeFilter(() => true, () => null);
+ev = [...q.push("Lang [[fles:2]] " + "x".repeat(200)), ...q.verwerp(), ...q.push("Goed."), ...q.einde()];
+is("lange notitie gewist", ev.some((e) => e.t === "wis") && q.tekst === "Goed." && !q.flessen.length, JSON.stringify(ev).slice(0, 200));
+// 9. een lang antwoord stroomt door zodra de wachtgrens voorbij is
+q = new RondeFilter(() => true, () => null);
+is("stroomt door", q.push("a".repeat(100)).length === 0 && q.push("b".repeat(100)).length === 1 && q.push("c").length === 1);
 
 // schoonInvoer
 const s = schoonInvoer("zoek_flessen", { tekst: "  rokerig ", prijs_max: "60", rook_min: 9, op_voorraad: true, onzin: 1 });

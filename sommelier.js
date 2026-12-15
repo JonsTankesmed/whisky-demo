@@ -39,7 +39,7 @@ SomAntwoord.prototype.teken=function(){
     +'<span><b>'+somH(k.naam)+'</b><small>'+somH([k.stokerij,k.streek||k.land].filter(Boolean).join(" · "))+'</small></span></a>'
     +'<div class="somkrij">'+(k.van_prijs!=null&&k.prijs!=null?'<s>'+somEur(k.van_prijs)+'</s>':'')+(k.prijs!=null?'<b>'+somEur(k.prijs)+'</b>':'')
     +(k.aanbieding?'<span class="somlab">aanbieding</span>':'')+(k.nieuw?'<span class="somlab nw">nieuw binnen</span>':'')
-    +(k.uit_assortiment?'<span class="somniet">nu niet te koop</span>':k.voorraad?'<span class="somop">op voorraad</span>':'<span class="somniet">niet op voorraad</span>')
+    +(k.uit_assortiment?'<span class="somniet">nu niet te koop'+(k.laatste_prijs!=null?', laatste prijs '+somEur(k.laatste_prijs):'')+'</span>':k.voorraad?'<span class="somop">op voorraad</span>':'<span class="somniet">niet op voorraad</span>')
     +(k.sample_id?'<button onclick="wmToe(\''+somH(k.sample_id)+'\')">Sample'+(k.sample_prijs!=null?' '+somEur(k.sample_prijs):'')+'</button>':'')
     +(k.voorraad&&p&&!k.uit_assortiment?'<button onclick="wmToe(\''+somH(id)+'\')">In mandje</button>':'')+'</div></div>';}).join("")
    +'<p class="somnoot">Prijs en voorraad volgens de winkel'+(this.bijgewerkt?' ('+somH(this.bijgewerkt)+')':'')+'. De productpagina is leidend.</p></div>';
@@ -94,8 +94,9 @@ async function somVraag(a,q){
   var regels=rest.split("\n");rest=regels.pop();
   regels.forEach(function(l){if(!l.trim())return;var e;try{e=JSON.parse(l);}catch(x){return;}
    if(e.t==="status"){a.status=e.s;}
-   else if(e.t==="tekst"){var l2=a.delen[a.delen.length-1];if(l2&&l2.t==="tekst")l2.d+=e.d;else a.delen.push({t:"tekst",d:e.d});}
+   else if(e.t==="tekst"){a.status="";var l2=a.delen[a.delen.length-1];if(l2&&l2.t==="tekst")l2.d+=e.d;else a.delen.push({t:"tekst",d:e.d});}
    else if(e.t==="fles"||e.t==="bron"){a.delen.push(e);}
+   else if(e.t==="wis"){a.delen=[];}
    else if(e.t==="fout"){fout=true;}
    else if(e.t==="klaar"){
     (e.kaarten||[]).forEach(function(k){a.kaarten[k.id]=k;});

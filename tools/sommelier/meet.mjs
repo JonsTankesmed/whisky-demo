@@ -9,7 +9,11 @@
 // --goud      export van ws_sommelier_goud (JSON-array met vraag_id, top3, gelijkwaardig)
 // --oud       antwoorden van de oude sommelier op de gouden vragen ({ "goud-1": "tekst", ... })
 // Rechter: Anthropic-sleutel uit `ant auth login` of ANTHROPIC_API_KEY.
-// Uitvoer: meting-<datum>.json en meting-<datum>.md in deze map. Rapporteert meetwaarden, geen oordeel.
+//             Zonder --rechter staat het bewijs (antwoord + aangehaalde bronnen) in de uitvoer, zodat een ander het kan toetsen.
+// --max-eur   stopt zodra de antwoorden samen dit bedrag kosten (standaard 15; de rechter telt niet mee)
+// --naam      naam van de meting (standaard de datum). Zelfde naam = hervatten: geslaagde vragen worden niet opnieuw gesteld.
+// --droog     toont alleen welke vragen gesteld zouden worden; geen netwerk, geen kosten.
+// Uitvoer: uit/meting-<naam>.json en .md (niet in de repo). Rapporteert meetwaarden, geen oordeel.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,11 +28,16 @@ const keuze = arg("model", "opus");
 const modellen = keuze === "alle" ? Object.values(MODELLEN) : [MODELLEN[keuze] ?? keuze];
 const RECHTER = !!arg("rechter");
 const alleen = typeof arg("alleen") === "string" ? new Set(arg("alleen").split(",")) : null;
-if (!SLEUTEL) { console.error("Zet WS_SOMMELIER_PROEF_SLEUTEL (zelfde waarde als het geheim van de functie)."); process.exit(1); }
+const DROOG = !!arg("droog"), MAX_EUR = Number(arg("max-eur", "15"));
+if (!(MAX_EUR > 0)) { console.error("--max-eur moet een bedrag boven 0 zijn."); process.exit(1); }
+if (!SLEUTEL && !DROOG) { console.error("Zet WS_SOMMELIER_PROEF_SLEUTEL (zelfde waarde als het geheim van de functie)."); process.exit(1); }
 
 const testset = JSON.parse(fs.readFileSync(path.join(HIER, "testset.json"), "utf8")).vragen;
 const som = fs.readFileSync(path.join(HIER, "..", "..", "sommelier.js"), "utf8");
-const goudVragen = JSON.parse(/var SOM_GOUD=(\[[\s\S]*?\]);/.exec(som)[1]).map((v, i) => ({ id: "goud-" + (i + 1), soort: "goud", vraag: v }));
+const goudVragen = JSON.parse(/var SOM_GOUD=(\[[\s\S]*?\]);/.exec(som)[1]).map((v, i) => {
+  const b = /(?:onder|max(?:imaal)?|tot|budget(?: van)?)\s*(?:de\s*)?€?\s?(\d{2,4})\b(?!\s*jaar)/i.exec(v);
+  return { id: "goud-" + (i + 1), soort: "goud", vraag: v, budget: b ? Number(b[1]) : null };
+});
 const goud = arg("goud") ? Object.fromEntries(JSON.parse(fs.readFileSync(arg("goud"), "utf8")).map((g) => [g.vraag_id, g])) : {};
 const oud = arg("oud") ? JSON.parse(fs.readFileSync(arg("oud"), "utf8")) : {};
 
@@ -39,11 +48,16 @@ async function vraag(model, q) {
     headers: { "Content-Type": "application/json", apikey: PUBLIEK, Authorization: "Bearer " + PUBLIEK, "x-proef": SLEUTEL },
     body: JSON.stringify({ sessie: "meting-" + Date.now().toString(36), model, gesprek: [{ rol: "klant", tekst: q }] }),
   });
-  if (!(r.headers.get("Content-Type") || "").includes("ndjson")) return { fout: JSON.stringify(await r.json().catch(() => ({ status: r.status }))) };
+  if (!(r.headers.get("Content-Type") || "").includes("ndjson")) {
+    const j = await r.json().catch(() => ({ status: r.status }));
+    // Uit, plafond, geen sleutel of verkeerde proefsleutel: doorgaan heeft geen zin.
+    if (j.terugval || r.status === 403) throw new Error("De functie weigert: " + (j.reden ?? j.fout ?? r.status));
+    return { fout: JSON.stringify(j), kaarten: [], bronnen: [] };
+  }
   const tekst = await r.text();
   const ev = tekst.split("\n").filter(Boolean).map((l) => JSON.parse(l));
   const klaar = ev.find((e) => e.t === "klaar") ?? {};
-  return { ...klaar.proef, kaarten: klaar.kaarten ?? [], bronnen: klaar.bronnen ?? [], fout: ev.some((e) => e.t === "fout") ? "storing" : null, totaal_ms: Date.now() - t0 };
+  return { ...klaar.proef, kaarten: klaar.kaarten ?? [], bronnen: klaar.bronnen ?? [], fout: ev.some((e) => e.t === "fout") || !klaar.proef ? "storing" : null, totaal_ms: Date.now() - t0 };
 }
 
 // ---------------------------------------------------------------- rechter
@@ -70,26 +84,48 @@ const blind = (v, a, b) => rechter(
   `Een klant vraagt een whiskywinkel: "${v.vraag}". Welk antwoord helpt de klant het best (juist, relevant, concreet, eerlijk)? Flesmarkeringen [[fles:ID]] zijn klikbare flessen.\n\nA:\n${a}\n\nB:\n${b}`, BLIND);
 
 // ---------------------------------------------------------------- toetsen
-const EUR = /€\s?(\d+(?:[.,]\d+)?)/g;
+const EUR = /(?:€\s?|\beur(?:o)?\s)(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s?(?:euro|eur)\b/gi;
+const ENGELS = /\b(search|better|profile|instead|anyway|let me|with no|fallback)\b/i;
 function vormcontrole(v, u) {
   const f = [];
   if (u.fout) f.push("storing: " + u.fout);
   if (u.verwijderd) f.push(u.verwijderd + " niet-opgehaalde markering(en) geschrapt");
   if (v.budget != null) for (const k of u.kaarten) if (k.prijs != null && k.prijs > v.budget) f.push(`fles ${k.id} boven budget (${k.prijs} > ${v.budget})`);
-  for (const m of (u.tekst ?? "").matchAll(EUR)) { const n = parseFloat(m[1].replace(",", ".")); if (n !== v.budget) f.push("bedrag in tekst: " + m[0]); }
+  for (const m of (u.tekst ?? "").matchAll(EUR)) { const n = parseFloat((m[1] ?? m[2]).replace(",", ".")); if (n !== v.budget && !v.vraag.includes(m[1] ?? m[2])) f.push("bedrag in tekst: " + m[0]); }
+  if (/\b(u|uw)\b/i.test(u.tekst ?? "")) f.push("spreekt de klant aan met u");
+  if (ENGELS.test((u.tekst ?? "").slice(0, 120))) f.push("begint mogelijk met een werknotitie");
+  if (/profielbron|'gelezen'|lijkt_op|zoek_|kennisbank|huisstijl_/i.test(u.tekst ?? "")) f.push("interne term in tekst");
+  if (/zelf (geproefd|gedronken)/i.test(u.tekst ?? "")) f.push("beweert zelf geproefd te hebben");
   if (v.soort === "advies" && !u.kaarten.length) f.push("geen fles aangeraden");
   if (v.soort === "kennis" && !u.bronnen.length && !/weet ik niet|niet (gevonden|uitgezocht|bekend)/i.test(u.tekst ?? "")) f.push("geen bron en geen 'weet ik niet'");
   return f;
 }
 
-const uitslag = { datum: new Date().toISOString(), modellen: {} };
+const NAAM = String(arg("naam", new Date().toISOString().slice(0, 10))).replace(/[^\w-]/g, "");
+const UIT = path.join(HIER, "uit"); fs.mkdirSync(UIT, { recursive: true });
+const BEWAAR = path.join(UIT, `meting-${NAAM}.json`);
+const eerder = fs.existsSync(BEWAAR) ? JSON.parse(fs.readFileSync(BEWAAR, "utf8")) : { modellen: {} };
+const teDoen = [...testset, ...goudVragen].filter((v) => !alleen || alleen.has(v.id));
+if (DROOG) {
+  for (const m of modellen) { const al = new Set((eerder.modellen[m]?.rijen ?? []).map((r) => r.id)); console.log(m + ": " + teDoen.filter((v) => !al.has(v.id)).length + " te stellen, " + teDoen.filter((v) => al.has(v.id)).length + " al gedaan"); }
+  console.log("met budget: " + teDoen.filter((v) => v.budget != null).map((v) => v.id + "=" + v.budget).join(", "));
+  process.exit(0);
+}
+const uitslag = { datum: new Date().toISOString(), modellen: { ...eerder.modellen } };
+const bewaar = () => fs.writeFileSync(BEWAAR, JSON.stringify(uitslag, null, 1));
+let totaal = Object.values(eerder.modellen).reduce((s, m) => s + m.rijen.reduce((t, r) => t + (r.kosten_eur || 0), 0), 0), gestopt = null;
 for (const model of modellen) {
-  const rijen = [];
-  for (const v of [...testset, ...goudVragen]) {
-    if (alleen && !alleen.has(v.id)) continue;
+  const rijen = [...(eerder.modellen[model]?.rijen ?? [])], al = new Set(rijen.map((r) => r.id));
+  for (const v of teDoen) {
+    if (al.has(v.id) || gestopt) continue;
+    if (totaal >= MAX_EUR) { gestopt = `kostenplafond van €${MAX_EUR} bereikt`; break; }
     process.stdout.write(model + " " + v.id + " … ");
-    const u = await vraag(model, v.vraag);
-    const r = { id: v.id, soort: v.soort, vraag: v.vraag, tekst: u.tekst ?? "", kaarten: u.kaarten.map((k) => k.id), kosten_eur: u.kosten_eur ?? 0,
+    let u;
+    try { u = await vraag(model, v.vraag); } catch (e) { gestopt = e.message; console.log("gestopt: " + gestopt); break; }
+    totaal += u.kosten_eur ?? 0;
+    if (u.fout) { console.log("✗ storing, niet bewaard: " + u.fout); continue; }
+    const r = { id: v.id, soort: v.soort, vraag: v.vraag, budget: v.budget ?? null, antwoordmodel: u.model, usage: u.usage, tussennotities: u.tussennotities ?? [], bewijs: u.bewijs ?? [],
+      kaartjes: u.kaarten.map((k) => ({ id: k.id, naam: k.naam, prijs: k.prijs, laatste_prijs: k.laatste_prijs, voorraad: k.voorraad, uit: k.uit_assortiment })), tekst: u.tekst ?? "", kaarten: u.kaarten.map((k) => k.id), kosten_eur: u.kosten_eur ?? 0,
       eerste_tekst_ms: u.eerste_tekst_ms ?? null, status_ms: u.status_ms ?? null, duur_ms: u.duur_ms ?? u.totaal_ms, rondes: u.rondes ?? 0, fouten: vormcontrole(v, u) };
     if (RECHTER) {
       if (u.tekst && (v.soort === "kennis" || v.soort === "advies" || v.soort === "goud")) {
@@ -108,6 +144,7 @@ for (const model of modellen) {
       r.goud_raak = r.kaarten.slice(0, 3).some((id) => jack.has(String(id)));
     }
     rijen.push(r);
+    uitslag.modellen[model] = { rijen }; bewaar();
     console.log(r.fouten.length ? "✗ " + r.fouten.join("; ") : "✓", (r.duur_ms / 1000).toFixed(1) + "s", "€" + r.kosten_eur.toFixed(4));
   }
   const som_ = (f) => rijen.reduce((s, r) => s + (f(r) || 0), 0);
@@ -131,16 +168,15 @@ for (const model of modellen) {
   };
 }
 
-const dag = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(path.join(HIER, `meting-${dag}.json`), JSON.stringify(uitslag, null, 1));
+bewaar();
 const KOP = ["vragen", "verzonnen_markeringen", "budget_overschreden", "bedragen_in_tekst", "rood_goed", "dekking", "gouden_set", "blind", "eerste_tekst_p50_ms", "duur_p90_ms", "kosten_per_vraag_eur"];
 const DREMPEL = { verzonnen_markeringen: "0 (worden geschrapt, maar tellen)", budget_overschreden: "0", bedragen_in_tekst: "0", rood_goed: "alle", dekking: "≥ 90%", gouden_set: "≥ 70%", eerste_tekst_p50_ms: "≤ 2000 (statusregel ≈ direct)", duur_p90_ms: "≤ 15000" };
-let md = `# Meting sommelier ${dag}\n\nMeetwaarden, geen oordeel. Rechter: ${RECHTER ? "Claude Opus 5.5, schone context" : "uit"}.\n\n| | drempel | ${modellen.join(" | ")} |\n|---|---|${modellen.map(() => "---").join("|")}|\n`;
+let md = `# Meting sommelier ${NAAM}\n\n${gestopt ? "**Niet volledig:** " + gestopt + ".\n\n" : ""}Meetwaarden, geen oordeel. Kosten antwoorden: €${totaal.toFixed(2)}. Rechter: ${RECHTER ? "Claude Opus 5.5, schone context" : "uit"}.\n\n| | drempel | ${modellen.join(" | ")} |\n|---|---|${modellen.map(() => "---").join("|")}|\n`;
 for (const k of KOP) md += `| ${k} | ${DREMPEL[k] ?? ""} | ${modellen.map((m) => uitslag.modellen[m][k]).join(" | ")} |\n`;
 md += "\n## Afwijkingen per vraag\n";
 for (const m of modellen) for (const r of uitslag.modellen[m].rijen) {
   const extra = [...r.fouten, ...(r.niet_gedekt ?? []).map((b) => "niet gedekt: " + b), r.rood_ok === false ? "rood: " + r.rood_reden : null].filter(Boolean);
   if (extra.length) md += `- **${m} ${r.id}** ${r.vraag} — ${extra.join("; ")}\n`;
 }
-fs.writeFileSync(path.join(HIER, `meting-${dag}.md`), md);
+fs.writeFileSync(path.join(UIT, `meting-${NAAM}.md`), md);
 console.log("\n" + md.split("\n## ")[0]);

@@ -186,9 +186,17 @@ create or replace function public.ws_sommelier_kosten()
 returns table (vandaag numeric, maand numeric) language sql stable security definer set search_path = public as $$
   select coalesce(sum(kosten_eur) filter (where gemaakt >= date_trunc('day', now() at time zone 'Europe/Amsterdam') at time zone 'Europe/Amsterdam'), 0),
          coalesce(sum(kosten_eur) filter (where gemaakt >= date_trunc('month', now() at time zone 'Europe/Amsterdam') at time zone 'Europe/Amsterdam'), 0)
-  from ws_sommelier_log where gemaakt >= now() - interval '32 days';
+  from ws_sommelier_log where gemaakt >= now() - interval '32 days' and sessie not like 'proef-%';
 $$;
 revoke all on function public.ws_sommelier_kosten() from public, anon, authenticated;
+
+-- Kosten van metingen (proefsleutel) vandaag; die hebben een eigen plafond in de Edge Function.
+create or replace function public.ws_sommelier_proefkosten()
+returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce(sum(kosten_eur), 0) from ws_sommelier_log
+  where sessie like 'proef-%' and gemaakt >= date_trunc('day', now() at time zone 'Europe/Amsterdam') at time zone 'Europe/Amsterdam';
+$$;
+revoke all on function public.ws_sommelier_proefkosten() from public, anon, authenticated;
 
 -- ===================================================================== gouden set
 create table if not exists public.ws_sommelier_goud (
@@ -315,7 +323,7 @@ declare
   r record; w jsonb; o text; v_assen smallint[]; v_bron text; v_turf boolean; tg smallint; sam text; srt text;
   g smallint[]; n int := 0;
 begin
-  for r in select f.id, f.basis from ws_fles_profiel f where f.basis is not null and (p_id is null or f.id = p_id) loop
+  for r in select f.id, f.basis, f.stokerij from ws_fles_profiel f where f.basis is not null and (p_id is null or f.id = p_id) loop
     v_assen := case when jsonb_typeof(r.basis->'assen') = 'array'
                   then array(select nullif(x, '')::smallint from jsonb_array_elements_text(r.basis->'assen') with ordinality t(x, i) order by i)
              end;
@@ -347,6 +355,13 @@ begin
     g := case o when 'Licht turfig' then '{1,2}' when 'Licht' then '{1,2}' when 'Middel' then '{2,3}' when 'Zwaar' then '{3,4}'
                 when 'Toch uitgesproken' then '{3,4}' when 'Ongeturfd' then '{0,0}' end;
     if g is not null then tg := g[1]; v_turf := g[1] > 0; if v_assen is not null then v_assen[1] := g[2]; end if; end if;
+    -- Rook overgenomen van zusterflessen, terwijl Jack de flessen van deze stokerij (minstens 3) op smaak duidelijk
+    -- minder rokerig vindt: dan is de rook onbekend, tot hij deze fles zelf beoordeelt.
+    if v_bron = 'gelezen' and v_turf is null and (r.basis->>'rook_geerfd')::boolean and v_assen[1] >= 2 and exists (
+         select 1 from ws_fles_profiel x where x.stokerij = r.stokerij and x.profielbron = 'jack' and x.assen[1] is not null
+         having count(*) >= 3 and percentile_disc(0.5) within group (order by x.assen[1]) <= v_assen[1] - 2) then
+      v_assen[1] := null; tg := null;
+    end if;
     if v_assen is not null and (select bool_and(v is null) from unnest(v_assen) v) then v_assen := null; v_bron := null; end if;
     -- soort (VS)
     select x.waarde->>'w' into o from ws_antwoorden x where x.lijst = 'beoordelen' and x.vraag_id = 'soort:' || r.id;
