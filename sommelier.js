@@ -17,7 +17,7 @@ function somH(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retu
 function somEur(v){return typeof eur==="function"?eur(v):"€ "+Number(v).toFixed(2).replace(".",",");}
 function somCat(id){id=String(id);return (typeof CAT!=="undefined"&&CAT.find(function(p){return String(p.id)===id;}))||null;}
 function somScroll(){var b=document.getElementById("somB");if(b)b.scrollTop=b.scrollHeight;}
-function somOpnieuw(){SOM.gesprek=[];SOM.teller=0;var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
+function somOpnieuw(){var sv=document.getElementById("som");if(sv&&sv.classList.contains("priv"))somPrivacy();SOM.gesprek=[];SOM.teller=0;var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
 
 /* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
 function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;}

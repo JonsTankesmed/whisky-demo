@@ -380,7 +380,11 @@ h2{font-size:29px}
 .som-i{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .som-h{position:relative}.som-h span{padding-right:70px}
 .som-nw{position:absolute;right:14px;top:12px;font:inherit;font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);cursor:pointer}
-.som{width:410px;max-height:calc(100vh - 104px)}.som-b{height:auto;flex:1 1 auto;min-height:120px;max-height:460px}
+.som{width:410px;max-height:calc(100vh - 116px - var(--fbar,44px))}.som-b{height:auto;flex:1 1 auto;min-height:120px;max-height:460px}
+.som-pk{font:inherit;padding:0;border:none;background:none;color:var(--amber);text-decoration:underline;cursor:pointer}
+.som-p{display:none;padding:14px 18px;overflow-y:auto;font-size:12.5px;line-height:1.5;outline:none}.som-p h3{font-size:15px;margin:0 0 8px}.som-p p{margin:0 0 9px}
+.som-pt{font:inherit;padding:6px 12px;border:1px solid var(--amber);border-radius:12px;background:transparent;color:var(--amber);cursor:pointer}
+.som.priv .som-p{display:block}.som.priv>:not(.som-h):not(.som-p){display:none}
 .somtxt{white-space:pre-wrap}
 .somstat{font-size:11.5px;color:var(--muted);font-style:italic;margin-bottom:4px}
 .somfles{color:var(--amber);font-weight:600;text-decoration:none;border-bottom:1px dotted var(--amber)}
@@ -1144,7 +1148,16 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 
 <button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg>AI Sommelier</button>
 <div class="som" id="som">
-  <div class="som-h"><b>AI Whisky Sommelier</b><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+.</span></div>
+  <div class="som-h"><b>AI Whisky Sommelier</b><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
+  <div class="som-p" id="somP" tabindex="-1" role="region" aria-label="Privacy van de AI-sommelier">
+    <h3>Privacy van de AI-sommelier</h3>
+    <p>Op onze site kun je vragen stellen aan de AI-sommelier. Dat is een computerprogramma, geen medewerker. Je vraag en het gesprek in dat venster worden verwerkt door Anthropic (het taalmodel Claude), via onze server bij Supabase. De gesprekken bewaren we in een database in de EU. We gebruiken je vraag alleen om antwoord te geven en om de sommelier te verbeteren.</p>
+    <p><b>Wat we bewaren:</b> de vraag, het antwoord, de aangeraden flessen en gebruikte bronnen, technische gegevens zoals de antwoordtijd, een willekeurige gesprekscode die alleen in je browsersessie bestaat, en of je duim omhoog of omlaag gaf. We bewaren geen IP-adres, geen naam en geen account. Om misbruik te beperken tellen we het aantal vragen per gesprek en per bezoeker. Voor die laatste telling maken we van het IP-adres een onomkeerbaar versleutelde code die elke dag verandert. De tellingen wissen we na twee dagen, gesprekken na 90 dagen. Dat gaat automatisch.</p>
+    <p>Deel geen persoonsgegevens in het gesprek. De sommelier geeft algemeen advies; prijs, voorraad en levering op de productpagina zijn leidend. Alcohol verkopen we alleen aan personen van 18 jaar en ouder.</p>
+    <p><b>Grondslag:</b> gerechtvaardigd belang (een vraag over ons assortiment beantwoorden). Anthropic verwerkt de gegevens als verwerker op grond van een verwerkersovereenkomst en gebruikt ze niet om modellen te trainen. Anthropic verwijdert vraag en antwoord in de regel binnen 30 dagen; bij een vermoeden van misbruik of een wettelijke plicht kan dat langer duren. Voor verwerking buiten de EU gelden de modelcontractbepalingen van de Europese Commissie.</p>
+    <p>Staat de AI-versie uit, dan krijg je eenvoudig advies uit je eigen browser. Je vraag gaat dan niet naar Anthropic en we bewaren hem niet.</p>
+    <button class="som-pt" onclick="somPrivacy()">Terug naar het gesprek</button>
+  </div>
   <div class="som-b" id="somB">
     <div class="msg ai">Slàinte! Vertel me wat je zoekt: een smaak, een budget of een fles die je al goed vindt. Of vraag iets over whisky zelf, bijvoorbeeld <i>"waarom smaakt Islay-whisky naar rook?"</i></div>
   </div>
@@ -4335,6 +4348,7 @@ function updateBadges(){
 }
 /* ================= SOMMELIER ================= */
 function somToggle(){el("som").classList.toggle("show");}
+function somPrivacy(){var aan=el("som").classList.toggle("priv");el("somPk").setAttribute("aria-expanded",aan);if(aan){el("somP").scrollTop=0;el("somP").focus();}else el("somPk").focus();}
 function best(scoreFn,exclude,budget){
  exclude=exclude||[];
  /* Ook de AI-sommelier adviseerde uit 20 flessen. Alleen flessen met een gelezen
