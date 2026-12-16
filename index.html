@@ -1080,10 +1080,15 @@ footer.voetmini .f18{padding-bottom:22px}
  window.passOpen=function(){var p=document.getElementById("pass");if(p)p.style.display="none";};
  window.passTry=function(){
   var v=(document.getElementById("passIn").value||"").trim().toLowerCase();
-  if(ph(v)===3170903915){try{localStorage.setItem("wsdemo","1");}catch(e){}passOpen();}
+  if(ph(v)===3170903915){window.WSGAST=false;try{localStorage.setItem("wsdemo","1");}catch(e){}passOpen();if(typeof render==="function")render();}
+  else if(ph(v)===2018639893){window.WSGAST=true;try{localStorage.setItem("wsdemo","som");}catch(e){}passOpen();if(typeof render==="function")render();}
   else{var e=document.getElementById("passErr");e.style.display="block";document.getElementById("passIn").select();}
  };
- try{if(localStorage.getItem("wsdemo")==="1")passOpen();}catch(e){}
+ /* Twee codes: de gewone opent de hele demo ("1"), de testerscode alleen de sommelierpagina ("som", WSGAST).
+    Dit is een drempel in de browser, geen beveiliging: de site en de catalogus staan openbaar op GitHub Pages. */
+ window.WSGAST=false;
+ try{var wsd=localStorage.getItem("wsdemo");window.WSGAST=wsd==="som";if(wsd==="1"||wsd==="som")passOpen();}catch(e){}
+ window.passWissel=function(){try{localStorage.removeItem("wsdemo");}catch(e){}location.reload();};
  document.addEventListener("keydown",function(ev){
   var p=document.getElementById("pass");
   if(p&&p.style.display!=="none"&&ev.key==="Enter"){ev.preventDefault();passTry();}
@@ -1264,7 +1269,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js?v=20261216c" onerror="void 0"></script>
+<script src="sommelier.js?v=20261216d" onerror="void 0"></script>
 <script>
 "use strict";
 /* ================= DATA (prijzen/afbeeldingen: whiskysite.nl juli 2026; smaakprofielen indicatief) ================= */
@@ -3143,6 +3148,7 @@ window.addEventListener("hashchange",function(){
  VORIGPAD=pad;
 });
 function route(){
+ if(window.WSGAST){if(location.hash!=="#/sommelier")history.replaceState(null,"","#/sommelier");return{r:"sommelier"};}
  var vol=location.hash||"#/";
  var deel=vol.split("?"),h=deel[0]||"#/";
  if(h==="#/collectie")urlNaarF(deel[1]||"");

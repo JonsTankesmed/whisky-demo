@@ -90,7 +90,18 @@ function vSommelierPagina(){
   +'<li><b>Geef een duim</b> onder elk antwoord. Klopt er iets niet, typ dan in het gesprek wat er fout is.</li>'
   +'<li><b>We lezen de gesprekken terug</b> om de sommelier te verbeteren. Ze blijven 90 dagen bewaard, zonder naam of IP-adres. Typ dus geen persoonlijke gegevens.</li>'
   +'<li><b>Dit is een demo.</b> Is het testbudget van de dag op, dan krijg je een eenvoudiger antwoord. Probeer het dan een dag later nog eens.</li>'
+  +(window.WSGAST?'<li>Heb je een code voor de hele demo? <button type="button" class="som-pk" onclick="passWissel()">Andere code invullen</button></li>':'')
   +'</ul></details>';
+}
+
+/* Testers met de sommeliercode (WSGAST) zien alleen de sommelier: flessen en bronnen blijven leesbaar,
+   maar linken niet door naar de winkel. De sampleprijs blijft staan als tekst. */
+function somGast(el){
+ if(!window.WSGAST)return;
+ el.querySelectorAll('button[onclick^="wmToe"]').forEach(function(b){
+  if(/^Sample/.test(b.textContent)){var s=document.createElement("span");s.className="somlab";s.textContent=b.textContent;b.replaceWith(s);}else b.remove();});
+ el.querySelectorAll("a").forEach(function(a){a.removeAttribute("href");a.removeAttribute("onclick");});
+ el.querySelectorAll("[onclick]").forEach(function(x){if(!/^somDuim/.test(x.getAttribute("onclick"))){x.removeAttribute("onclick");x.style.cursor="default";}});
 }
 
 /* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
@@ -126,7 +137,7 @@ SomAntwoord.prototype.teken=function(){
  if(this.klaar&&this.log){
   h+='<div class="somduim" data-log="'+this.log+'">Was dit nuttig? <button onclick="somDuim(this,1)" aria-label="Ja">👍</button><button onclick="somDuim(this,-1)" aria-label="Nee">👎</button></div>';
  }
- this.el.innerHTML=h;somScroll();
+ this.el.innerHTML=h;somGast(this.el);somScroll();
 };
 /* Tekst voor het geheugen van het gesprek: flessen met naam en id, zodat een vervolgvraag ernaar kan verwijzen. */
 SomAntwoord.prototype.platteTekst=function(){var self=this;return this.delen.map(function(d){
@@ -147,7 +158,7 @@ function ask(preset){
 function somTerug(a,q,melding){
  a.klaar=true;a.status="";
  var html=typeof somLokaal==="function"?somLokaal(q):"Ik kan je nu even niet helpen.";
- a.el.innerHTML=(melding?'<div class="somstat">'+somH(melding)+'</div>':'')+html;
+ a.el.innerHTML=(melding?'<div class="somstat">'+somH(melding)+'</div>':'')+html;somGast(a.el);
  SOM.gesprek.push({rol:"sommelier",tekst:a.el.textContent.slice(0,1500)});somScroll();
 }
 async function somVraag(a,q){
