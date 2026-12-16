@@ -1,0 +1,71 @@
+{
+ "goud-4": {
+  "vraag": "Een rokerige whisky die niet te medicinaal is, rond de 50 euro.",
+  "status": "Ik zoek in de catalogus…",
+  "tekst": "Rook zonder dat jodium- en ziekenhuisgevoel vind je vaak bij flessen waar ook veel zoet of fruit in zit. Rond de 50 euro zou ik naar deze kijken:\n\n- [[fles:158834657]]: rokerig, met daarnaast fruit en kruiden, volgens ons smaakprofiel. Komt van Skye en niet van Islay, en is daardoor een andere stijl turf. Er is een sample van.\n- [[fles:6635244]]: rokerig en zoet, met weinig fruit en kruiden, volgens ons smaakprofiel. Een toegankelijke blended malt. Ook hiervan is een sample.\n- [[fles:27240744]]: stevige rook met veel zoet. Die zoetheid maakt de rook ronder. Er is een sample.\n- [[fles:164820787]]: een geturfde Highland-whisky met rook en kruiden, en geen typische Islay-whisky. Er is een sample.\n\nWil je het zo veilig mogelijk houden, dan zou ik met de Torabhaig of de Peat Monster beginnen. Met een sample kun je eerst proeven of de rook bij je past. Wat vind je verder lekker: eerder zoet en fruitig, of juist droog en kruidig?",
+  "bronnen": {},
+  "model": "claude-opus-5-5",
+  "eerste_ms": 4303,
+  "duur_ms": 8129
+ },
+ "k07": {
+  "vraag": "Hoe lang moet Schotse whisky minimaal rijpen?",
+  "status": "Ik zoek in de kennisbank…",
+  "tekst": "Schotse whisky moet minimaal drie jaar rijpen. Dat moet in Schotland gebeuren, in eikenhouten vaten van maximaal 700 liter [[bron:k3]].\n\nEr gelden meer eisen. De whisky moet in een distilleerderij in Schotland gestookt zijn, uit water en gemoute gerst. Daarbij mogen alleen hele korrels van andere granen worden toegevoegd [[bron:k3]]. Op de fles moet hij minstens 40% alcohol hebben. Behalve water mag er alleen karamel (E150a) bij [[bron:k4]].\n\nTer vergelijking: in de hele EU, dus ook in Nederland, geldt ook een minimum van drie jaar. Daar mag het in houten vaten van maximaal 700 liter, dus niet per se eiken [[bron:k4]]. In de VS is er geen algemene minimumrijping. Alleen whisky met 'straight' op het etiket moet minstens twee jaar rijpen [[bron:k1]].",
+  "bronnen": {
+   "k3": {
+    "titel": "Scotch Whisky",
+    "kop": "Wettelijke eisen",
+    "gids": null
+   },
+   "k1": {
+    "titel": "Verenigde Staten: veel soorten, elk met eigen regels",
+    "kop": "Wat mag whisky heten?",
+    "gids": "#/gids/land/verenigde-staten"
+   },
+   "k4": {
+    "titel": "Wat mag whisky heten - regels per land",
+    "kop": "Overzicht",
+    "gids": null
+   }
+  },
+  "model": "claude-opus-5-5",
+  "eerste_ms": 3249,
+  "duur_ms": 6283
+ },
+ "k02": {
+  "vraag": "Wat is het verschil tussen single malt en blend?",
+  "status": "Ik zoek in de kennisbank…",
+  "tekst": "Het verschil zit in twee dingen: van welk graan de whisky is gemaakt en uit hoeveel distilleerderijen hij komt [[bron:k3]].\n\n- Single malt wordt alleen van gemoute gerst gestookt, in pot stills, en komt uit één distilleerderij [[bron:k5]]. \"Single\" betekent dus één distilleerderij, niet één vat [[bron:k3]].\n- Een blend (Blended Scotch) is een mengsel van malt whisky en grain whisky uit meerdere distilleerderijen [[bron:k5]][[bron:k2]]. Grain whisky mag ook van andere granen dan gerst gemaakt zijn [[bron:k5]].\n\nDaartussen zit nog de blended malt. Dat is een mengsel van single malts uit meer dan één distilleerderij, zonder grain whisky [[bron:k1]]. In Schotland staat op elke fles een van vijf categorieën: single malt, single grain, blended malt, blended grain of blended Scotch [[bron:k5]]. In de hele EU mag \"single malt\" alleen op whisky die helemaal van gemoute gerst is gemaakt, in één distilleerderij [[bron:k4]].\n\nZoek je een fles om de verschillen zelf te proeven? Vertel me dan je budget en of je van zacht en fruitig houdt of juist van rook. Dan zoek ik een single malt en een blend die je goed naast elkaar kunt proeven.",
+  "bronnen": {
+   "k3": {
+    "titel": "Single malt, blended malt en blend - het verschil",
+    "kop": "Intro",
+    "gids": null
+   },
+   "k5": {
+    "titel": "Single malt, blended malt en blend - het verschil",
+    "kop": "De vijf Schotse categorieën",
+    "gids": null
+   },
+   "k1": {
+    "titel": "Single malt, blended malt en blend - het verschil",
+    "kop": "Blended malt",
+    "gids": null
+   },
+   "k2": {
+    "titel": "Single malt, blended malt en blend - het verschil",
+    "kop": "Blended Scotch",
+    "gids": null
+   },
+   "k4": {
+    "titel": "Single malt, blended malt en blend - het verschil",
+    "kop": "Buiten Schotland",
+    "gids": null
+   }
+  },
+  "model": "claude-opus-5-5",
+  "eerste_ms": 4292,
+  "duur_ms": 8509
+ }
+}
