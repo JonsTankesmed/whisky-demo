@@ -140,4 +140,17 @@ select pg_temp.eis('12c logboek heeft elke wijziging', (select count(*) from pub
 -- 13. Andere lijsten en vragen raken de tekst niet
 insert into public.ws_antwoorden (vraag_id, lijst, oordeel, waarde) values ('turf:2','beoordelen','akkoord','{"w":"ja"}');
 select pg_temp.eis('13 ander soort besluit doet niets', pg_temp.st('product:2') = 'concept/automatisch/false');
+
+-- 14. De goedgekeurde tekst voor bezoekers
+select pg_temp.eis('14 concept is niet te zien', (select count(*) from public.ws_seo_tekst(2)) = 0 and pg_temp.st('product:2') like 'concept/%');
+update public.ws_antwoorden set oordeel='akkoord', waarde='{"w":{"oms":"ja","prof":"ja","a":[3,2,1,0],"was":[2,2,1,0],"seo":"ja"}}' where vraag_id='product:5';
+select pg_temp.eis('14b akkoord samen met het profiel is te zien', (select titel from public.ws_seo_tekst(5)) = 'Springbank 10 herschreven');
+select pg_temp.eis('14c gewoon akkoord van een mens is te zien', (select count(*) from public.ws_seo_tekst(1)) = 1);
+update public.ws_antwoorden set waarde='{"w":{"oms":"ja","prof":"ja","a":[0,2,1,0],"was":[3,2,1,0]}}' where vraag_id='product:5';
+select pg_temp.eis('14d tekst die opnieuw moet is weer weg', (select count(*) from public.ws_seo_tekst(5)) = 0);
+select pg_temp.eis('14e bezoeker mag de functie, niet de tabel', has_function_privilege('anon','public.ws_seo_tekst(bigint)','execute')
+ and not has_table_privilege('anon','public.ws_seo','select'));
+set role anon;
+select count(*) as bezoeker_ziet from public.ws_seo_tekst(1);
+reset role;
 \echo ALLE TOETSEN GOED

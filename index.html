@@ -3159,6 +3159,7 @@ function render(){
  if(rt.r==="gids"){wlLinks();fnTitels();var gl=document.querySelector(".gidshero .sherolagen");}
  if(fk){var t=document.querySelector('[data-fk="'+fk.replace(/"/g,'')+'"]');if(t)t.focus();}
  updateBadges();
+ if(typeof vbPaginaKop==="function")vbPaginaKop(rt);
  if(rt.r==="admin"&&rt.sub==="voortgang"&&typeof arRender==="function")arRender();
  if(rt.r==="admin"&&rt.sub==="beeldtool"&&typeof btInit==="function")btInit();
  if(rt.r==="kaart"&&typeof kmInit==="function")kmInit();

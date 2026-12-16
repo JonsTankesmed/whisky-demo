@@ -13,8 +13,9 @@
 --    tekst bewaart. Alleen voor flessen van na de peildatum; alleen als er nog geen tekst is of
 --    als een onaangeraakte automatische tekst opnieuw moet.
 -- 4. ws_seo_auto_intrekken(): noodknop voor beheer.
--- Geen handelscijfers. Er wordt niets in Lightspeed gewijzigd en niets publiek gemaakt:
--- ws_seo is alleen leesbaar voor ingelogde beheerders en het marketingbureau.
+-- 5. ws_seo_tekst(): geeft bezoekers de goedgekeurde titel en omschrijving van één fles.
+-- Geen handelscijfers. Er wordt niets in Lightspeed gewijzigd. De tabel ws_seo zelf is alleen
+-- leesbaar voor ingelogde beheerders en het marketingbureau.
 
 -- ---------- 1. Kolommen en status ----------
 alter table public.ws_seo add column if not exists herkomst text not null default 'mens';
@@ -172,3 +173,16 @@ begin
 end $$;
 revoke execute on function public.ws_seo_auto_intrekken() from public, anon;
 grant execute on function public.ws_seo_auto_intrekken() to authenticated;
+
+-- ---------- 6. Goedgekeurde tekst op de productpagina ----------
+-- Voor bezoekers: alleen titel en omschrijving van één fles, en alleen als de tekst is goedgekeurd.
+-- De tabel zelf blijft dicht; concepten, herkomst en namen komen hier niet uit.
+create or replace function public.ws_seo_tekst(p_fles bigint)
+returns table (titel text, omschrijving text)
+language sql stable security definer set search_path = public as $$
+  select s.titel, s.omschrijving from public.ws_seo s
+  where s.sleutel = 'product:' || p_fles::text and s.soort = 'product'
+    and s.status in ('akkoord','akkoord_profiel') and not s.opnieuw
+$$;
+revoke execute on function public.ws_seo_tekst(bigint) from public;
+grant execute on function public.ws_seo_tekst(bigint) to anon, authenticated, service_role;

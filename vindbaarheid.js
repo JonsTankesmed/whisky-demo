@@ -69,6 +69,31 @@ function vbFout(e){
  return "Opslaan mislukt.";
 }
 
+/* ---------- goedgekeurde tekst als paginatitel en meta-omschrijving ----------
+   Op een productpagina, voor iedereen. De databasefunctie ws_seo_tekst geeft alleen een goedgekeurde tekst.
+   Zonder goedgekeurde tekst, of als de functie er nog niet is, blijft de vaste tekst van de site staan. */
+var VB_KOP={vast:null,per:{},uit:false};
+function vbPaginaKop(rt){
+ var m=document.querySelector('meta[name="description"]');
+ if(!VB_KOP.vast)VB_KOP.vast={t:document.title,o:m?m.content:""};
+ var id=rt&&rt.r==="product"&&/^[0-9]{1,12}$/.test(String(rt.id))?String(rt.id):"",x=id&&VB_KOP.per[id];
+ document.title=(x&&x.titel)||VB_KOP.vast.t;
+ if(m)m.content=(x&&x.omschrijving)||VB_KOP.vast.o;
+ if(!id||x||VB_KOP.uit||typeof WS==="undefined"||!WS.sb)return;
+ x=VB_KOP.per[id]={};
+ WS.sb.rpc("ws_seo_tekst",{p_fles:Number(id)}).then(function(r){
+  if(VB_KOP.per[id]!==x)return;                  /* intussen gewijzigd: een nieuwer verzoek loopt */
+  if(r.error){delete VB_KOP.per[id];if(/PGRST202|42883/.test(r.error.code||""))VB_KOP.uit=true;return;}
+  VB_KOP.per[id]=(r.data||[])[0]||{};
+  vbPaginaKop(route());
+ });
+}
+/* Na een besluit of wijziging: de tekst van deze flessen (of alle) opnieuw ophalen. */
+function vbKopVergeet(sleutels){
+ if(sleutels)sleutels.forEach(function(k){delete VB_KOP.per[String(k).replace(/^product:/,"")];});else VB_KOP.per={};
+ if(typeof route==="function"&&route().r==="product")vbPaginaKop(route());
+}
+
 /* ---------- kopblok ---------- */
 function vbKop(titel){
  var h='<h3 style="font-size:20px;margin-bottom:6px">'+titel+'</h3>';
@@ -216,7 +241,7 @@ function vbAutoIntrekken(){
  if(!confirm("Dit zet alle automatisch geschreven teksten die samen met een smaakprofiel zijn goedgekeurd terug naar 'wacht op akkoord'.\n\nTeksten die iemand zelf heeft aangepast of los heeft goedgekeurd blijven staan.\n\nDoorgaan?"))return;
  WS.sb.rpc("ws_seo_auto_intrekken").then(function(r){
   if(r.error){toast(vbFout(r.error));return;}
-  toast(r.data+" teksten teruggezet");VB.seo=null;render();
+  toast(r.data+" teksten teruggezet");VB.seo=null;vbKopVergeet();render();
  });
 }
 /* Na een besluit in Beoordelen: de tekst van die fles opnieuw ophalen, zodat de status klopt. */
@@ -224,7 +249,7 @@ function vbSeoVerversen(sleutels){
  if(!vbMag()||VB.seo===null||!sleutels||!sleutels.length)return;
  WS.sb.from("ws_seo").select("*").in("sleutel",sleutels.slice(0,200)).then(function(r){
   if(r.error)return;
-  sleutels.forEach(function(k){delete VB.seo[k];});
+  sleutels.forEach(function(k){delete VB.seo[k];});vbKopVergeet(sleutels);
   (r.data||[]).forEach(function(x){VB.seo[x.sleutel]=x;});
   if(typeof wsHerteken==="function")wsHerteken();
   /* Een bijgesteld profiel: de tekst moet opnieuw. Dan meteen laten schrijven. */
@@ -299,12 +324,12 @@ function vbSeoBewaar(k,soort){
  var q=VB.seo[k]?WS.sb.from("ws_seo").update({titel:rij.titel,omschrijving:rij.omschrijving}).eq("sleutel",k):WS.sb.from("ws_seo").insert(rij);
  q.select().single().then(function(r){
   if(r.error){toast(vbFout(r.error));return;}
-  VB.seo[k]=r.data;toast(r.data.status==="akkoord"?"Opgeslagen":"Opgeslagen · wacht op akkoord");render();
+  VB.seo[k]=r.data;vbKopVergeet([k]);toast(r.data.status==="akkoord"?"Opgeslagen":"Opgeslagen · wacht op akkoord");render();
  });
 }
 function vbSeoKeur(k,st){
  WS.sb.from("ws_seo").update({status:st}).eq("sleutel",k).select().single().then(function(r){
-  if(r.error){toast(vbFout(r.error));return;}VB.seo[k]=r.data;toast(st==="akkoord"?"Goedgekeurd":"Afgewezen");render();
+  if(r.error){toast(vbFout(r.error));return;}VB.seo[k]=r.data;vbKopVergeet([k]);toast(st==="akkoord"?"Goedgekeurd":"Afgewezen");render();
  });
 }
 
