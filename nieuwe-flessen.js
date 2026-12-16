@@ -1,7 +1,7 @@
 /* Nieuwe flessen te beoordelen (Beheer › Nieuwe flessen, #/admin/nieuw).
    Elke fles die na de peildatum (ws_seo_peildatum, 6-12-2026) in Lightspeed is aangemaakt, met de
    volledige beoordelingsset op één kaart: omschrijving, smaakprofiel (vier assen en de woorden uit
-   de proefnotities), tekst voor Google en bronnen. Jack keurt alles met "Alles klopt" of stelt per
+   de proefnotities), tekst voor Google, review (reviews.js) en bronnen. Jack keurt alles met "Alles klopt" of stelt per
    blok bij; de blokken zijn dezelfde als op de productpagina (bBlokken in index.html).
    Omschrijving en profiel komen uit de kennisbank (catalogus-lokaal.js, beoordeling.js). Ontbreken
    ze nog, dan staat de fles er wel, met "wacht op kennisbank". De tekst voor Google schrijft het
@@ -64,7 +64,8 @@ function nfIsWhisky(pid){pid=String(pid);return !NF.whisky||!!NF.whisky[pid]||!n
 /* Een fles zonder proefnotities krijgt geen profiel; dan telt alleen de omschrijving. Kent de
    kennisbank de fles nog niet (_leeg), dan wacht hij daar wel op. */
 function nfZonderProfiel(f){return bZonderProfiel(f.x);}
-function nfKlaar(f){return bKlaar(f.x.id,f.x.pid)||(nfZonderProfiel(f)&&!!bBesluit(f.x.id).oms);}
+/* Een review die nog op Jack wacht houdt de fles tegen, ook als hij geen profiel heeft. */
+function nfKlaar(f){return (bAkkoord(f.x.id,f.x.pid)||(nfZonderProfiel(f)&&!!bBesluit(f.x.id).oms))&&!bWachtReview(f.x.pid);}
 /* De decemberronde: op voorraad eerst, daarbinnen de flessen met een smaakprofiel. */
 function nfRonde(){
  if(typeof BEOORDELING==="undefined")return [];
@@ -88,6 +89,8 @@ function vAdminNieuw(){
  if(NF.rijen===null){nfLaad();return kop+wsStatusRegel()+'<p style="color:var(--muted)">Nieuwe flessen ophalen…</p>';}
  if(typeof VB!=="undefined"&&VB.seo===null&&typeof vbLaad==="function")vbLaad();
  var anders=NF.rijen.filter(function(r){return !nfIsWhisky(r.ls_id);});
+ /* Alle nieuwe whisky's, ook de afgeronde: anders telt een review die nog wacht niet mee. */
+ if(typeof rvLaad==="function")rvLaad(NF.rijen.map(function(r){return r.ls_id;}).filter(nfIsWhisky));
  var binnen=NF.rijen.filter(function(r){return nfIsWhisky(r.ls_id);}).map(function(r){var x=nfItem(r.ls_id),p=(typeof byId==="function"&&byId(String(r.ls_id)))||nfProduct(r.ls_id);
   return {r:r,x:x,p:p};}),ronde=nfRonde();
  binnen.concat(ronde).forEach(function(f){f.klaar=nfKlaar(f);});
@@ -101,7 +104,7 @@ function vAdminNieuw(){
   +(ronde.length?'<div class="bfilters">'+[["binnen","Net binnen in Lightspeed ("+open(binnen)+" te doen)"],["ronde","Toegevoegd aan de site in december ("+open(ronde)+" te doen)"]].map(function(g){
     return '<button class="bfil'+(groep===g[0]?" aan":"")+'" onclick="nfGroep(\''+g[0]+'\')">'+g[1]+'</button>';}).join("")+'</div>':'')
   +(groep==="ronde"?'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Whisky\'s die al in je winkel stonden en in december op deze site zijn gekomen. Klopt alles, klik dan op <b>Alles klopt</b>. Heeft een fles geen smaakprofiel, omdat er geen proefnotities bij staan, dan beoordeel je alleen de omschrijving. Flessen op voorraad staan bovenaan.</p>'
-  :'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Elke whisky die sinds '+nfDatum(NF.peil)+' in Lightspeed is aangemaakt. Per fles alles wat bij de productpagina hoort. Klopt alles, klik dan op <b>Alles klopt</b>. Klopt iets niet, stel dan dat blok bij: een ander smaakprofiel laat de tekst voor Google opnieuw schrijven, en die komt dan weer bij je terug. Heeft een fles geen smaakprofiel, omdat er geen proefnotities bij staan, dan beoordeel je alleen de omschrijving.</p>'+nfAndersBlok(anders))
+  :'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;max-width:72ch">Elke whisky die sinds '+nfDatum(NF.peil)+' in Lightspeed is aangemaakt. Per fles alles wat bij de productpagina hoort. Klopt alles, klik dan op <b>Alles klopt</b>. Klopt iets niet, stel dan dat blok bij: een ander smaakprofiel laat de tekst voor Google opnieuw schrijven, en die komt dan weer bij je terug. Heeft een fles geen smaakprofiel, omdat er geen proefnotities bij staan, dan beoordeel je alleen de omschrijving.'+(typeof RV!=="undefined"&&RV.aan?' Is er een review gevonden, kies dan een fragment of klik op <b>Niet plaatsen</b>. Zonder review kan de fles gewoon klaar.':'')+'</p>'+nfAndersBlok(anders))
   +(NF.fout?'<p class="wsfout">'+hTxt(NF.fout)+'</p>':'')
   +'<p style="font-size:12.5px;color:var(--muted);margin:0 0 12px"><b>'+tel.open+'</b> nog te doen · <b>'+tel.gedaan+'</b> klaar'
   +(tel.kennis?' · '+tel.kennis+' wachten (deels) op de kennisbank':'')

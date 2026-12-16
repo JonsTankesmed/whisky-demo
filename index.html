@@ -1243,6 +1243,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="documenten.js" onerror="void 0"></script>
 <script src="acties.js" onerror="void 0"></script>
 <script src="vindbaarheid.js" onerror="void 0"></script>
+<script src="reviews.js" onerror="void 0"></script>
 <script src="nieuwe-flessen.js" onerror="void 0"></script>
 <script src="stappenplan.js" onerror="void 0"></script>
 <script src="koppeling.js" onerror="void 0"></script>
@@ -3288,7 +3289,7 @@ function bPaneel(p){
   +'<a class="bbtn" href="#/admin/beoordeel" style="text-decoration:none">Naar de lijst</a></div></div>';
 }
 /* De beoordelingsset van één fles: omschrijving, (producenttekst), smaakprofiel, tekst voor
-   Google en bronnen. Gedeeld door het paneel op de productpagina en de lijst Nieuwe flessen,
+   Google, review (alleen bij een nieuwe fles, reviews.js) en bronnen. Gedeeld door het paneel op de productpagina en de lijst Nieuwe flessen,
    zodat beide hetzelfde tonen en dezelfde besluiten schrijven. omsHier: de omschrijving zelf
    tonen (in de lijst); op de productpagina staat hij al boven het paneel. */
 function bBlokken(x,p,opt){
@@ -3318,6 +3319,7 @@ function bBlokken(x,p,opt){
   +'<div class="pblok"><div class="pkop">Smaakprofiel <span>'+(w.a?"door jou bijgesteld · ":"")+'0 tot 5 per as · klik om bij te stellen</span></div><div class="passen">'+assen+'</div>'
   +(x.assen?'<div class="pkn"><button class="bbtn'+(w.prof==="ja"||w.a?" aan ja":"")+'" onclick="bProf(\''+x.id+'\')">Profiel klopt</button></div>':'')+'</div>'
   +(typeof vbSeoBijProfiel==="function"?vbSeoBijProfiel(x.pid,x.id):"")
+  +(typeof rvBlok==="function"?rvBlok(x.pid):"")
   +((x.bronnen&&x.bronnen.length)?'<div class="pblok"><div class="pkop">Waar dit vandaan komt</div><div class="pbron">'
     +x.bronnen.map(function(bn){return bn.u?'<a href="'+bn.u+'" target="_blank" rel="noopener">'+bn.n+' ↗</a>':'<span>'+bn.n+'</span>';}).join("")
     +'</div></div>':"");
@@ -3325,11 +3327,13 @@ function bBlokken(x,p,opt){
 /* In de kennisbank, maar zonder proefnotities: er komt geen profiel, dus telt alleen de omschrijving. */
 function bZonderProfiel(x){return !x._leeg&&!(x.assen&&x.assen.some(function(v){return v!=null;}));}
 function bAllesKnop(x,p){
- if(bZonderProfiel(x))return '<span style="font-size:12px;color:var(--muted)">Geen proefnotities, dus geen smaakprofiel. Een oordeel over de omschrijving is genoeg.</span>';
- var klaar=bKlaar(x.id,x.pid),mist=bWachtOp(x,p||{});
- return '<button class="bbtn'+(klaar?" aan ja":"")+(mist.length&&!klaar?" bwacht":"")+'"'
+ var rv=bWachtReview(x.pid);
+ if(bZonderProfiel(x))return '<span style="font-size:12px;color:var(--muted)">Geen proefnotities, dus geen smaakprofiel. Een oordeel over de omschrijving is genoeg.</span>'
+  +(rv?'<span class="bwachtop">Wacht op: '+hTxt(rv)+'</span>':'');
+ var akk=bAkkoord(x.id,x.pid),klaar=akk&&!rv,mist=akk?(rv?[rv]:[]):bWachtOp(x,p||{});
+ return '<button class="bbtn'+(akk?" aan ja":"")+(mist.length&&!akk?" bwacht":"")+'"'
   +(mist.length&&!klaar?' title="Wacht op: '+hTxt(mist.join(", "))+'"':'')
-  +' onclick="bAllesKlopt(\''+x.id+'\')">'+(klaar?"Alles klopt ✓":"Alles klopt")+'</button>'
+  +' onclick="bAllesKlopt(\''+x.id+'\')">'+(akk?"Alles klopt ✓":"Alles klopt")+'</button>'
   +(mist.length&&!klaar?'<span class="bwachtop">Wacht op: '+hTxt(mist.join(", "))+'</span>':'');
 }
 function vProduct(rt){
@@ -3343,7 +3347,7 @@ function vProduct(rt){
  +'<div class="pmeta">'+[p.dist,p.age,p.abv,volTekst(p)].filter(Boolean).join(" · ")+'</div>'
  +(p.sum?'<p style="margin:14px 0;color:var(--text);font-size:15px">'+p.sum+'</p>':"")
  +winkelTekst(p)
- +(p.rev?revBlok(p):"")
+ +((typeof rvVoorProduct==="function"&&rvVoorProduct(p.id))||(p.rev?revBlok(p):""))
  +'<div class="tags">'+(p.tags||[]).map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>'
  +(typeof acLabel==="function"?acLabel(p):"")
  +'<div class="price"><b>'+eur(p.price)+'</b>'+(p.was?'<s>'+eur(p.was)+'</s>':"")+(p._acPct?'<em class="apct" title="Actieprijs; doorgestreept de laagste prijs van de 30 dagen vóór de actie">−'+String(p._acPct).replace(".",",")+'%</em>':"")+'</div>'
@@ -3871,9 +3875,14 @@ function bSchrijf(id,w){
  bBewaar();render();
 }
 function bEigenOms(w){return typeof w.oms==="string"&&w.oms!=="ja"&&w.oms!=="nee";}
-/* Klaar = omschrijving beoordeeld, profiel bekeken of bijgesteld, en de tekst voor Google
-   goedgekeurd (als er een is). */
-function bKlaar(id,pid){
+/* Wat er nog met de review moet gebeuren, of "" (reviews.js). De review heeft een eigen akkoord. */
+function bWachtReview(pid){return typeof rvWachtOp==="function"?rvWachtOp(pid):"";}
+/* Klaar = Jacks akkoord op de fles, en geen review die nog op hem wacht. */
+function bKlaar(id,pid){return bAkkoord(id,pid)&&!bWachtReview(pid);}
+/* Akkoord = omschrijving beoordeeld, profiel bekeken of bijgesteld, en de tekst voor Google
+   goedgekeurd (als er een is). Intrekken gaat hierop, zodat het ook kan als er later nog een
+   review bij komt. */
+function bAkkoord(id,pid){
  var w=bBesluit(id);
  if(!w.oms||!(w.prof==="ja"||w.a))return false;
  var st=typeof vbSeoStaat==="function"?vbSeoStaat(pid,id).k:"geen";
@@ -3919,14 +3928,15 @@ function bWachtOp(x,p){
  if(st==="laden"&&nieuw)r.push("tekst voor Google (wordt geladen)");
  if(st==="opnieuw")r.push("nieuwe tekst voor Google (wordt herschreven na je bijgestelde profiel)");
  if(st==="mens")r.push("akkoord op de aangepaste tekst voor Google");
+ var rv=bWachtReview(x.pid);if(rv)r.push(rv);
  return r;
 }
 /* Alles klopt: omschrijving (behalve een eigen tekst), profiel en tekst voor Google in één klik.
-   Nog eens klikken trekt alles in. */
+   Nog eens klikken trekt alles in. Een review blijft hier buiten: die plaatst of weigert Jack apart. */
 function bAllesKlopt(id){
  var x=BEOORDELING.items.filter(function(i){return i.id===id;})[0]||(typeof nfItem==="function"?nfItem(id.replace("product:","")):null);if(!x)return;
  var p=byId(x.pid)||(typeof nfProduct==="function"?nfProduct(x.pid):null)||{};
- if(bKlaar(id,x.pid)){if(confirm("Je akkoord op deze fles intrekken?"))bSchrijf(id,{});return;}
+ if(bAkkoord(id,x.pid)){if(confirm("Je akkoord op deze fles intrekken?"))bSchrijf(id,{});return;}
  var mist=bWachtOp(x,p);
  if(mist.length){toast("Nog niet compleet: "+mist.join(", ")+".");return;}
  var w=bBesluit(id);
@@ -4044,7 +4054,7 @@ function vAdminBeoordeel(){
     +'<button class="bbtn'+(eigen?" aan":"")+'" title="'+(eigen?b.w.replace(/"/g,"&quot;"):"")+'" onclick="var v=prompt(\'Jouw antwoord:\''+(eigen?',\''+esc(b.w).replace(/"/g,"&quot;")+'\'':'')+');if(v&&v.trim())bZet(\''+esc(x.id)+'\',v.trim())">'+(x.opties&&x.opties.length?"Anders…":"Antwoorden…")+'</button>'
     +knop(x.id,"onbekend","Weet ik niet","neutraal");
   }else if(x.k==="product"){
-   keuzes='<button class="bbtn'+(bKlaar(x.id,x.pid)?" aan":"")+' ja" onclick="bAllesKlopt(\''+esc(x.id)+'\')">Alles klopt</button>'+knop(x.id,"onbekend","Weet ik niet","neutraal");
+   keuzes='<button class="bbtn'+(bAkkoord(x.id,x.pid)?" aan":"")+' ja" onclick="bAllesKlopt(\''+esc(x.id)+'\')">Alles klopt</button>'+knop(x.id,"onbekend","Weet ik niet","neutraal");
   }else{
    keuzes=knop(x.id,"ja","Overnemen","ja")+knop(x.id,"nee","Niet overnemen","nee")+knop(x.id,"onbekend","Weet ik niet","neutraal");
   }
