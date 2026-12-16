@@ -77,6 +77,22 @@ function somBreder(){somBreedte(SOM_BR.nu>SOM_BR.std+60?SOM_BR.std:SOM_BR.breed,
  window.addEventListener("resize",function(){somBreedte(SOM_BR.wens||SOM_BR.std,false);});
 })();
 
+/* Eigen pagina #/sommelier: een link om te delen met testers. Zelfde gesprek en zelfde venster, maar
+   schermvullend en zonder menu. De uitleg klapt dicht zodra de eerste vraag gesteld is. */
+function somPagina(aan){
+ document.body.classList.toggle("sompag",aan);
+ if(aan){SOM.viaPagina=true;document.getElementById("som").classList.remove("show");
+  var t=document.getElementById("fabT");if(t)t.textContent="Terug naar de sommelier";}
+}
+function vSommelierPagina(){
+ return '<details class="somuit" id="somUit"'+(SOM.gesprek.length?'':' open')+'><summary>Test de whisky-sommelier</summary><ul>'
+  +'<li><b>Vraag wat je in een whiskywinkel zou vragen:</b> een smaak, een budget, een cadeau of iets als je favoriete fles. Vraag gerust door, of vraag iets over whisky zelf.</li>'
+  +'<li><b>Geef een duim</b> onder elk antwoord. Klopt er iets niet, typ dan in het gesprek wat er fout is.</li>'
+  +'<li><b>We lezen de gesprekken terug</b> om de sommelier te verbeteren. Ze blijven 90 dagen bewaard, zonder naam of IP-adres. Typ dus geen persoonlijke gegevens.</li>'
+  +'<li><b>Dit is een demo.</b> Is het testbudget van de dag op, dan krijg je een eenvoudiger antwoord. Probeer het dan een dag later nog eens.</li>'
+  +'</ul></details>';
+}
+
 /* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
 function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;}
 SomAntwoord.prototype.teken=function(){
@@ -119,6 +135,7 @@ SomAntwoord.prototype.platteTekst=function(){var self=this;return this.delen.map
 function ask(preset){
  var inp=document.getElementById("somQ");var q=String(preset||inp.value||"").trim();if(!q||SOM.bezig)return;inp.value="";
  q=q.slice(0,600);
+ var uitleg=document.getElementById("somUit");if(uitleg)uitleg.open=false;
  var b=document.getElementById("somB");
  b.insertAdjacentHTML("beforeend",'<div class="msg me">'+somH(q)+'</div>');
  var div=document.createElement("div");div.className="msg ai";b.appendChild(div);somScroll();

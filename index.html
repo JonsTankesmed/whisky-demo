@@ -394,6 +394,19 @@ h2{font-size:29px}
 .som.sleept{user-select:none}
 .som-br{right:82px}
 @media(max-width:600px){.som-sleep,.som-br{display:none}.som{width:auto;left:10px;max-width:none}}
+/* eigen pagina #/sommelier (deelbare testlink): alleen de sommelier, zonder menu en winkel eromheen */
+body.sompag{padding:0;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.sompag>header,body.sompag>.demo-banner,body.sompag>footer,body.sompag>.fab,body.sompag>.cbar{display:none!important}
+body.sompag>main{flex:0 1 auto;min-height:0;max-height:50dvh;overflow-y:auto;width:100%;max-width:860px;margin:0 auto;padding:14px 16px 0;box-sizing:border-box}
+body.sompag>.som{display:flex;position:relative;left:auto;right:auto;bottom:auto;z-index:1;flex:1 1 0;min-height:0;width:calc(100% - 32px);max-width:828px;max-height:none;margin:10px auto 14px;box-sizing:border-box;box-shadow:none}
+body.sompag .som-sleep,body.sompag .som-br{display:none}
+body.sompag .som-b{max-height:none;min-height:0}
+body.sompag .som .msg{font-size:14.5px;line-height:1.55}
+.somuit{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 16px;font-size:13.5px;line-height:1.5}
+.somuit summary{cursor:pointer;font-family:var(--serif);font-size:17px;font-weight:700}
+.somuit ul{margin:8px 0 0;padding-left:19px}.somuit li{margin:0 0 5px}
+@media(max-width:600px){body.sompag>main{padding:8px 10px 0}body.sompag>.som{width:calc(100% - 20px);margin:8px auto 10px}.somuit{font-size:13px;padding:9px 13px}.somuit summary{font-size:16px}
+ body.sompag .sugg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}body.sompag .sugg::-webkit-scrollbar{display:none}body.sompag .sugg button{flex:0 0 auto}}
 .somstat{font-size:11.5px;color:var(--muted);font-style:italic;margin-bottom:4px}
 .somfles{color:var(--amber);font-weight:600;text-decoration:none;border-bottom:1px dotted var(--amber)}
 .sombron{font-size:9.5px;color:var(--muted);margin-left:1px}
@@ -423,7 +436,7 @@ h2{font-size:29px}
 .sombg small{color:var(--muted)}
 .som-i input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 13px;color:var(--text);font-size:13px;outline:none}
 .som-i button{background:var(--amber);border:none;border-radius:11px;padding:0 16px;font-weight:700;color:#fff}
-.sugg{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 12px;flex:0 0 auto}
 .sugg button{background:none;border:1px solid var(--line);color:var(--muted);font-size:11px;border-radius:10px;padding:5px 10px}
 .sugg button:hover{border-color:var(--amber2);color:var(--amber)}
 /* footer */
@@ -1154,7 +1167,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
   <button class="btn btn-g btn-s" onclick="clearCompare()">Wis</button>
 </div>
 
-<button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg>AI Sommelier</button>
+<button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg><span id="fabT">AI Sommelier</span></button>
 <div class="som" id="som">
   <div class="som-sleep" id="somSleep" role="separator" aria-orientation="vertical" aria-label="Breedte van het venster" aria-controls="som" tabindex="0" title="Sleep om het venster breder of smaller te maken"></div>
   <div class="som-h"><b>AI Whisky Sommelier</b><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><button class="som-nw som-br" id="somBr" onclick="somBreder()">Breder</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
@@ -1251,7 +1264,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js?v=20261216b" onerror="void 0"></script>
+<script src="sommelier.js?v=20261216c" onerror="void 0"></script>
 <script>
 "use strict";
 /* ================= DATA (prijzen/afbeeldingen: whiskysite.nl juli 2026; smaakprofielen indicatief) ================= */
@@ -3144,14 +3157,15 @@ function route(){
  if(h.startsWith("#/streek/")){var si=h.slice(9);return{r:"selectie",soort:"streek",id:oud[si]||si};}
  if(h.startsWith("#/product/"))return{r:"product",id:h.slice(10)};
  if(h.startsWith("#/admin"))return{r:"admin",sub:h.split("/")[2]||"start"};
- var m={"#/":"home","#/ontdek":"ontdek","#/collectie":"collectie","#/kaart":"kaart","#/vergelijk":"vergelijk","#/inspiratie":"inspiratie","#/festival":"festival"};
+ var m={"#/":"home","#/ontdek":"ontdek","#/collectie":"collectie","#/kaart":"kaart","#/vergelijk":"vergelijk","#/inspiratie":"inspiratie","#/festival":"festival","#/sommelier":"sommelier"};
  return{r:m[h]||"home"};
 }
 function render(){
  var rt=route();
  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("act",a.dataset.r===(rt.r==="gids"?"inspiratie":rt.r==="selectie"?"collectie":rt.r)));
  document.querySelectorAll(".catnav a").forEach(a=>a.classList.toggle("act",(rt.r==="collectie"&&a.dataset.c===F.cat)||(rt.r==="selectie"&&INGANG[rt.soort]&&a.dataset.c===INGANG[rt.soort].cat)));
- var v={home:vHome,ontdek:vOntdek,collectie:vCollectie,product:vProduct,vergelijk:vVergelijk,inspiratie:vInspiratie,festival:vFestival,admin:vAdmin,selectie:vSelectie,actie:vActie,gids:vGids,kaart:vKaart,winkelwagen:function(){return typeof vMand==="function"?vMand():"";},afrekenen:function(){return typeof vAfrekenen==="function"?vAfrekenen():"";},bedankt:function(){return typeof vBedankt==="function"?vBedankt():"";}}[rt.r];
+ if(typeof somPagina==="function")somPagina(rt.r==="sommelier");
+ var v={sommelier:function(){return typeof vSommelierPagina==="function"?vSommelierPagina():"";},home:vHome,ontdek:vOntdek,collectie:vCollectie,product:vProduct,vergelijk:vVergelijk,inspiratie:vInspiratie,festival:vFestival,admin:vAdmin,selectie:vSelectie,actie:vActie,gids:vGids,kaart:vKaart,winkelwagen:function(){return typeof vMand==="function"?vMand():"";},afrekenen:function(){return typeof vAfrekenen==="function"?vAfrekenen():"";},bedankt:function(){return typeof vBedankt==="function"?vBedankt():"";}}[rt.r];
  var fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
  beeldStop();
  el("app").innerHTML=v(rt);
@@ -4367,7 +4381,10 @@ function updateBadges(){
  var w=el("wishN");w.textContent=wish.size;w.style.display=wish.size?"block":"none";
 }
 /* ================= SOMMELIER ================= */
-function somToggle(){el("som").classList.toggle("show");}
+/* Op de eigen pagina #/sommelier staat het gesprek altijd open; wie daarvandaan naar een fles ging, keert met de knop terug. */
+function somToggle(){if(document.body.classList.contains("sompag"))return;
+ if(typeof SOM!=="undefined"&&SOM.viaPagina){go("#/sommelier");return;}
+ el("som").classList.toggle("show");}
 function somPrivacy(){var aan=el("som").classList.toggle("priv");el("somPk").setAttribute("aria-expanded",aan);if(aan){el("somP").scrollTop=0;el("somP").focus();}else el("somPk").focus();}
 function best(scoreFn,exclude,budget){
  exclude=exclude||[];
