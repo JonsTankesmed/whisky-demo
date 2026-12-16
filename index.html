@@ -385,9 +385,10 @@ h2{font-size:29px}
 .som-p{display:none;padding:14px 18px;overflow-y:auto;font-size:12.5px;line-height:1.5;outline:none}.som-p h3{font-size:15px;margin:0 0 8px}.som-p p{margin:0 0 9px}
 .som-pt{font:inherit;padding:6px 12px;border:1px solid var(--amber);border-radius:12px;background:transparent;color:var(--amber);cursor:pointer}
 .som.priv .som-p{display:block}.som.priv>:not(.som-h):not(.som-p):not(.som-sleep){display:none}
-.somtxt{white-space:pre-wrap;max-width:78ch}.som-p p{max-width:78ch}
+.som .msg.ai{max-width:100%;width:100%;box-sizing:border-box}
+.somtxt p,.somba p{margin:0 0 8px}.somtxt ul,.somtxt ol,.somba ul,.somba ol{margin:0 0 8px;padding-left:19px}.somtxt li,.somba li{margin:0 0 5px}.somtxt>:last-child{margin-bottom:0}.somtxt strong,.somba strong{font-weight:700}
 /* breedte zelf kiezen: linkerrand slepen (of pijltjestoetsen), of de knop Breder */
-.som-sleep{position:absolute;left:0;top:0;bottom:0;width:16px;cursor:ew-resize;touch-action:none;z-index:2;outline:none}
+.som-sleep{position:absolute;left:0;top:0;bottom:0;width:18px;cursor:ew-resize;touch-action:none;z-index:2;outline:none}
 .som-sleep::after{content:"";position:absolute;left:3px;top:50%;width:5px;height:56px;margin-top:-28px;border-radius:3px;background:#b9a99a}
 .som-sleep:hover::after,.som-sleep:focus-visible::after,.som.sleept .som-sleep::after{background:var(--amber)}
 .som.sleept{user-select:none}
@@ -416,7 +417,7 @@ h2{font-size:29px}
 .somblog{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--card)}
 .sombv{display:flex;gap:10px;align-items:baseline;padding:8px 11px;cursor:pointer;font-size:12.5px}.sombv span{color:var(--muted);font-size:11.5px;flex:none}
 .sombv i{font-style:normal;font-size:11px}.somw{color:#a12631}
-.somba{padding:4px 12px 10px;font-size:12.5px;white-space:pre-wrap;line-height:1.5}.somba small{display:block;color:var(--muted);margin-top:6px;white-space:normal}
+.somba{padding:4px 12px 10px;font-size:12.5px;line-height:1.5}.somba small{display:block;color:var(--muted);margin-top:6px;white-space:normal}
 .sombg{border-bottom:1px solid var(--line);padding:10px 0;font-size:12.5px}.sombg>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
 .sombg input{font:inherit;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);min-width:200px;flex:1}
 .sombg small{color:var(--muted)}
@@ -1249,7 +1250,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js" onerror="void 0"></script>
+<script src="sommelier.js?v=20261216b" onerror="void 0"></script>
 <script>
 "use strict";
 /* ================= DATA (prijzen/afbeeldingen: whiskysite.nl juli 2026; smaakprofielen indicatief) ================= */
