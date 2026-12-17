@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title>Voorstellen samplelogo Whiskysite</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Losse verbeelding voor overleg met Jack (18-12-2026): hoe het sample-logo rustiger bij de fles kan.
+     Geen onderdeel van de demo; niets hier is gekoppeld aan winkel, mandje of beheer.
+     Flessen, foto's en prijzen komen uit de democatalogus. -->
+<style>
+:root{--bg:#fff;--bg2:#f7f3ee;--amber:#8a1c26;--amber2:#6e141d;--text:#2b2118;--muted:#6f6458;--line:#e4dcd2;--red:#d62828;--green:#3d6b4a;--serif:'Playfair Display',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg2);color:var(--text);font-family:var(--sans);line-height:1.5;padding-bottom:90px}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.kop{padding:32px 0 8px}
+.kicker{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:700;margin-bottom:6px}
+.kop h1{font-size:30px}
+.kop p{color:var(--muted);max-width:760px;margin-top:8px;font-size:14.5px}
+.uitleg{background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;padding:16px 20px;margin:20px 0 24px;max-width:860px}
+.uitleg h2{font-size:20px;margin-bottom:4px}
+.uitleg p{font-size:14px;color:var(--muted)}
+.uitleg ul{margin:8px 0 0 18px;font-size:13.5px}
+.sec{margin:8px 0 12px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+/* tegels, zoals in de demo */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.vak{--h:200px;position:relative;background:linear-gradient(180deg,#f7f3ec,#e9e2d4);height:var(--h);display:grid;place-items:center;overflow:hidden}
+.fles{position:relative;display:inline-block;line-height:0}
+.fles img{max-height:calc(var(--h)*.89);max-width:100%;object-fit:contain;display:block}
+.vak .fles{max-width:80%}
+.badge{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:700;padding:3px 10px;border-radius:10px;background:var(--amber);color:#fff;z-index:4}
+.badge.new{background:var(--green)}
+.wish{position:absolute;bottom:10px;right:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:50%;width:34px;height:34px;font-size:15px;display:grid;place-items:center;z-index:4}
+.pbody{padding:15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.pname{font-weight:600;font-size:14.5px;line-height:1.35;min-height:39px}
+.meta{font-size:12.5px;color:var(--muted)}
+.prijs{font-family:var(--serif);font-size:20px;font-weight:600}
+.koop{margin-top:auto;background:var(--amber);color:#fff;border:0;border-radius:8px;padding:10px;font-weight:600;font-size:13.5px}
+.strook{display:none}
+/* productpagina */
+.pd{display:grid;grid-template-columns:1fr 1fr;gap:36px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:8px}
+.pd .vak{--h:420px;border-radius:14px}
+.pd h3{font-size:26px;margin:4px 0 10px}
+.pd .prijs{font-size:28px;margin:10px 0}
+.pd p{font-size:14px;color:var(--muted)}
+.pd .koop{display:inline-block;padding:12px 26px;margin-top:16px}
+/* het logo */
+.merk{position:absolute;pointer-events:none;background:url(../beelden/merk/sample-6cl.png) center/contain no-repeat;aspect-ratio:1;z-index:3}
+
+/* NU: groot, midden over de fles (zoals de demo nu) */
+.v-nu .merk{left:50%;top:50%;width:calc(var(--h)*.72);max-width:86%;transform:translate(-50%,-50%)}
+.v-nu .fles .merk{display:none}.v-nu .vak>.merk{display:block}
+
+/* A: stempel in de hoek rechtsboven */
+.v-A .vak>.merk{top:10px;right:10px;width:calc(var(--h)*.30);background-color:rgba(255,255,255,.94);border-radius:50%;box-shadow:0 2px 8px rgba(43,33,24,.14)}
+.v-A .fles .merk{display:none}
+
+/* B: fles links, stempel rechts ernaast */
+.v-B .vak{grid-template-columns:1fr 1fr;place-items:center;padding:0 6%}
+.v-B .vak .fles{max-width:100%;justify-self:end;margin-right:4%}
+.v-B .fles img{max-height:calc(var(--h)*.84)}
+.v-B .vak>.merk{position:static;width:min(100%,calc(var(--h)*.42));justify-self:start;margin-left:4%}
+.v-B .fles .merk{display:none}
+
+/* C: fles iets kleiner, zegel aan de voet van de fles */
+.v-C .fles img{max-height:calc(var(--h)*.78)}
+.v-C .vak>.merk{display:none}
+.v-C .vak .fles{max-width:66%;margin-left:16%}
+.v-C .fles .merk{left:-26%;bottom:-2%;width:calc(var(--h)*.30);background-color:#fff;border-radius:50%;box-shadow:0 3px 10px rgba(43,33,24,.18);transform:rotate(-8deg)}
+
+/* D: geen logo op de foto, een strook onder de foto */
+.v-D .merk{display:none}
+.v-D .strook{display:flex;align-items:center;gap:10px;background:#fff;border-top:1px solid var(--line);padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--amber)}
+.v-D .strook i{width:30px;height:30px;flex:none;background:url(../beelden/merk/sample.png) center/contain no-repeat}
+.v-D .strook span{color:var(--muted);font-weight:500;display:none}.v-D .pd .strook span{display:inline}
+.v-D .pd .strook{border:1px solid var(--line);border-radius:10px;margin-top:10px;font-size:14px;padding:10px 14px}
+.v-D .pd .strook i{width:40px;height:40px}
+
+/* telefoon */
+.tel .toon{max-width:390px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:28px;padding:16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.tel .grid{grid-template-columns:1fr 1fr;gap:10px}
+.tel .grid .vak{--h:160px}
+.tel .pname{font-size:13px;min-height:52px}
+.tel .pbody{padding:10px;gap:6px}
+.tel .prijs{font-size:17px}
+.tel .koop{font-size:12.5px;padding:8px}
+.tel .wish{width:28px;height:28px;font-size:13px}
+.tel .badge{font-size:9.5px;padding:2px 8px}
+.tel .grid .pcard:nth-child(n+5){display:none}
+.tel .pd{grid-template-columns:1fr;padding:0;border:0;gap:14px;margin-top:18px}
+.tel .pd .vak{--h:300px}
+.tel .pd h3{font-size:21px}
+.tel .v-D .strook{font-size:11px;padding:6px 10px;gap:6px}
+.tel .v-D .strook i{width:24px;height:24px}
+.tel .v-D .strook span{display:none}
+/* bediening */
+#bed{position:fixed;left:0;right:0;bottom:0;background:#2b2118;color:#fff;z-index:50;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:11px 24px;font-size:13px}
+#bed div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#bed b{font-weight:500;color:#cdbfae;margin-right:4px}
+#bed button{background:transparent;border:1px solid #5d5044;color:#fff;border-radius:8px;padding:6px 12px;font-size:13px}
+#bed button.aan{background:#fff;color:var(--text);border-color:#fff;font-weight:600}
+#bed .reactie{background:var(--amber);color:#fff;border-radius:8px;padding:7px 16px;font-weight:600;text-decoration:none}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.pd{grid-template-columns:1fr}.pd .vak{--h:320px}}
+@media(max-width:760px){.wrap{padding:0 14px}.kop h1{font-size:24px}#bed{flex-wrap:nowrap;overflow-x:auto;padding:9px 12px;scrollbar-width:none}#bed div{flex-wrap:nowrap;flex:none}#bed button,#bed .reactie{white-space:nowrap;flex:none}#bed .schermkeus{display:none}.grid .vak{--h:160px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="kop">
+  <div class="kicker">Voorstel voor Jack · samples</div>
+  <h1>Het sample-logo rustiger bij de fles</h1>
+  <p>Nu ligt het sample-logo groot midden over de fles. Daardoor zie je de fles en het etiket slecht, en oogt de rij samples druk. Hieronder vier andere manieren, met echte samples uit de catalogus. Onderin wissel je tussen de voorstellen en tussen computer en telefoon.</p>
+ </div>
+ <div class="uitleg" id="uitleg"></div>
+ <div class="toon" id="toon"></div>
+</div>
+<div id="bed"></div>
+<script>
+var FL=[
+ ["Highland Queen Sherry Finish 40% 6 CL Sample","93887236","Schotland","2,49",""],
+ ["Tomatin Legacy 43% 6 CL Sample","6637518","Highland","2,99",""],
+ ["Isle of Jura French Cognac Cask 40% 6 CL Sample","163527004","Nieuw","3,49","new"],
+ ["Finlaggan Original 40% 6 CL Sample","6635895","Islay","3,49",""],
+ ["Edradour Symington's 10 Years Old Blended Scotch 46% 6 CL Sample","161707416","Nieuw","3,49","new"],
+ ["Smugglers Trail Potstill Blended Dutch Whisky 43% 6 CL Sample","142983188","Nederland","2,99",""],
+ ["De Verloren Whisky 42% 6 CL Sample","159935914","Nieuw","3,49","new"],
+ ["Smugglers Trail Peated Oloroso 43% 6 CL Sample","159561100","Nederland","3,49",""]
+];
+var V={
+ nu:["Zoals nu","Het logo ligt groot midden over de fles, half doorzichtig. Je ziet direct dat het een sample is, maar de fles en het etiket verdwijnen erachter.",[]],
+ A:["A Stempel in de hoek","Een kleiner logo rechtsboven in het vak, als een stempel op een witte schijf. De fles blijft precies zoals hij is.",["Rustigste beeld: de fles is weer helemaal te zien.","Het logo staat in alle tegels op dezelfde plek, dus een rij samples oogt als één geheel.","Let op: bij Help mij kiezen staat rechtsboven soms het matchpercentage. Dat verhuist dan naar linksonder."]],
+ B:["B Fles en stempel naast elkaar","De fles schuift naar links, het logo staat ernaast. Samen vullen ze het vak.",["Fles en logo zijn allebei goed te zien, niets ligt over elkaar.","Het logo is groter dan bij A, dus het valt meer op.","Brede flessen en kokers worden wat kleiner, omdat ze maar half het vak hebben."]],
+ C:["C Kleinere fles, zegel aan de voet","De fles wordt iets kleiner. Het logo zit als een kleine zegel linksonder tegen de fles, licht schuin, alsof het erop geplakt is.",["Het logo hoort duidelijk bij deze fles.","Speelser dan A, past bij het idee van een proefflesje.","Het etiket blijft vrij, alleen de voet van de fles wordt deels bedekt."]],
+ D:["D Geen logo op de foto, strook eronder","De foto blijft helemaal schoon. Onder de foto komt een smalle strook met een klein logo en de tekst Sample 6 cl.",["Rustigste foto, en de tekst zegt meteen wat het is.","De maat staat in de tekst, dus 3 cl en andere maten hebben geen apart label nodig.","Het logo zelf is klein; het valt minder op dan bij A, B of C."]]
+};
+var S={v:"nu",tel:false};
+var q=new URLSearchParams(location.search);if(V[q.get("v")])S.v=q.get("v");if(q.get("tel")==="1")S.tel=true;
+function vak(f,groot){
+ return '<div class="vak">'+(groot?'':'<span class="badge '+f[4]+'">'+f[2]+'</span>')
+  +'<span class="fles"><img src="../beelden/p/'+f[1]+'.webp" alt=""><i class="merk"></i></span><i class="merk"></i>'
+  +(groot?'':'<span class="wish" aria-hidden="true">♡</span>')+'</div>'
+  +'<div class="strook"><i></i>Sample 6 cl<span>· proef eerst, koop daarna de fles</span></div>';
+}
+function tegel(f){
+ return '<div class="pcard">'+vak(f)+'<div class="pbody"><div class="pname">'+f[0]+'</div><div class="meta">'+f[2]+' · 6 cl</div><div class="prijs">€'+f[3]+'</div><button class="koop">In winkelwagen</button></div></div>';
+}
+function teken(){
+ var v=V[S.v];
+ document.body.classList.toggle("tel",S.tel);
+ document.getElementById("uitleg").innerHTML='<h2>'+v[0]+'</h2><p>'+v[1]+'</p>'+(v[2].length?'<ul>'+v[2].map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul>':'');
+ var f=FL[3];
+ document.getElementById("toon").className="toon v-"+S.v;
+ document.getElementById("toon").innerHTML='<div class="sec">Tegels in de rij Whisky Samples</div><div class="grid">'+FL.map(tegel).join("")+'</div>'
+  +'<div class="sec" style="margin-top:28px">Productpagina</div><div class="pd"><div>'+vak(f,true)+'</div><div><div class="kicker">Islay · sample</div><h3>'+f[0]+'</h3><div class="prijs">€'+f[3]+'</div><p>Een proefflesje van 6 cl uit de fles Finlaggan Original. Proef eerst, en koop daarna met korting de hele fles.</p><button class="koop">In winkelwagen</button></div></div>';
+ var k=function(key,val,t){return '<button data-k="'+key+'" data-w="'+val+'" class="'+(S[key]===val?"aan":"")+'">'+t+'</button>';};
+ document.getElementById("bed").innerHTML='<a class="reactie" href="../index.html#/admin/hiaten/Samples" target="_blank" rel="noopener">Geef je reactie</a>'
+  +'<div><b>Voorstel</b>'+Object.keys(V).map(function(x){return k("v",x,V[x][0]);}).join("")+'</div>'
+  +'<div class="schermkeus"><b>Scherm</b>'+k("tel",false,"Computer")+k("tel",true,"Telefoon")+'</div>';
+ var u=new URL(location);u.searchParams.set("v",S.v);if(S.tel)u.searchParams.set("tel","1");else u.searchParams.delete("tel");history.replaceState(null,"",u);
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("#bed button");if(!b)return;
+ var key=b.dataset.k,w=b.dataset.w;S[key]=key==="tel"?w==="true":w;teken();
+});
+teken();
+</script>
+</body>
+</html>
