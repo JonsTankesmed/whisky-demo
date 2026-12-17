@@ -30,7 +30,7 @@ var KM_PAD={Highland:"highland",Lowland:"lowland",Speyside:"speyside",Campbeltow
 var KM_LANDNAAM={Amerika:"Verenigde Staten"};
 var KM_PAPIER="#fbf8f2",KM_ZEE="#efe9dd",KM_KOPER="#9a5b2b";
 /* Versie van de kaartdata: ophogen na elke nieuwe build, anders tonen browsers de oude bestanden. */
-var KM_VERSIE="20261013b";
+var KM_VERSIE="20261217a";
 var KM={niveau:"wereld",land:"",vb:null,vak:null,km:null,sel:"",dist:"",hov:"",anim:0,sleep:null,tipEl:null};
 
 /* ---------- hulpjes ---------- */
@@ -89,6 +89,8 @@ function kmLaad(src){
 }
 function kmBronnen(){
  var b=["kaart-distilleerderijen.js"];
+ /* logo's zijn extra: lukt het laden niet, dan werkt de kaart gewoon door */
+ if(KM_LAAD["distilleerderijlogos.js"]!=="fout")b.push("distilleerderijlogos.js");
  if(KM.niveau==="wereld")b.push("kaart-wereld.js");
  else if(KM.niveau==="schotland")b.push("streekgrenzen.js");
  else b.push("kaart-land/"+kmSlug(KM.land)+".js");
@@ -275,6 +277,10 @@ function kmOpenLijst(k){
   +'<p>Merken en namen uit de collectie waarvan de distilleerderij nog niet is vastgesteld.</p>'
   +'<ul>'+o.map(function(x){return '<li><button data-act="naam" data-v="'+kmE(x[0])+'">'+kmE(x[0])+'</button><u>'+x[1]+'</u></li>';}).join("")+'</ul></details>';
 }
+function kmLogo(d){
+ var l=typeof DISTLOGO!=="undefined"&&DISTLOGO[d.id];
+ return l?'<div class="km-logo'+(l.d?' donker':'')+'"><img src="beelden/merk/dist/'+l.f+'" alt="Logo '+kmE(d.naam)+'" onerror="this.parentNode.remove()"></div>':'';
+}
 function kmPaneelDist(){
  var d=kmDistMap()[KM.dist];if(!d){KM.dist="";return kmPaneel();}
  var schot=KM.niveau==="schotland"&&KGRENZEN.punten[d.id];
@@ -283,6 +289,7 @@ function kmPaneelDist(){
  var fl=kmFl(d);
  return '<button class="km-terug" data-act="'+(KM.sel?"gebied":"heel")+'" data-v="'+(KM.sel||"")+'">← '+kmE(KM.sel?KMG[KM.sel].naam:waar)+'</button>'
   +'<div class="km-pk" style="color:'+kleur+'">Distilleerderij · '+kmE(waar)+'</div>'
+  +kmLogo(d)
   +'<h3>'+kmE(d.naam)+'</h3>'
   +(d.bij?'<p class="km-tekst">Gemaakt bij '+kmE(d.bij)+'.</p>':'')
   +(d.namen.length>1?'<p class="km-tekst">In de collectie ook als: '+d.namen.slice(1).map(kmE).join(", ")+'.</p>':'')
