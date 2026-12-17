@@ -23,5 +23,5 @@ Na een catalogusronde (`catalogus-lokaal.js`) of werk in de kennisbank van de kl
 ## Grenzen
 - Niets schrijven naar Lightspeed zonder Jacks akkoord per regel. De sync (`ws-ls-sync`) leest alleen.
 - Vragen aan Jack alleen via de demo (Vragen voor Jack, Beoordelen, Gidsen beoordelen), niet via Excel of bijlagen.
-- Beeld alleen met een licentie die commercieel gebruik toestaat, met maker en bron erbij; logo's alleen van de merkeigenaar met toestemming.
+- Beeld alleen met een licentie die commercieel gebruik toestaat, met maker en bron erbij; logo's alleen van de merkeigenaar met toestemming. Uitzondering: de veertien bottelaarslogo's in de gidsen mogen getoond worden (besluit John, 17-12-2026).
 - De pilot wordt niet geïndexeerd (`robots.txt`).

@@ -2898,10 +2898,10 @@ function andereInfo(soort,huidig){
    Bestanden met "-wit." in de naam krijgen een donkere ondergrond. */
 var GIDSLOGO={"bottelaar-signatory-vintage":"beelden/merk/signatory-vintage-wit.png"};
 function logoKlas(src){return /-wit\./.test(src)?" donker":"";}
-/* Voorstellen (17 dec 2026): toestemming van de merkeigenaar is niet aangetoond. Ze staan in het beheer bij
-   Gidsen beoordelen en in de gids alleen op een lokale demo, nooit op de openbare site. Pas na toestemming
-   en akkoord naar GIDSLOGO. Spirit of Scotland: beeldmerk uit het merkenregister (Speymalt, Gordon & MacPhail). */
-var GIDSLOGO_VOORSTEL={
+/* Logo's met een eigen achtergrond en bron. Op 17 dec 2026 besloot John ze in de gidsen te tonen. Jack meldde
+   op 16 dec 2026 dat hij toestemming van de bottelaars heeft; het bewijs per bottelaar is nog niet vastgelegd. Vraagt een merkeigenaar om verwijdering: regel en bestand weghalen.
+   Spirit of Scotland: beeldmerk uit het merkenregister (Speymalt, Gordon & MacPhail). */
+var GIDSLOGO_VLAK={
  "bottelaar-adelphi":{src:"beelden/merk/adelphi.svg",bg:"#162331",breed:1,bron:"https://www.adelphiselection.com/"},
  "bottelaar-berry-bros-rudd":{src:"beelden/merk/berry-bros-rudd.svg",bg:"#ffffff",breed:1,bron:"https://www.bbr.com/"},
  "bottelaar-boutique-y":{src:"beelden/merk/boutique-y.webp",bg:"#162331",breed:1,bron:"https://www.thatboutiqueywhiskycompany.com/"},
@@ -2916,7 +2916,6 @@ var GIDSLOGO_VOORSTEL={
  "bottelaar-spirit-of-scotland":{src:"beelden/merk/spirit-of-scotland.png",bg:"#ffffff",breed:1,bron:"https://tsdr.uspto.gov/#caseNumber=79432347&caseType=SERIAL_NO&searchType=statusSearch"},
  "bottelaar-the-maltman":{src:"beelden/merk/the-maltman.png",bg:"#162331",breed:1,bron:"https://www.meadowsideblending.com/"}
 };
-var LOGO_CONCEPT=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function gidsFoto(gsoort,id){
  var g=gidsVan(gsoort,id),f=g&&g.beeld&&g.beeld.foto;
  if(f&&f.url)return {url:f.url,plek:(f.oms||"").split(/\s*[(;]/)[0],maker:f.maker||"",licentie:f.licentie||"",licentieUrl:f.licurl||f.pagina,bron:f.bron||"Wikimedia Commons",bronUrl:f.pagina,bewerking:"alleen verkleind",status:f.status==="goedgekeurd"?"goedgekeurd":"voorstel"};
@@ -2926,8 +2925,8 @@ function gidsFoto(gsoort,id){
 function gidsMerk(sel,it,idx){
  var k=(INGANG[sel]?INGANG[sel].gsoort:sel)+"-"+(it?it.id:"");
  if(GIDSLOGO[k])return '<div class="gidsmerk'+logoKlas(GIDSLOGO[k])+'"><img src="'+GIDSLOGO[k]+'" alt=""></div>';
- var v=LOGO_CONCEPT&&GIDSLOGO_VOORSTEL[k];
- if(v)return '<div class="gidsmerk'+(v.breed?' breed':'')+'" style="background:'+v.bg+'" title="Voorstel, nog geen toestemming"><img src="'+v.src+'" alt=""></div>';
+ var v=GIDSLOGO_VLAK[k];
+ if(v)return '<div class="gidsmerk'+(v.breed?' breed':'')+'" style="background:'+v.bg+'"><img src="'+v.src+'" alt=""></div>';
  return it?'<div class="gidsmerk">'+mono(it,idx<0?0:idx,62)+'</div>':'';
 }
 function bronPop(gids,boven){
@@ -2969,7 +2968,7 @@ function vAdminGidsen(){
  +toon.map(function(r){
    var gids=gidsVan(r.g.gsoort,r.id),f=gidsFoto(r.g.gsoort,r.id),a=gaAnt(r.k),it=ingItem(r.s,r.id);
    var logo=r.s==="bottelaar"?(GIDSLOGO[r.k]?rij(r.k,"logo","Logo",'<img class="galogo" src="'+GIDSLOGO[r.k]+'" alt=""'+(logoKlas(GIDSLOGO[r.k])?' style="background:#1d1a17"':'')+'>')
-    :GIDSLOGO_VOORSTEL[r.k]?rij(r.k,"logo","Logo",'<img class="galogo" src="'+GIDSLOGO_VOORSTEL[r.k].src+'" alt="" style="background:'+GIDSLOGO_VOORSTEL[r.k].bg+'"><span class="gastat">voorstel, toestemming merkeigenaar ontbreekt · <a href="'+GIDSLOGO_VOORSTEL[r.k].bron+'" target="_blank" rel="noopener">bron ↗</a></span>'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
+    :GIDSLOGO_VLAK[r.k]?rij(r.k,"logo","Logo",'<img class="galogo" src="'+GIDSLOGO_VLAK[r.k].src+'" alt="" style="background:'+GIDSLOGO_VLAK[r.k].bg+'"><span class="gastat">staat in de gids · <a href="'+GIDSLOGO_VLAK[r.k].bron+'" target="_blank" rel="noopener">bron ↗</a></span>'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
    return '<div class="gakaart">'+(f?'<img src="'+f.url+'" alt="" loading="lazy">':'<div class="gageen">Nog geen vrije foto gevonden. Aanleveren?</div>')
    +'<div><div class="kicker" style="font-size:10px">'+r.g.gidsnaam+(it?' · '+it.n:'')+'</div><h4><a href="#/gids/'+r.g.gsoort+'/'+r.id+'" target="_blank" style="color:inherit">'+gids.t+' ↗</a></h4>'
    +'<div class="gastat">'+gids.lt+' min · '+gids.bronnen.length+' bronnen · '+gids.st+(f?' · foto: '+f.maker+', '+f.licentie:'')+(a&&a.oordeel?' · <b>oordeel: '+a.oordeel+'</b>':'')+'</div>'
