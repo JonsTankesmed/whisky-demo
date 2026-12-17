@@ -954,6 +954,9 @@ footer.voetmini .f18{padding-bottom:22px}
 .gidsmerk img{width:78%;height:78%;object-fit:contain}
 .gidsmerk.donker{background:#1d1a17}
 .gidsmerk.donker img{width:96%;height:96%}
+.gidsmerk.breed{width:150px;border-radius:14px}
+.gidsmerk.breed img{width:86%;height:76%}
+.gakaart .galogo{width:150px;height:56px;object-fit:contain;padding:6px 10px;border-radius:8px}
 .gidsmerk .mono{margin:0!important;width:62px!important;height:62px!important;font-size:18px}
 .gidshero.info{min-height:220px}
 .gidsinfo{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;padding:0 28px 18px;font-size:13px;color:#e8dccd}
@@ -990,7 +993,7 @@ footer.voetmini .f18{padding-bottom:22px}
 .garij button.nee.on{background:var(--amber);border-color:var(--amber);color:#fff}
 .gakaart textarea{width:100%;min-height:44px;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-top:6px}
 .gastat{font-size:11px;color:var(--muted)}
-@media(max-width:700px){.gakaart{grid-template-columns:1fr}.gidshero-in{padding:20px 18px 12px}.gidsmerk{width:54px;height:54px}}
+@media(max-width:700px){.gakaart{grid-template-columns:1fr}.gidshero-in{padding:20px 18px 12px}.gidsmerk{width:54px;height:54px}.gidsmerk.breed{width:112px}.gidshero-in:has(.gidsmerk.breed){flex-direction:column;align-items:flex-start;gap:12px}}
 
 /* ===== 09-10c: whiskysoorten (VS) naast distilleerderijen ===== */
 .soortgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
@@ -2895,6 +2898,20 @@ function andereInfo(soort,huidig){
    Bestanden met "-wit." in de naam krijgen een donkere ondergrond. */
 var GIDSLOGO={"bottelaar-signatory-vintage":"beelden/merk/signatory-vintage-wit.png"};
 function logoKlas(src){return /-wit\./.test(src)?" donker":"";}
+/* Voorstellen (17 dec 2026): toestemming van de merkeigenaar is niet aangetoond. Ze staan in het beheer bij
+   Gidsen beoordelen en in de gids alleen op een lokale demo, nooit op de openbare site. Pas na toestemming
+   en akkoord naar GIDSLOGO. Spirit of Scotland heeft nog geen logo. */
+var GIDSLOGO_VOORSTEL={
+ "bottelaar-adelphi":{src:"beelden/merk/adelphi.svg",bg:"#162331",breed:1,bron:"https://www.adelphiselection.com/"},
+ "bottelaar-berry-bros-rudd":{src:"beelden/merk/berry-bros-rudd.svg",bg:"#ffffff",breed:1,bron:"https://www.bbr.com/"},
+ "bottelaar-boutique-y":{src:"beelden/merk/boutique-y.webp",bg:"#162331",breed:1,bron:"https://www.thatboutiqueywhiskycompany.com/"},
+ "bottelaar-coopers-choice":{src:"beelden/merk/coopers-choice.png",bg:"#ffffff",breed:1,bron:"https://www.vintagemaltwhisky.com/the-coopers-choice/"},
+ "bottelaar-duncan-taylor":{src:"beelden/merk/duncan-taylor.png",bg:"#ffffff",bron:"https://www.duncantaylor.com/"},
+ "bottelaar-infrequent-flyers":{src:"beelden/merk/infrequent-flyers.png",bg:"#162331",breed:1,bron:"https://alistairwalkerwhisky.com/products/"},
+ "bottelaar-living-souls":{src:"beelden/merk/living-souls.webp",bg:"#ffffff",breed:1,bron:"https://www.whiskysouls.com/"},
+ "bottelaar-single-malts-of-scotland":{src:"beelden/merk/single-malts-of-scotland.jpg",bg:"#ffffff",breed:1,bron:"https://www.velier.it/en/whisky/262-single-malts-of-scotland.html"}
+};
+var LOGO_CONCEPT=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function gidsFoto(gsoort,id){
  var g=gidsVan(gsoort,id),f=g&&g.beeld&&g.beeld.foto;
  if(f&&f.url)return {url:f.url,plek:(f.oms||"").split(/\s*[(;]/)[0],maker:f.maker||"",licentie:f.licentie||"",licentieUrl:f.licurl||f.pagina,bron:f.bron||"Wikimedia Commons",bronUrl:f.pagina,bewerking:"alleen verkleind",status:f.status==="goedgekeurd"?"goedgekeurd":"voorstel"};
@@ -2904,6 +2921,8 @@ function gidsFoto(gsoort,id){
 function gidsMerk(sel,it,idx){
  var k=(INGANG[sel]?INGANG[sel].gsoort:sel)+"-"+(it?it.id:"");
  if(GIDSLOGO[k])return '<div class="gidsmerk'+logoKlas(GIDSLOGO[k])+'"><img src="'+GIDSLOGO[k]+'" alt=""></div>';
+ var v=LOGO_CONCEPT&&GIDSLOGO_VOORSTEL[k];
+ if(v)return '<div class="gidsmerk'+(v.breed?' breed':'')+'" style="background:'+v.bg+'" title="Voorstel, nog geen toestemming"><img src="'+v.src+'" alt=""></div>';
  return it?'<div class="gidsmerk">'+mono(it,idx<0?0:idx,62)+'</div>':'';
 }
 function bronPop(gids,boven){
@@ -2944,7 +2963,8 @@ function vAdminGidsen(){
  +'<div class="dchips" style="margin-bottom:12px"><button class="dchip'+(GAF==="open"?' on':'')+'" onclick="GAF=\'open\';render()">Nog te beoordelen <u>'+(rijen.length-klaar)+'</u></button><button class="dchip'+(GAF==="alle"?' on':'')+'" onclick="GAF=\'alle\';render()">Alle <u>'+rijen.length+'</u></button></div>'
  +toon.map(function(r){
    var gids=gidsVan(r.g.gsoort,r.id),f=gidsFoto(r.g.gsoort,r.id),a=gaAnt(r.k),it=ingItem(r.s,r.id);
-   var logo=r.s==="bottelaar"?(GIDSLOGO[r.k]?rij(r.k,"logo","Logo",'<img src="'+GIDSLOGO[r.k]+'" style="height:44px;border-radius:8px'+(logoKlas(GIDSLOGO[r.k])?';background:#1d1a17':'')+'">'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
+   var logo=r.s==="bottelaar"?(GIDSLOGO[r.k]?rij(r.k,"logo","Logo",'<img class="galogo" src="'+GIDSLOGO[r.k]+'" alt=""'+(logoKlas(GIDSLOGO[r.k])?' style="background:#1d1a17"':'')+'>')
+    :GIDSLOGO_VOORSTEL[r.k]?rij(r.k,"logo","Logo",'<img class="galogo" src="'+GIDSLOGO_VOORSTEL[r.k].src+'" alt="" style="background:'+GIDSLOGO_VOORSTEL[r.k].bg+'"><span class="gastat">voorstel, toestemming merkeigenaar ontbreekt · <a href="'+GIDSLOGO_VOORSTEL[r.k].bron+'" target="_blank" rel="noopener">bron ↗</a></span>'):'<div class="garij"><span>Logo</span><span class="gastat">nog aan te leveren (merkeigenaar of importeur, met toestemming)</span></div>'):'';
    return '<div class="gakaart">'+(f?'<img src="'+f.url+'" alt="" loading="lazy">':'<div class="gageen">Nog geen vrije foto gevonden. Aanleveren?</div>')
    +'<div><div class="kicker" style="font-size:10px">'+r.g.gidsnaam+(it?' · '+it.n:'')+'</div><h4><a href="#/gids/'+r.g.gsoort+'/'+r.id+'" target="_blank" style="color:inherit">'+gids.t+' ↗</a></h4>'
    +'<div class="gastat">'+gids.lt+' min · '+gids.bronnen.length+' bronnen · '+gids.st+(f?' · foto: '+f.maker+', '+f.licentie:'')+(a&&a.oordeel?' · <b>oordeel: '+a.oordeel+'</b>':'')+'</div>'
