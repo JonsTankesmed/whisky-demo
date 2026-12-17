@@ -69,6 +69,7 @@ begin
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relname like 'ws%' and c.relkind in ('r','v','p','m')
       union all select 'storage.objects (ws-beelden)', 'storage.objects', 'r'
+      union all select 'storage.objects (ws-handleidingen)', 'storage.objects', 'r'
       order by 1
     loop
       select quote_ident(attname) into kol from pg_attribute
@@ -89,6 +90,8 @@ begin
             when 'invoegen' then $q$with x as (insert into storage.objects(bucket_id, name) values ('ws-beelden','toegangstest/x.txt') returning 1) select count(*) from x$q$
             when 'wijzigen' then $q$with x as (update storage.objects set name = name where bucket_id = 'ws-beelden' returning 1) select count(*) from x$q$
             else $q$with x as (delete from storage.objects where bucket_id = 'ws-beelden' returning 1) select count(*) from x$q$ end;
+          -- Handleidingvideo's: besloten. Een geldige naam, zodat een weigering van de rol komt.
+          if o.naam like '%ws-handleidingen%' then q := replace(replace(q, 'ws-beelden', 'ws-handleidingen'), 'toegangstest/x.txt', 'z.mp4'); end if;
         end if;
         rij := jsonb_build_object('soort', case o.kind when 'v' then 'view' else 'tabel' end, 'object', o.naam, 'actie', a);
         for i in 1..4 loop
@@ -103,7 +106,7 @@ begin
       select tablename::text as t, policyname::text as p, cmd::text as c, roles::text as r,
              coalesce(qual,'') as u, coalesce(with_check,'') as w
       from pg_policies where (schemaname = 'public' and tablename like 'ws%')
-         or (schemaname = 'storage' and (coalesce(qual,'')||coalesce(with_check,'')) like '%ws-beelden%')
+         or (schemaname = 'storage' and (coalesce(qual,'')||coalesce(with_check,'')) like '%ws-%')
       order by 1, 2
     loop
       uit := uit || jsonb_build_object('soort','beleid','object',o.t||'.'||o.p,'actie',o.c||' '||o.r,
@@ -242,6 +245,12 @@ with o as (
         when object like '%ws_feed%' then case when marketing like 'ok:%' then 'goed' else 'FOUT' end
         when object = 'select count(*) from public.ws_toegang' then case when marketing = 'ok:1' then 'goed' else 'FOUT' end
         when marketing = 'ok:0' or marketing like 'err:42501%' then 'goed' else 'FOUT' end
+      when object like '%ws-handleidingen%' then case
+        when (anon like 'ok:%' and anon <> 'ok:0') or (marketing like 'ok:%' and marketing <> 'ok:0') then 'FOUT'
+        when actie = 'lezen' then case when beheer ~ '^ok:[1-9]' and beoordelaar ~ '^ok:[1-9]' then 'goed' when beheer = 'ok:0' and beoordelaar = 'ok:0' then 'leeg' else 'FOUT' end
+        when beoordelaar like 'ok:%' and beoordelaar <> 'ok:0' then 'FOUT'
+        when actie = 'verwijderen' and beheer <> 'ok:0' then 'FOUT'
+        else 'goed' end
       when soort in ('tabel','view') then case
         when object = 'ws_toegang' and actie = 'lezen' and marketing <> 'ok:1' then 'FOUT'
         when anon like 'ok:%' and anon <> 'ok:0' and not exists (select 1 from ts_mag m where m.rol='anon' and m.object=u.object and m.actie=u.actie) then 'FOUT'

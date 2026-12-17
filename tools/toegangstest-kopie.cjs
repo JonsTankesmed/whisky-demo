@@ -1,5 +1,5 @@
 // Toegangstest op een wegwerpkopie, zodat er op de live database niets hoeft te gebeuren.
-//   node tools/toegangstest-kopie.cjs <projectref>
+//   node tools/toegangstest-kopie.cjs <projectref> [migratie.sql …]   (migraties eerst op de kopie uitvoeren)
 // 1. leest uit het project alleen de structuur van de ws_-objecten (kolommen, rechten, beleidsregels,
 //    functies, triggers); geen enkele rij
 // 2. bouwt die na in Docker (postgres:17) en zet in elke tabel één verzonnen rij
@@ -44,6 +44,7 @@ create extension pg_trgm with schema extensions; create extension unaccent with 
 alter database postgres set search_path = public, extensions; set search_path = public, extensions;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 grant usage on schema auth, storage, public, extensions to anon, authenticated, service_role;
@@ -60,7 +61,7 @@ grant select, insert, update, delete on storage.objects to anon, authenticated;
   const waarde = (c) => /\[\]$/.test(c.ty) ? "'{}'" : /^(bigint|integer|smallint|numeric)/.test(c.ty) ? "1" : { uuid: "gen_random_uuid()", jsonb: "'{}'", boolean: "true", date: "current_date", "timestamp with time zone": "now()", tsvector: "''" }[c.ty] || "'proef'";
   s = "";
   for (const t of tabs) { const c = t.cols.filter((x) => !x.gen); s += `insert into public.${id(t.t)} (${c.map((x) => id(x.n)).join(",")}) values (${c.map((x) => t.t === "ws_instellingen" && x.n === "sleutel" ? "'gtm_id'" : t.t === "ws_instellingen" && x.ty === "text" ? "null" : waarde(x)).join(",")});\n`; }
-  s += "insert into storage.objects(bucket_id,name) values ('ws-beelden','1.webp');\n";
+  s += "insert into storage.objects(bucket_id,name) values ('ws-beelden','1.webp'), ('ws-handleidingen','a.mp4');\n";
   for (const t of tabs) {
     for (const c of t.cols) if (c.d && !c.gen && !c.id) s += `alter table public.${id(t.t)} alter ${id(c.n)} set default ${c.d};\n`;
     for (const c of t.con || []) s += `alter table public.${id(t.t)} add constraint ${id(c.n)} ${c.d}${c.t === "c" && !/NOT VALID$/.test(c.d) ? " not valid" : ""};\n`;
@@ -74,6 +75,8 @@ grant select, insert, update, delete on storage.objects to anon, authenticated;
   for (const f of j.fn) { s += `revoke execute on function ${f.sig} from public;\n`; if (f.anon) s += `grant execute on function ${f.sig} to anon;\n`; if (f.auth) s += `grant execute on function ${f.sig} to authenticated;\n`; }
   for (const p of j.pol) s += `create policy ${id(p.policyname)} on ${id(p.schemaname)}.${id(p.tablename)} as ${p.permissive} for ${p.cmd} to ${[].concat(typeof p.roles === "string" ? p.roles.replace(/[{}]/g, "").split(",") : p.roles).join(",")}${p.qual ? ` using (${p.qual})` : ""}${p.with_check ? ` with check (${p.with_check})` : ""};\n`;
   moet(psql("set check_function_bodies=off;\n" + s), "rechten");
+
+  for (const m of process.argv.slice(3)) { moet(psql(fs.readFileSync(m, "utf8")), "migratie " + m); console.log("Op de kopie uitgevoerd: " + m); }
 
   const test = fs.readFileSync(path.join(__dirname, "toegangstest.sql"), "utf8");
   const rijen = (o) => o.split("\n").filter((r) => / \| /.test(r));
