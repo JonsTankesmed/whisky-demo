@@ -6,7 +6,7 @@
    is het blad alleen-lezen. Alleen de publieke sleutel wordt gebruikt (WS uit vragenlijst.js).
    Geen geheimen en geen handelscijfers in dit bestand. */
 var SP={stand:{},geladen:false,bezig:false,tabel:true,fout:"",bewaar:"",tab:"overzicht"};
-var SP_VERSIE="2 december 2026";
+var SP_VERSIE="17 december 2026";
 
 var SP_BLAD={
  kort:"De demo wordt een echte testsite. Die komt op een eigen, afgesloten plek op jouw naam: alleen wie jij toelaat, kan erbij. Daar testen we samen de hele site. Pas als jij tevreden bent, praten we over livegang.",
@@ -43,7 +43,7 @@ var SP_STAPPEN=[
   {id:"s-acc-abonnement",w:"samen",t:"De opslag op het betaalde abonnement zetten",wat:"Het betaalde abonnement van Supabase maakt elke dag een reservekopie en zet de opslag niet stil als hij even niet gebruikt wordt.",waarom:"In deze opslag staat al jouw werk van de afgelopen weken. Daar hoort een reservekopie onder. John loopt dit met je door."}
  ]},
  {k:"Nu, hier in het beheer",ic:"vink",t:"Dit kun je vandaag al doen. Het loopt naast de rest.",items:[
-  {id:"j-gidsen",w:"jack",t:"De 39 gidsen beoordelen",wat:"Per gids de tekst nalopen. Bij twaalf bottelaars staat ook een voorstel voor een logo.",waarom:"De gidsen zijn de inhoud van de site. We hebben alle open punten uitgezocht en de teksten daarna aangepast. Daarom vragen we ook Campbeltown en Highland opnieuw.",l:["gidsen","Naar Gidsen beoordelen"]},
+  {id:"j-gidsen",w:"jack",t:"De 39 gidsen beoordelen",wat:"Per gids de tekst nalopen. Bij de veertien bottelaars beoordeel je ook het logo.",waarom:"De gidsen zijn de inhoud van de site. We hebben alle open punten uitgezocht en de teksten daarna aangepast. Daarom vragen we ook Campbeltown en Highland opnieuw.",l:["gidsen","Naar Gidsen beoordelen"]},
   {id:"j-vragen",w:"jack",t:"Zeven nieuwe vragen beantwoorden",wat:"Ze gaan over de juridische teksten, de bannervakken, de foto's en logo's, het land bij twee merken en het testen.",waarom:"Met jouw antwoorden kunnen wij de volgende stappen zetten zonder te gokken.",l:["hiaten","Naar Vragen voor Jack"]},
   {id:"j-herkomst",w:"jack",t:"De laatste twee herkomstvragen",wat:"Bij twee stokerijen spreekt de winkel zichzelf tegen over het land.",waarom:"Dan is de lijst Herkomst helemaal rond.",l:["beoordeel","Naar Beoordelen"]},
   {id:"j-flessen",w:"jack",d:true,t:"Productteksten beoordelen",wat:"Ga door in je eigen tempo. De belangrijkste flessen staan vooraan.",waarom:"Elke fles die je beoordeelt, klopt straks op de site. Dit hoeft niet af te zijn vóór het testen.",l:["beoordeel","Naar Beoordelen"]}
@@ -72,7 +72,7 @@ var SP_STAPPEN=[
   {id:"w-testlijst",w:"wij",t:"Een testlijst maken",wat:"Een lijst van wat we samen nalopen: zoeken, filteren, een fles bekijken, bestellen, mobiel.",waarom:"Zo weten we allebei wanneer de site goed genoeg is."},
   {id:"j-boekhouder",w:"jack",t:"Je boekhouder één vraag stellen",wat:"Wat doet één testbestelling van € 0,01 met een creditnota met je factuurnummers en btw?",waarom:"We willen het afrekenen één keer echt proberen, zonder dat je administratie er last van heeft."},
   {id:"s-testbestelling",w:"samen",t:"Eén testbestelling doen",wat:"Met een verborgen testproduct van € 0,01. Pas na jouw akkoord en het antwoord van je boekhouder.",waarom:"Alleen zo zien we of bestellen van begin tot eind werkt."},
-  {id:"j-logos",w:"jack",t:"Twee logo's aanleveren",wat:"Van twee bottelaars vinden we geen bruikbaar logo, onder andere Adelphi. John belt je hierover.",waarom:"Een logo gebruiken we alleen als het van de eigenaar komt, met toestemming."},
+  {id:"j-logo-toestemming",w:"jack",t:"Toestemming voor de logo's doorgeven",wat:"Alle veertien bottelaarsgidsen hebben nu een logo. Laat bij Vragen voor Jack weten voor welke bottelaars je toestemming hebt, en of dat op papier of in een mail staat.",waarom:"Dan kunnen we het laten zien als een merk ernaar vraagt. Een logo zonder toestemming halen we weg."},
   {id:"s-akkoord",w:"samen",t:"Jouw oordeel: klaar voor livegang of niet",wat:"We lopen de testlijst na. Jij beslist.",waarom:"De site gaat pas naar buiten als jij dat wilt."}
  ]}
 ];
