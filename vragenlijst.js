@@ -244,7 +244,7 @@ function wsSyncBeoordeling(){
    HIATEN komt uit hiaten.js en wordt gemaakt uit 'Vragen voor Jack.json' in de kennisbank.
    Per vraag: id, c (thema), t (titel), v (de vraag), k (wat we weten), opties (keuzes of null = open vraag).
    Een gekozen optie staat in waarde.keuze; 'Weet ik niet' en 'Overslaan' in oordeel. */
-var HF={status:"open",cat:"",net:{}}; /* net: in deze sessie beantwoord; blijft zichtbaar tot een ander filter */
+var HF={status:"open",cat:"",net:{},adres:""}; /* net: in deze sessie beantwoord; blijft zichtbaar tot een ander filter */
 function hFilter(k,v){HF[k]=v;HF.net={};render();}
 function hAnt(id){return WS.ant["hiaten|"+id]||null;}
 function hKeuze(a){return a&&a.waarde&&a.waarde.keuze?a.waarde.keuze:null;}
@@ -271,6 +271,8 @@ function vAdminHiaten(){
  var alle=HIATEN.items;
  var gedaan=alle.filter(function(x){return hIsBeantwoord(hAnt(x.id));}).length;
  var cats=[];alle.forEach(function(x){if(cats.indexOf(x.c)<0)cats.push(x.c);});
+ /* #/admin/hiaten/<thema> opent de lijst op dat thema (reactieknop op de voorbeeldpagina) */
+ if(HF.adres!==location.hash){HF.adres=location.hash;var th=location.hash.split("/")[3];try{th=decodeURIComponent(th||"");}catch(e){th="";}if(cats.indexOf(th)>=0){HF.cat=th;HF.status="alle";}}
  var lijst=alle.filter(function(x){
   if(HF.cat&&x.c!==HF.cat)return false;
   var b=hIsBeantwoord(hAnt(x.id));
@@ -290,6 +292,7 @@ function vAdminHiaten(){
   return kop+'<div class="hrij'+(hIsBeantwoord(a)?" af":"")+'">'
    +'<div class="hkop"><span class="hnr">'+nr+'</span><b>'+wsH(x.t)+'</b></div>'
    +'<div class="hvraag">'+wsH(x.v)+'</div>'
+   +(x.link&&/^voorstellen\/[a-z0-9-]+\.html$/.test(x.link.u)?'<p style="margin:0 0 10px"><a href="'+x.link.u+'" target="_blank" rel="noopener" style="color:var(--amber);font-weight:600">'+wsH(x.link.t)+' →</a></p>':'')
    +(x.k&&x.k.length?'<ul class="hweet"><li class="hwkop">Wat we nu weten:</li>'+x.k.map(function(s){return '<li>'+wsH(s)+'</li>';}).join("")+'</ul>':'')
    +(x.vb&&x.vb.length?'<div style="display:grid;gap:10px;margin:0 0 12px;max-width:90ch">'+x.vb.map(function(v){return '<div style="border:1px solid var(--line);border-radius:8px;padding:10px 14px'+(v.nu?';background:rgba(0,0,0,.04)':'')+'">'+'<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px">'+wsH(v.l)+'</div>'+String(v.x||'').split('\n').map(function(r){return r?'<p style="font-size:14px;line-height:1.55;margin:0 0 6px">'+wsH(r)+'</p>':'';}).join('')+'</div>';}).join('')+'</div>':'')
    +'<div class="hkeuze">'+knoppen+'</div>'

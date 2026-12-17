@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<title>Voorstellen homepage Whiskysite</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Losse verbeelding voor overleg met Jack (17-12-2026). Geen onderdeel van de demo; niets hier is gekoppeld aan winkel, mandje of beheer. -->
+<style>
+:root{--bg:#fff;--bg2:#f7f3ee;--card2:#faf6f1;--amber:#8a1c26;--amber2:#6e141d;--text:#2b2118;--muted:#6f6458;--line:#e4dcd2;--red:#d62828;--grijs:#646d78;--serif:'Playfair Display',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5;padding-bottom:76px}
+body.kaal{padding-bottom:0}
+a{color:inherit;text-decoration:none}img{display:block;max-width:100%}button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;text-wrap:balance;font-variant-numeric:lining-nums}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:26px;padding:11px 22px;font-size:14px;font-weight:600;border:1px solid var(--amber);background:var(--amber);color:#fff;white-space:nowrap}
+.btn:hover{background:var(--amber2)}
+/* kop */
+.usp{background:var(--red);color:#fff;font-size:13px;font-weight:500}
+.usp .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:9px;padding-bottom:9px;white-space:nowrap;overflow:hidden}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.kop{display:flex;align-items:center;gap:24px;padding-top:12px;padding-bottom:12px}
+.kop .logo{flex:none}.kop .logo img{height:46px;width:auto}
+.kop nav{display:flex;gap:20px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;align-items:center}
+.kop nav>a:hover,.kop nav button:hover{color:var(--amber)}
+.kop .sale{color:var(--amber);font-weight:600}
+.zoek{flex:1;min-width:0;max-width:320px;margin-left:auto}
+.zoek input{width:100%;border:1px solid var(--line);border-radius:24px;padding:10px 18px;font:inherit;font-size:14px;color:var(--text)}
+.mand{border:1px solid var(--line);background:#fff;border-radius:24px;padding:9px 16px;font-size:13.5px;font-weight:600;white-space:nowrap}
+.sub{position:relative}.sub>button{background:none;border:0;font-weight:500}
+.sub>button:after{content:"";display:inline-block;width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:0 0 3px 7px}
+.sub>div{display:none;position:absolute;top:100%;left:-16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;min-width:220px;box-shadow:0 14px 34px rgba(60,35,15,.14)}
+.sub:hover>div,.sub:focus-within>div{display:block}
+.sub>div a{display:block;padding:9px 12px;border-radius:8px;color:var(--text)}.sub>div a:hover{background:var(--bg2)}
+.cat{background:var(--grijs);color:#fff;font-size:13.5px;font-weight:500;overflow-x:auto;scrollbar-width:none}
+.cat .wrap{display:flex;white-space:nowrap}.cat a{padding:10px 16px}.cat a:first-child{margin-left:-16px}.cat a:hover{background:rgba(255,255,255,.14)}
+.m1 .alleen2,.m2 .alleen1{display:none!important}
+.dt{background:#600063;color:#fff;border-radius:24px;padding:10px 17px;font-size:13.5px;font-weight:600;white-space:nowrap}.dt:hover{background:#4a004c}
+.mob .dtm{color:#600063;font-weight:600}
+.dranken{background:#f5eff6;border:1px solid #e0d5e3;border-radius:16px;padding:20px 26px;display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap}.dranken h2{font-size:23px}.dranken p{font-size:14px;color:var(--muted);margin-top:2px}.dranken .chips{margin-left:auto}.dranken .chips a{background:#fff;border:1px solid #e0d5e3;border-radius:24px;padding:9px 17px;font-size:14px;font-weight:600;color:#600063}.dranken .chips a:hover{border-color:#600063}
+.menuknop,.mob{display:none}
+#smaak{scroll-margin-top:70px}
+.hulp{background:radial-gradient(500px 260px at 90% -10%,rgba(138,28,38,.1),transparent),var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;justify-content:center}
+.hulp h2{font-size:21px}.hulp h2 a:hover{color:var(--amber)}.hulp p{font-size:13.5px;color:var(--muted);margin:3px 0 10px}.hulp .chips{gap:6px}.hulp .chips button{padding:6px 12px;font-size:13px}
+/* banners */
+.ban{position:relative;display:flex;overflow:hidden;border-radius:16px;color:#fff;background:#2b1d12;isolation:isolate}
+.ban>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.ban:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(25,15,8,.84),rgba(25,15,8,.45) 60%,rgba(25,15,8,.12))}
+.ban .in{align-self:flex-end;padding:28px 30px;max-width:520px}
+.ban h2{font-size:34px}.ban p{font-size:15px;margin:6px 0 16px;opacity:.94}
+.ban small{position:absolute;right:10px;top:8px;font-size:10px;opacity:.75;text-shadow:0 1px 2px #000}
+.ban.klein>img{object-position:50% 85%}.ban.klein .in{padding:16px 20px}.ban.klein h2{font-size:21px}.ban.klein p{font-size:13.5px;margin:3px 0 0}
+.ban.strook{aspect-ratio:5/1}.strook .in{align-self:center;display:flex;align-items:center;gap:34px;max-width:none;width:100%;justify-content:space-between;padding:20px 34px}
+.strook p{margin:4px 0 0}.strook h2{font-size:30px}
+/* secties */
+section{padding:34px 0 0}
+section.top{padding-top:22px}section.dicht{padding-top:22px}
+.sh{display:flex;align-items:baseline;gap:16px;margin-bottom:14px}.sh h2{font-size:27px}.sh a{margin-left:auto;font-size:14px;font-weight:600;color:var(--amber);white-space:nowrap}
+.rij{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.fles{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;background:#fff;position:relative}
+.fles:hover{border-color:#cdb9a4;box-shadow:0 8px 22px rgba(60,35,15,.09)}
+.fles .f{background:linear-gradient(#f9f5f0,#efe7dc);height:190px;display:grid;place-items:center;padding:12px}
+.fles .f img{height:166px;width:100%;object-fit:contain;mix-blend-mode:multiply}
+.fles .t{padding:13px 15px 15px;display:flex;flex-direction:column;flex:1}
+.fles b{font-size:14.5px;font-weight:600;line-height:1.35}.fles .m{font-size:12.5px;color:var(--muted);margin:3px 0 10px}
+.prijs{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.prijs strong{font-family:var(--serif);font-size:20px;font-variant-numeric:lining-nums}.prijs s{color:var(--muted);font-size:13.5px}
+.fles .koop{margin-top:10px;width:100%;padding:9px 8px;font-size:13.5px}
+.lab{position:absolute;left:11px;top:11px;background:var(--amber);color:#fff;border-radius:20px;font-size:12px;font-weight:600;padding:3px 10px;z-index:1}.lab.n{background:#37804a}
+.compact .f{height:150px}.compact .f img{height:130px}
+/* smaak */
+.smaak{background:radial-gradient(900px 420px at 80% -10%,rgba(138,28,38,.06),transparent),var(--bg2);border:1px solid var(--line);border-radius:20px;padding:28px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:center}
+.smaak h2{font-size:31px}.smaak h2 em{font-style:normal;color:var(--amber)}.smaak>div>p{color:var(--muted);font-size:14.5px;margin:10px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:24px;padding:9px 17px;font-size:14px;font-weight:600}
+.chips button:hover{border-color:var(--amber)}.chips button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#fff}
+.smaak .rij{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.snel{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:14px}.snel b{font-family:var(--serif);font-size:16px}.snel a{color:var(--amber);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}
+/* A */
+.mozaiek{display:grid;grid-template-columns:2.06fr 1fr;gap:16px}.mozaiek>.ban:first-child{grid-row:span 2;aspect-ratio:2/1}
+/* C */
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:24px;background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px}
+.duo .ban{aspect-ratio:2/1}.duo .rij{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.verhaal{padding:16px 4px 0;font-size:14.5px}.verhaal a{color:var(--amber);font-weight:600}
+.leestip{background:var(--card2);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.leestip img{height:190px;width:100%;object-fit:cover}.leestip div{padding:14px 16px 16px;display:flex;flex-direction:column;flex:1}.leestip span{font-size:12.5px;color:var(--muted)}.leestip h3{font-size:18px;margin:4px 0 12px}.leestip a{margin-top:auto;color:var(--amber);font-weight:600;font-size:14px}
+/* ontdek */
+.weten{display:grid;grid-template-columns:1.25fr 1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:40px 0 46px}
+.weten>div{padding:26px 28px}.weten>div+div{border-left:1px solid var(--line)}.weten>div:first-child{padding-left:0}
+.weten h2{font-size:26px}.weten h3{font-size:19px}.weten p{font-size:14.5px;color:var(--muted);margin:8px 0 12px}.weten a{color:var(--amber);font-weight:600;font-size:14px;margin-right:16px}
+/* uitleg */
+.uitleg{display:none;background:#fff8e6;border:1px solid #e3c98c;color:#4e3a10;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:12px}
+.metuitleg .uitleg{display:block}
+/* bedieningsbalk */
+#bed{position:fixed;left:0;right:0;bottom:0;background:#221a14;color:#f5ede4;z-index:50;display:flex;align-items:center;gap:10px 22px;padding:11px 20px;font-size:13px;flex-wrap:wrap}
+#bed div{display:flex;align-items:center;gap:4px;flex-wrap:wrap}#bed div>span{opacity:.75;margin-right:6px}
+#bed button{background:none;border:1px solid #57483b;border-radius:8px;padding:7px 12px;font-weight:600;color:#f5ede4}#bed button:hover{background:#3a2e25}#bed button[aria-pressed=true]{background:#f5ede4;color:#221a14}
+#bed .reactie{background:var(--amber);color:#fff;border-radius:8px;padding:8px 16px;font-weight:600}#bed .reactie:hover{background:#a12631}
+.kaal #bed{display:none}
+#tel{display:none;background:#e9e3db;padding:26px 0}#tel iframe{display:block;margin:0 auto;width:390px;height:780px;border:9px solid #221a14;border-radius:34px;background:#fff;box-sizing:content-box}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#221a14;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}#toast.aan{opacity:1}
+/* maatblad */
+.mb{padding-top:36px;padding-bottom:50px}.mb h1{font-size:36px}.mb>p{max-width:66ch;margin:10px 0 26px;color:var(--muted)}
+.mb h2{font-size:24px;margin:38px 0 6px}.mb p.reg{max-width:70ch;margin:0 0 14px;font-size:15px}
+.vlak{position:relative;background:repeating-linear-gradient(45deg,#efe6da 0 12px,#f6efe6 12px 24px);border:1px solid #cbb89f;border-radius:10px;overflow:hidden;font-size:13.5px}
+.vlak>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.veilig{position:absolute;border:2px dashed var(--amber);background:rgba(255,255,255,.66);display:grid;place-items:center;text-align:center;font-weight:600;padding:6px}
+.vlak.vol .veilig{background:none;color:#fff;text-shadow:0 1px 4px #000}
+.proef{margin:12px 0 0;font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.proef label{font-weight:600}
+.tabelbak{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14.5px}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.mb ul{padding-left:20px;max-width:70ch}.mb li{margin:6px 0}
+@media(max-width:1200px){.kop{gap:16px}.kop nav{gap:15px}.zoek input{padding:10px 14px}}
+@media(max-width:1080px){.mob.open{display:block;border-top:1px solid var(--line);padding:6px 24px 12px}.mob a{display:block;padding:11px 0;font-weight:500;border-bottom:1px solid var(--line)}.mob a:last-child{border:0}.kop nav{display:none}.menuknop{display:block;background:none;border:1px solid var(--line);border-radius:24px;padding:9px 14px;font-size:13.5px;font-weight:600}.zoek{margin-left:0}.smaak{grid-template-columns:1fr}.duo{grid-template-columns:1fr}}
+@media(max-width:760px){
+ #bed{flex-wrap:nowrap;overflow-x:auto;padding:9px 12px;scrollbar-width:none}#bed div{flex-wrap:nowrap;flex:none}#bed button,#bed .reactie{white-space:nowrap;flex:none}#bed .reactie{order:-1}#bed [data-zet=tel],#bed div:has([data-zet=tel]){display:none}
+ .kop .dt{display:none}.dranken{padding:18px 16px}.dranken .chips{margin-left:0}
+ .cat{display:none}#smaak{scroll-margin-top:112px}.mob.open{padding:6px 16px 12px}.hulp{padding:12px}.hulp h2{font-size:17px}.hulp p{display:none}.hulp .chips{margin-top:10px}.hulp .chips button{padding:6px 10px;font-size:12.5px}
+ .wrap{padding-left:16px;padding-right:16px}.usp .wrap{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;gap:26px;font-size:12.5px}
+ .kop{flex-wrap:wrap;gap:10px}.kop .logo{margin-right:auto}.kop .logo img{height:36px}.zoek{order:9;flex-basis:100%;max-width:none}
+ section{padding-top:28px}section.top{padding-top:14px}.sh h2{font-size:23px}
+ .rij,.smaak .rij,.duo .rij{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:12px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+ .rij>*{flex:0 0 46%;scroll-snap-align:start;scroll-margin-left:16px}.rij>.leestip{flex-basis:70%}
+ .fles .f{height:150px}.fles .f img{height:130px}
+ .mozaiek{grid-template-columns:1fr 1fr;gap:10px}.mozaiek>.ban:first-child{grid-column:span 2;grid-row:auto}.mozaiek .klein{aspect-ratio:1/1}.ban.klein .in{padding:12px}.ban.klein h2{font-size:17px}.ban.klein p{display:none}
+ .ban h2{font-size:24px}.ban .in{padding:16px 18px}.ban p{font-size:14px;margin:4px 0 10px}.ban small{font-size:9px}
+ .ban.strook{aspect-ratio:2/1}.strook .in{flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:10px;align-self:flex-end;padding:16px 18px}.strook h2{font-size:23px}.strook p{margin:4px 0 0}
+ .smaak,.duo{padding:18px 16px;margin:0 -16px;border-radius:0;border-left:0;border-right:0}.smaak>*,.duo>*{min-width:0}.smaak h2{font-size:26px}
+ .weten{grid-template-columns:1fr}.weten>div{padding:20px 0}.weten>div+div{border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body class="m1">
+<div id="pag"></div>
+<div id="tel"></div>
+<div id="toast" role="status"></div>
+<div id="bed"></div>
+<script>
+var IMG="../beelden/p/",SB="https://fbtsezpjutzhvjodexpa.supabase.co/storage/v1/object/public/ws-beelden/";
+/* id: [naam, herkomst, prijs, van-prijs]. Prijzen van de aanbiedingen: homepage whiskysite.nl 17-12-2026; overige: catalogus van de demo. */
+var F={
+"8337331":["Craigellachie 13 Years Old","Speyside · 46%",36.99,47.99],"6635340":["Glenfiddich 15 Years Old","Speyside · 40%",49.99,64.99],
+"6635319":["Bunnahabhain 12 Years Old","Islay · 46,3%",39.99,49.99],"115083262":["Ledaig Rioja Cask Finish","Island · 46,3%",29.99,38.99],
+"130217203":["Macallan 15 Years Old Double Cask","Speyside · 43%",119.99,149.99],"130154624":["Royal Brackla 12 Years Old","Highland · 46%",44.99,58.99],
+"6635288":["Aberfeldy 12 Years Old","Highland · 40%",29.99,38.99],"21014102":["The Deveron 12 Years Old","Schotland · 40%",24.99,32.99],
+"163973917":["Suntory Toki Black","Japan · 43%",37.99],"163954116":["Kavalan 8 Years Old Peated Single Cask","Taiwan · 53,2%",169.99],
+"163954070":["Ninkasi The Flow","Frankrijk · 46%",46.99],"163953923":["Bache Gabrielsen Tourbe Peated","Frankrijk · 46%",46.99],
+"163952679":["Bus Bourbon Aged","Nederland · 46%",59.99],"163952199":["Mars Maltage Cosmo Wine Cask Finish","Japan · 43%",79.99],
+"163951843":["Hatozaki Pure Malt","Japan · 46%",49.99],"163952178":["Mars Komagatake IPA Cask Finish 2023","Japan · 52%",159.99],
+"6635523":["Ardbeg Uigeadail","Islay · 54,2%",74.99],"163566180":["Port Askaig Oloroso Sherry Cask","Schotland · 50,5%",59.99],
+"163938824":["Glenfiddich 18 Years Old Port Cask","Speyside · 43%",94.99],"163665907":["Kanosuke Sherry Casks Vatted","Japan · 48%",89.99],"163891818":["Macallan Harmony Fresh Coconut","Speyside · 46,3%",139.99],
+"163612780":["Glendronach Venetian Room","Highland · 46%",74.99],"163665987":["The Lakes Signature","Engeland · 47%",59.99],"163612526":["Edradour 12 Years Old Cask Strength","Highland · 58%",77.99],
+"163694892":["Benriach 10 Years Old 2014 North Star","Speyside · 53,5%",74.99],"163527094":["The Dalmore 17 Years Old","Highland · 42%",199.99],"163665855":["Kanosuke Double Distillery","Japan · 53%",94.99]};
+var ANDERBEELD={"130217203":SB+"130217203.webp"};
+var AANB=["8337331","6635340","6635319","115083262","130217203","130154624","6635288","21014102"];
+var NIEUW=["163973917","163954070","163952679","163954116","163951843","163953923","163952199","163952178"];
+var SMAAK={Rokerig:["6635523","115083262","163566180"],Zoet:["163938824","163665907","163891818"],Fruitig:["163612780","163665987","163612526"],Kruidig:["163694892","163527094","163665855"]};
+var W="https://upload.wikimedia.org/wikipedia/commons/thumb/";
+var FOTO={vaten:[W+"4/43/Whisky_casks_at_Dallas_Dhu.jpg/1280px-Whisky_casks_at_Dallas_Dhu.jpg","Nilfanion, CC BY-SA 3.0"],
+pakhuis:[W+"f/f7/Balgray_Bond%2C_whisky_barrels%2C_Barrmill%2C_Ayrshire.JPG/1280px-Balgray_Bond%2C_whisky_barrels%2C_Barrmill%2C_Ayrshire.JPG","Roger Griffith, publiek domein"],
+japan:[W+"7/77/Suntory_Yamazaki_Distillery01.jpg/1280px-Suntory_Yamazaki_Distillery01.jpg","Motokoka, CC BY-SA 4.0"],
+kust:[W+"6/60/00_1448_Gairloch_-_Schottland.jpg/1920px-00_1448_Gairloch_-_Schottland.jpg","W. Bulach, CC BY-SA 4.0"]};
+var q=new URLSearchParams(location.search),S={v:q.get("v")||"A",m:q.get("m")||"1",u:q.get("u")==="1",tel:false,smaak:"Rokerig",h:q.get("h")||"0",t:q.get("t")||"0"},KAAL=q.get("kaal")==="1";
+var EIGEN=KAAL&&parent!==window&&parent.EIGEN?parent.EIGEN:{};
+function eur(n){return "€ "+n.toFixed(2).replace(".",",");}
+function uit(t){return '<div class="uitleg">'+t+'</div>';}
+function fles(id,o){var p=F[id],pct=p[3]?Math.floor((1-p[2]/p[3])*100):0;
+ return '<article class="fles">'+(pct?'<span class="lab">'+pct+'% korting</span>':o.nieuw?'<span class="lab n">Nieuw</span>':'')
+ +'<div class="f"><img src="'+(ANDERBEELD[id]||IMG+id+".webp")+'" alt=""></div><div class="t"><b>'+p[0]+'</b><span class="m">'+p[1]+'</span>'
+ +'<div class="prijs"><strong>'+eur(p[2])+'</strong>'+(p[3]?'<s>'+eur(p[3])+'</s>':'')+'</div><button class="btn koop" data-t="Hier gaat de fles in het mandje">In winkelwagen</button></div></article>';}
+function rij(ids,o){o=o||{};return '<div class="rij '+(o.c||"")+'">'+ids.map(function(i){return i.charAt(0)==="<"?i:fles(i,o);}).join("")+'</div>';}
+/* maat: "groot" (2:1) of "strook" (5:1); een eigen beeld uit het maatblad vervangt de foto */
+function ban(maat,k,foto,t,p,knop){var e=EIGEN[maat],f=FOTO[foto];
+ return '<a href="#" class="ban '+k+'" data-t="Hier opent de actiepagina"><img src="'+(e||f[0])+'" alt=""><div class="in"><div><h2>'+t+'</h2>'+(p?'<p>'+p+'</p>':'')+'</div>'
+ +(k==="klein"?'':'<span class="btn">'+knop+'</span>')+'</div>'+(e?'':'<small>Foto: '+f[1]+'</small>')+'</a>';}
+function sec(kop,link,inh,u,k){return '<section class="'+(k||"")+'"><div class="wrap">'+(u?uit(u):'')+'<div class="sh"><h2>'+kop+'</h2><a href="#" data-t="Hier opent het volledige overzicht">'+link+'</a></div>'+inh+'</div></section>';}
+function kop(){return '<div class="usp"><div class="wrap"><span>Hulp nodig? 071-5236054</span><span>Zorgvuldig verpakt</span><span>Dagelijks nieuwe flessen</span><span>Proef eerst: 1.400+ samples</span></div></div>'
+ +'<header><div class="wrap kop"><a class="logo" href="#"><img src="https://cdn.webshopapp.com/shops/39103/themes/174509/v/313276/assets/logo.png?20201102112951" alt="Whiskysite.nl"></a>'
+ +'<nav class="alleen2" aria-label="Hoofdmenu"><a href="#">Home</a><a href="#" data-naar="smaak">Help mij kiezen</a><a href="#">Collectie</a><a href="#">Kaart</a><a href="#">Inspiratie</a><a href="#">Festival</a></nav>'
+ +'<nav class="alleen1" aria-label="Hoofdmenu"><a href="#" class="sale">Aanbiedingen</a><span class="sub"><button>Whisky</button><div><a href="#">Scotch Whisky</a><a href="#">Overige Whisky Landen</a><a href="#">Independent Bottlers</a><a href="#">Rare &amp; Old</a><a href="#">Alle whisky</a></div></span><a href="#">Samples</a><a href="#" data-naar="smaak">Help mij kiezen</a><span class="sub"><button>Ontdekken</button><div><a href="#">Whiskykaart</a><a href="#">Gidsen en inspiratie</a><a href="#">Whisky in Leiden</a></div></span></nav>'
+ +'<div class="zoek"><input type="search" aria-label="Zoeken" placeholder="Zoeken"></div><a href="#" class="dt" data-t="Hier ga je naar De Druiventuin">Andere dranken</a><button class="menuknop" aria-expanded="false">Menu</button><button class="mand" data-t="Hier opent het mandje">Mandje (0)</button></div>'
+ +'<div class="mob"><a href="#">Aanbiedingen</a><a href="#">Whisky</a><a href="#">Samples</a><a href="#" data-naar="smaak">Help mij kiezen</a><a href="#">Ontdekken</a><a href="#" class="dtm" data-t="Hier ga je naar De Druiventuin">Andere dranken</a></div>'
+ +'<div class="cat alleen2"><div class="wrap"><a href="#">Aanbiedingen</a><a href="#">Whisky Samples</a><a href="#">Scotch Whisky</a><a href="#">Overige Whisky Landen</a><a href="#">Independent Bottlers</a><a href="#">Rare &amp; Old</a></div></div></header>';}
+function smaak(){return '<section id="smaak"><div class="wrap">'+uit('<b>Van tekst naar fles.</b> Eén klik op een smaak geeft meteen drie flessen met prijs en koopknop. Wie niet weet wat hij zoekt, staat zo toch bij een product.')
+ +'<div class="smaak"><div><h2>Ontdek <em>jouw</em> perfecte whisky</h2><p>Kies een smaak en zie meteen drie flessen die daarbij passen.</p><div class="chips">'
+ +Object.keys(SMAAK).map(function(s){return '<button data-smaak="'+s+'" aria-pressed="'+(s===S.smaak)+'">'+s+'</button>';}).join("")+'</div></div>'
+ +rij(SMAAK[S.smaak],{c:"compact"})+'</div><div class="snel"><b>Waar ben je naar op zoek?</b><a href="#">Onder € 50</a><a href="#">Voor beginners</a><a href="#">Cadeau</a><a href="#">Rare &amp; Old</a><a href="#">Samples</a></div></div></section>';}
+function hulp(){return '<div class="hulp"><h2><a href="#" data-naar="smaak">Help mij kiezen</a></h2><p>Waar houd je van?</p><div class="chips">'+Object.keys(SMAAK).map(function(s){return '<button data-naar="smaak" data-kies="'+s+'">'+s+'</button>';}).join("")+'</div></div>';}
+function thema(){return '<div class="duo"><div>'+ban("groot","","japan","Nieuw uit Japan","Net binnengekomen","Bekijk de flessen")+'<div class="verhaal">Komt elke Japanse whisky echt uit Japan? <a href="#">Lees de gids</a></div></div>'+rij(["163973917","163951843","163952199"],{nieuw:1,c:"compact"})+'</div>';}
+function dranken(){return '<section><div class="wrap">'+uit('<b>De andere dranken</b> houden hun eigen winkel, De Druiventuin. De paarse knop staat altijd bovenaan, deze rij vangt bezoekers op die doorscrollen.')+'<div class="dranken"><div><h2>Ook voor andere dranken</h2><p>In onze winkel De Druiventuin</p></div><div class="chips">'+["Wijn","Rum","Gin","Cognac","Vodka","Alles bekijken"].map(function(d){return '<a href="#" data-t="Hier ga je naar De Druiventuin">'+d+'</a>';}).join("")+'</div></div></div></section>';}
+function weten(){return dranken()+'<div class="wrap" style="padding-top:34px">'+uit('<b>De encyclopedie blijft.</b> Vaste plek onderaan elke opbouw. Gidsen en kaart staan ook in het menu.')+'<div class="weten" style="margin-top:0"><div><h2>Alles over whisky</h2><p>Lees hoe een whisky aan zijn smaak komt, waar hij vandaan komt en wat er op het etiket staat.</p><a href="#">Alle gidsen</a></div><div><h3>Whiskykaart</h3><p>Zoek een distilleerderij op de kaart en bekijk de flessen die wij ervan hebben.</p><a href="#">Open de kaart</a></div><div><h3>Streken en landen</h3><p>Van Islay tot Japan: de regels, de stijl en de flessen.</p><a href="#">Islay</a><a href="#">Speyside</a><a href="#">Japan</a></div></div></div>';}
+function cadeau(u){return '<section><div class="wrap">'+(u?uit(u):'')+ban("strook","strook","kust","Op zoek naar een cadeau?","Meer dan 100 cadeauartikelen voor de whiskyliefhebber","Bekijk de cadeaus")+'</div></section>';}
+var V={
+A:function(){return '<section class="top"><div class="wrap">'+uit('<b>Voorkeur van John.</b> Vertrouwd voor jou en je klanten: de banners staan bovenaan, zoals nu. Ze wisselen niet meer, dus elke actie blijft zichtbaar.')
+ +'<div class="mozaiek">'+ban("groot","","vaten","Kerstaanbiedingen","Voor ieder wat wils, zolang de voorraad strekt","Bekijk de aanbiedingen")+ban("groot","klein","pakhuis","1.400+ samples","Proef eerst, koop daarna de fles")+(S.h==="1"?hulp():ban("groot","klein","japan","Nieuw uit Japan","Net binnengekomen"))+'</div></div></section>'
+ +sec("Aanbevolen","Bekijk alles",rij(AANB),"Acht flessen over de volle breedte, met de korting direct leesbaar.")
+ +(S.t==="1"?'<section id="thema"><div class="wrap">'+uit("<b>Actie met verhaal, alleen als jij dat wilt.</b> Zet dit blok aan om één actie extra uit te lichten: een banner, drie flessen en een gids die erbij past. Staat er niets klaar, dan is het blok weg en schuift de pagina aan.")+thema()+'</div></section>':'')+smaak()
+ +cadeau("Tweede bannerplek, net als nu op whiskysite.nl: boven Nieuw binnen.")
+ +sec("Nieuw binnen","Bekijk alles",rij(NIEUW,{nieuw:1}))+weten();},
+B:function(){return '<section class="top"><div class="wrap">'+uit("<b>Eén lage banner</b> met de belangrijkste actie. Daardoor staan de eerste flessen al op het eerste scherm.")+ban("strook","strook","vaten","Kerstaanbiedingen","Voor ieder wat wils, zolang de voorraad strekt","Bekijk de aanbiedingen")+'</div></section>'
+ +sec("Nu in de aanbieding","Alle aanbiedingen",rij(AANB,{c:"compact"}),"Product voorop: prijs, korting en koopknop zonder scrollen.","dicht")+smaak()
+ +cadeau("Tweede bannerplek, in dezelfde maat als de bovenste. Voor deze opbouw is dus maar één bannerformaat nodig.")
+ +sec("Nieuw binnen","Bekijk alles",rij(NIEUW,{nieuw:1}))+weten();},
+C:function(){return '<section class="top"><div class="wrap">'+uit("<b>Banner, flessen en gids in één blok.</b> Een thema verkoopt en legt uit tegelijk. Dit vraagt per actie iets meer werk: een banner, drie flessen en een gids kiezen.")
+ +thema()+'</div></section>'
+ +sec("Nu in de aanbieding","Alle aanbiedingen",rij(AANB.slice(0,7).concat(['<aside class="leestip"><img src="'+FOTO.kust[0]+'" alt=""><div><span>Gids bij deze flessen</span><h3>Highland: de grootste whiskyregio</h3><a href="#">Lees de gids</a></div></aside>'])),"Tussen de flessen staat één gids die bij de selectie past.")
+ +smaak()+cadeau()+sec("Nieuw binnen","Bekijk alles",rij(NIEUW,{nieuw:1}))+weten();},
+M:function(){return '<div class="wrap mb"><h1>Maatblad banners</h1><p>Twee formaten zijn genoeg voor alle plekken in de drie voorstellen. De maten zijn voorlopig tot de opbouw gekozen is.</p>'
+ +'<h2>Groot: 1600 × 800 pixels</h2><p class="reg">Verhouding 2:1. Voor de banners bovenaan in voorstel A en de actie met verhaal in A en C. Houd het onderwerp in het midden: op de telefoon worden de kleine banners vierkant.</p>'+vlak("groot","2/1","left:25%;right:25%;top:0;bottom:0","Veilig vlak<br>800 × 800")
+ +'<h2>Strook: 2400 × 480 pixels</h2><p class="reg">Verhouding 5:1. Voor de lage banner bovenaan in voorstel B en de banner boven Nieuw binnen. Op de telefoon blijft alleen het middelste deel over.</p>'+vlak("strook","5/1","left:30%;right:30%;top:0;bottom:0","Veilig vlak<br>960 × 480")
+ +'<h2>Afspraken voor het bestand</h2><ul><li>JPG of WebP, liefst onder 400 kB, zodat de pagina snel opent.</li><li>Geen tekst in het beeld. De titel, de regel en de knop vul je in bij de actie. De site zet ze over het beeld, ook op de telefoon.</li><li>De tekst komt links. Houd die kant rustig.</li><li>Alleen beeld waarvoor toestemming is, met de naam van de maker erbij.</li></ul>'
+ +'<h2>Passen de huidige banners?</h2><div class="tabelbak"><table><tr><th>Nu op whiskysite.nl</th><th>Formaat</th><th>In de nieuwe opbouw</th></tr><tr><td>Wisselende banner</td><td>1290 × 600</td><td>Bruikbaar als Groot, er valt een smalle rand aan de zijkanten weg</td></tr><tr><td>Liggende banner links</td><td>900 × 450</td><td>Juiste verhouding, groot genoeg voor de kleine banners</td></tr><tr><td>Liggende banner rechts</td><td>1840 × 854</td><td>Bruikbaar als Groot, er valt een smalle rand aan de zijkanten weg</td></tr><tr><td>Vierkante banner</td><td>1254 × 1254</td><td>Opnieuw uitsnijden, de helft van de hoogte valt weg</td></tr><tr><td>Strook</td><td>Bestaat nog niet</td><td>Nieuw te maken</td></tr></table></div></div>';}};
+function vlak(k,r,st,t){var e=EIGEN[k];return '<div class="vlak'+(e?" vol":"")+'" style="aspect-ratio:'+r+'">'+(e?'<img src="'+e+'" alt="">':'')+'<div class="veilig" style="'+st+'"><span>'+t+'</span></div></div>'
+ +'<div class="proef"><label for="up-'+k+'">Probeer een eigen beeld</label><input type="file" id="up-'+k+'" data-up="'+k+'" accept="image/*"><span>'+(EIGEN[k+"_t"]||"Het beeld blijft op deze computer en verdwijnt als je de pagina herlaadt.")+'</span></div>';}
+function teken(){
+ document.body.className="m"+S.m+(S.u?" metuitleg":"")+(KAAL?" kaal":"");
+ var tel=S.tel&&!KAAL&&S.v!=="M",P=document.getElementById("pag"),T=document.getElementById("tel");
+ P.style.display=tel?"none":"";T.style.display=tel?"block":"none";
+ T.innerHTML=tel?'<iframe title="Telefoonweergave" src="?kaal=1&v='+S.v+'&m='+S.m+'&h='+S.h+'&t='+S.t+'&u='+(S.u?1:0)+'"></iframe>':'';
+ P.innerHTML=tel?"":(S.v==="M"?"":kop())+V[S.v]();
+ function k(a,w,t){return '<button data-zet="'+a+'" data-w="'+w+'" aria-pressed="'+(String(S[a])===String(w))+'">'+t+'</button>';}
+ document.getElementById("bed").innerHTML='<div><span>Voorstel</span>'+k("v","A","A Vertrouwd (voorkeur John)")+k("v","B","B Product voorop")+k("v","C","C Actie met verhaal")+'</div>'+(S.v==="A"?'<div><span>Blok rechtsonder</span>'+k("h","0","Actie")+k("h","1","Help mij kiezen")+'</div><div><span>Actie met verhaal</span>'+k("t","0","Uit")+k("t","1","Aan")+'</div>':'')+'<div><span>Menu</span>'+k("m","1","Eén regel")+k("m","2","Twee regels")+'</div><div><span>Scherm</span>'+k("tel",false,"Computer")+k("tel",true,"Telefoon")+'</div><div>'+k("u",true,"Uitleg")+k("v","M","Maatblad")+'</div><a class="reactie" href="../index.html#/admin/hiaten/Homepage" target="_blank" rel="noopener">Geef je reactie</a>';
+}
+document.addEventListener("click",function(e){
+ var b=e.target.closest("[data-zet]");
+ if(b){var a=b.dataset.zet,w=b.dataset.w;if(a==="u")S.u=!S.u;else S[a]=a==="tel"?w==="true":w;teken();if(a==="v"||a==="tel")scrollTo(0,0);if(a==="t"&&w==="1"&&!S.tel)document.getElementById("thema").scrollIntoView({block:"center"});return;}
+ var n=e.target.closest("[data-naar]");if(n){e.preventDefault();if(n.dataset.kies)kies(n.dataset.kies);naarSmaak();return;}
+ if(e.target.closest(".menuknop")){var o=document.querySelector(".mob").classList.toggle("open");e.target.closest(".menuknop").setAttribute("aria-expanded",o);return;}
+ var s=e.target.closest("[data-smaak]");
+ if(s){kies(s.dataset.smaak);document.querySelector('[data-smaak="'+S.smaak+'"]').focus({preventScroll:true});return;}
+ if(e.target.closest(".reactie"))return;
+ var l=e.target.closest("a,[data-t]");if(l){e.preventDefault();meld(l.dataset.t||"Voorbeeld: deze link werkt nog niet");}
+});
+function kies(s){S.smaak=s;document.getElementById("smaak").outerHTML=smaak();}
+function naarSmaak(){var m=document.querySelector(".mob");if(m)m.classList.remove("open");var b=document.querySelector(".menuknop");if(b)b.setAttribute("aria-expanded","false");document.getElementById("smaak").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});}
+var mt;function meld(t){var x=document.getElementById("toast");x.textContent=t;x.className="aan";clearTimeout(mt);mt=setTimeout(function(){x.className="";},1800);}
+document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.up,f=e.target.files&&e.target.files[0];if(!k||!f)return;
+ var u=URL.createObjectURL(f),i=new Image();
+ i.onload=function(){var d=k==="groot"?[1600,800]:[2400,480],r=i.naturalWidth/i.naturalHeight,doel=d[0]/d[1],t=i.naturalWidth+" × "+i.naturalHeight+": ";
+  t+=Math.abs(r/doel-1)<.1?"de verhouding past":"er valt "+(r>doel?"links en rechts":"boven en onder")+" een deel weg";
+  if(i.naturalWidth<d[0]*.75)t+=", en het beeld is aan de kleine kant";
+  if(f.size>400*1024)t+=". Het bestand is "+Math.round(f.size/1024)+" kB, liever onder 400 kB";
+  EIGEN[k]=u;EIGEN[k+"_t"]=t+". Bekijk het nu in de voorstellen.";teken();};
+ i.onerror=function(){meld("Dit bestand is geen leesbaar beeld");};i.src=u;});
+teken();
+</script>
+</body>
+</html>
