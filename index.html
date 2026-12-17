@@ -954,8 +954,8 @@ footer.voetmini .f18{padding-bottom:22px}
 .gidsmerk img{width:78%;height:78%;object-fit:contain}
 .gidsmerk.donker{background:#1d1a17}
 .gidsmerk.donker img{width:96%;height:96%}
-.gidsmerk.breed{width:150px;border-radius:14px}
-.gidsmerk.breed img{width:86%;height:76%}
+.gidsmerk.breed{width:150px;border-radius:14px;grid-template:100% / 100%}
+.gidsmerk.breed img{width:88%;height:84%}
 .gakaart .galogo{width:150px;height:56px;object-fit:contain;padding:6px 10px;border-radius:8px}
 .gidsmerk .mono{margin:0!important;width:62px!important;height:62px!important;font-size:18px}
 .gidshero.info{min-height:220px}
@@ -2900,7 +2900,7 @@ var GIDSLOGO={"bottelaar-signatory-vintage":"beelden/merk/signatory-vintage-wit.
 function logoKlas(src){return /-wit\./.test(src)?" donker":"";}
 /* Voorstellen (17 dec 2026): toestemming van de merkeigenaar is niet aangetoond. Ze staan in het beheer bij
    Gidsen beoordelen en in de gids alleen op een lokale demo, nooit op de openbare site. Pas na toestemming
-   en akkoord naar GIDSLOGO. Spirit of Scotland heeft nog geen logo. */
+   en akkoord naar GIDSLOGO. Spirit of Scotland: beeldmerk uit het merkenregister (Speymalt, Gordon & MacPhail). */
 var GIDSLOGO_VOORSTEL={
  "bottelaar-adelphi":{src:"beelden/merk/adelphi.svg",bg:"#162331",breed:1,bron:"https://www.adelphiselection.com/"},
  "bottelaar-berry-bros-rudd":{src:"beelden/merk/berry-bros-rudd.svg",bg:"#ffffff",breed:1,bron:"https://www.bbr.com/"},
@@ -2909,7 +2909,12 @@ var GIDSLOGO_VOORSTEL={
  "bottelaar-duncan-taylor":{src:"beelden/merk/duncan-taylor.png",bg:"#ffffff",bron:"https://www.duncantaylor.com/"},
  "bottelaar-infrequent-flyers":{src:"beelden/merk/infrequent-flyers.png",bg:"#162331",breed:1,bron:"https://alistairwalkerwhisky.com/products/"},
  "bottelaar-living-souls":{src:"beelden/merk/living-souls.webp",bg:"#ffffff",breed:1,bron:"https://www.whiskysouls.com/"},
- "bottelaar-single-malts-of-scotland":{src:"beelden/merk/single-malts-of-scotland.jpg",bg:"#ffffff",breed:1,bron:"https://www.velier.it/en/whisky/262-single-malts-of-scotland.html"}
+ "bottelaar-single-malts-of-scotland":{src:"beelden/merk/single-malts-of-scotland.jpg",bg:"#ffffff",breed:1,bron:"https://www.velier.it/en/whisky/262-single-malts-of-scotland.html"},
+ "bottelaar-blackadder":{src:"beelden/merk/blackadder.png",bg:"#162331",breed:1,bron:"https://blackadder.com/"},
+ "bottelaar-douglas-laing":{src:"beelden/merk/douglas-laing.png",bg:"#ffffff",breed:1,bron:"https://corporate.douglaslaing.com/"},
+ "bottelaar-hart-brothers":{src:"beelden/merk/hart-brothers.png",bg:"#162331",breed:1,bron:"https://hartbrothers.co.uk/"},
+ "bottelaar-spirit-of-scotland":{src:"beelden/merk/spirit-of-scotland.png",bg:"#ffffff",breed:1,bron:"https://tsdr.uspto.gov/#caseNumber=79432347&caseType=SERIAL_NO&searchType=statusSearch"},
+ "bottelaar-the-maltman":{src:"beelden/merk/the-maltman.png",bg:"#162331",breed:1,bron:"https://www.meadowsideblending.com/"}
 };
 var LOGO_CONCEPT=/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function gidsFoto(gsoort,id){
