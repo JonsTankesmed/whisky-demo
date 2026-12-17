@@ -123,13 +123,16 @@ module.exports = async function neemOp({ letter, start, verberg = "#gate,#pass,.
   const knip = Math.max(0, kaartOp === undefined ? schat : kaartOp - slot - 80);
   console.log("knip op " + (knip / 1000).toFixed(2) + " s (schatting " + (schat / 1000).toFixed(2) + " s)");
   tijden.forEach(t => { t.start -= nul; t.eind -= nul; });
-  /* Omzetten en daarna helemaal afspelen; een beschadigd bestand (kwam voor op 16-12) wordt opnieuw gemaakt. */
+  /* Omzetten en daarna helemaal afspelen. Soms staat er een blok nullen (256 kB of een veelvoud) in het
+     geschreven bestand; oorzaak onbekend. Daarom elke poging onder een nieuwe naam, en pas een gaaf bestand krijgt de echte naam. */
   const ffmpegGaaf = (args, uit) => {
-    for (let k = 0; k < 4; k++) {
-      const a = spawnSync("ffmpeg", [...args, uit], { encoding: "utf8" });
-      const b = a.status === 0 && spawnSync("ffmpeg", ["-v", "error", "-i", uit, "-map", "0:v", "-map", "0:a?", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1e8 });
-      if (b && b.status === 0 && !b.stderr.trim()) return;
+    for (let k = 1; k <= 6; k++) {
+      const proef = uit.replace(/\.mp4$/, `.poging${k}.mp4`);
+      const a = spawnSync("ffmpeg", [...args, proef], { encoding: "utf8" });
+      const b = a.status === 0 && spawnSync("ffmpeg", ["-v", "error", "-i", proef, "-map", "0:v", "-map", "0:a?", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1e8 });
+      if (b && b.status === 0 && !b.stderr.trim()) { fs.renameSync(proef, uit); return; }
       console.log("omzetting beschadigd, opnieuw: " + path.basename(uit) + " — " + String((a.error && a.error.message) || (a.status !== 0 && (a.status + " " + a.stderr)) || b.stderr).trim().split("\n")[0].slice(0, 160));
+      fs.rmSync(proef, { force: true });
     }
     throw new Error("geen gaaf bestand: " + uit);
   };
