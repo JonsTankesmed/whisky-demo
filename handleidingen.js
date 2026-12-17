@@ -19,7 +19,10 @@ var HL={best:null,bezig:false,fout:"",voor:null,open:null,url:"",vtt:"",laadt:fa
 
 function hlMag(){return !!(WS.sb&&WS.gebruiker)&&(WS.rol==="beheer"||WS.rol==="beoordelaar");}
 function hlBak(){return WS.sb.storage.from(HL_BAK);}
-function hlSluit(her){if(HL.vtt)URL.revokeObjectURL(HL.vtt);HL.open=null;HL.url="";HL.vtt="";HL.laadt=false;if(her)wsHerteken();}
+/* Een video die uit beeld verdwijnt laadt anders door en houdt een verbinding bezet; na een paar stuks start de volgende niet. */
+function hlLos(){[HL.vid,document.querySelector("video[data-hl]")].forEach(function(v){if(v&&v.hasAttribute("src")){v.pause();v.removeAttribute("src");v.load();}});HL.vid=null;}
+window.addEventListener("hashchange",function(){if(!/^#\/admin\/handleidingen/.test(location.hash))hlLos();});
+function hlSluit(her){hlLos();if(HL.vtt)URL.revokeObjectURL(HL.vtt);HL.open=null;HL.url="";HL.vtt="";HL.laadt=false;if(her)wsHerteken();}
 function hlLaad(){
  if(HL.bezig||!hlMag())return;
  var wie=WS.gebruiker.id;HL.bezig=true;HL.fout="";HL.voor=wie;
@@ -92,11 +95,12 @@ function hlKaart(h){
    :open?'<button class="btn btn-g btn-s" onclick="hlSluit(true)">Sluiten</button>'
    :'<button class="btn btn-a btn-s" onclick="hlOpen(\''+h.n+'\')" aria-label="Bekijk: '+wsH(h.t)+'">Bekijken</button>')+'</div>'
   +(open?(HL.laadt?'<p style="color:var(--muted);margin-top:12px">Video laden…</p>'
-   :'<video controls autoplay playsinline preload="metadata" src="'+wsH(HL.url)+'" style="display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:12px">'
+   :'<video data-hl onloadstart="HL.vid=this" controls autoplay playsinline preload="metadata" src="'+wsH(HL.url)+'" style="display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;margin-top:12px">'
     +(HL.vtt?'<track kind="subtitles" srclang="nl" label="Nederlands" src="'+wsH(HL.vtt)+'" default>':'')+'</video>'):'')
   +'</div>';
 }
 function vAdminHandleidingen(){
+ hlLos();
  var kop='<h3 style="font-size:20px;margin-bottom:6px">Handleidingen</h3>'
   +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;max-width:72ch">Korte video\'s over hoe de site en het beheer werken. Begin bij de eerste, of kies wat je nu nodig hebt.</p>';
  if(typeof WS==="undefined")return kop+'<p>De opslag kon niet worden geladen.</p>';
