@@ -4179,6 +4179,7 @@ function vAdminBeoordeel(){
 var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
  {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["nieuw","Nieuwe flessen"],["documenten","Documenten"],["handleidingen","Handleidingen"],["gidsen","Gidsen beoordelen"],["sommelier","Sommelier"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
+ {k:"Voorbeelden",c:"bouw",t:"ontwerpen om te bekijken, openen in een nieuw tabblad",items:[["voorstellen/homepage.html","Homepage: drie voorstellen ↗","nieuw"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
  {k:"Winkel",c:"echt",t:"Lightspeed; schrijven alleen per regel",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["samples","Samples"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
  {k:"Vindbaarheid",c:"bouw",t:"SEO en Google, voorbereiding",items:[["seo","SEO-teksten"],["verwijzingen","Verwijzingen"],["meten","Meten"],["downloads","Downloads"]]}
@@ -4302,6 +4303,7 @@ function vAdminStart(){
    var t=bz.filter(function(x){return x.k===so[0];}),g=t.filter(function(x){return BSLT[x.id];}).length,p=t.length?Math.round(g/t.length*100):0;
    return '<a class="ov-soort" href="#/admin/beoordeel" onclick="BFILTER=\''+so[0]+'\'"><span>'+so[1]+'</span><em>'+nl(g)+' / '+nl(t.length)+'</em><i><b style="width:'+Math.max(p,g?3:0)+'%"></b></i></a>';}).join("")
  +(bz.filter(function(x){return x.k==="vat"||x.k==="turf";}).length?'<p style="margin-top:6px">Vat en turf kun je per stapel in één keer overnemen.</p>':'')+'</div>'
+ +'<div class="ov-taak"><a href="voorstellen/homepage.html" target="_blank" rel="noopener">Homepage: drie voorstellen ↗</a><p>Voorbeelden voor de nieuwe homepage, op de computer en de telefoon. Opent in een nieuw tabblad. Je reactie geef je onder Vragen voor Jack, thema Homepage.</p></div>'
  +'<div class="ov-taak"><a href="#/admin/beeld">Beeldvoorstellen →</a><p>Foto\'s voor de streekpagina\'s goedkeuren of afwijzen.</p></div>'
  +'<div class="ov-taak"><a href="#/admin/beeldtool">Beeldtool →</a><p>Productfoto\'s vrijmaken en op vaste hoogte zetten.</p></div>'
  +'<div class="ov-taak"><a href="#/admin/seo" onclick="if(typeof VB!==\'undefined\'){VB.wacht=true;VB.soort=\'\';}">Vindbaarheid →</a><p>SEO-teksten en verwijzingen van Dennis (2ndchapter) goedkeuren of afwijzen.</p></div></div>'
@@ -4395,7 +4397,7 @@ function vAdmin(rt){
  var band=ADMBAND[sub]?'<div class="'+ADMBAND[sub][0]+'band">'+ADMBAND[sub][1]+'</div>':'';
  var zij=ADMGROEP.filter(function(g){return !mkt||g.k==="Vindbaarheid";}).map(function(g){
   return (g.k?'<div class="agrp"><i class="dot '+g.c+'"></i>'+g.k+'</div><div class="agrt">'+g.t+'</div>':'')
-  +g.items.map(function(s){return '<a href="#/admin/'+s[0]+'" class="'+(sub===s[0]?"act ":"")+(g.c==="mock"?"mock":"")+'">'+s[1]+'</a>';}).join("");
+  +g.items.map(function(s){if(s[2]==="nieuw")return '<a href="'+s[0]+'" target="_blank" rel="noopener">'+s[1]+'</a>';return '<a href="#/admin/'+s[0]+'" class="'+(sub===s[0]?"act ":"")+(g.c==="mock"?"mock":"")+'">'+s[1]+'</a>';}).join("");
  }).join("");
  return '<section><div class="wrap"><div class="kicker">Demo — beheeromgeving</div><h2>Beheer <span style="font-size:13px;color:var(--muted);font-family:var(--sans);font-weight:400">groen werkt met echte gegevens · goud is de stand van de bouw</span></h2>'
  +'<div class="adm"><div class="adm-side">'+zij+'</div>'
