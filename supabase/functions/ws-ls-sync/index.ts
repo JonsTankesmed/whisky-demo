@@ -41,6 +41,9 @@ const FACET_CATEGORIEEN = [
   1037697, 1037923, 1037925, 1036277, 1050138, 1037926, 1050382, 1050383, // whisky (scope)
   1049935, 1038788, 1049892, 1037698, 1049864, 1038666, 1083750,         // streek
   1038088, 11040918,                                                      // onafh. botteling, nieuw toegevoegd
+  // v11 (18-12-2026): rum en gin, voor de drankomgevingen in de demo (ws-dranken leest alleen
+  // naam, merk, prijs, foto en url van deze flessen; besluit John 18-12-2026).
+  1038383, 1038389,                                                       // rum, gin
 ];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const env = (n: string) => (Deno.env.get("WS_" + n) ?? Deno.env.get(n) ?? "").trim();
