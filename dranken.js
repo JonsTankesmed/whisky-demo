@@ -289,3 +289,66 @@ document.addEventListener("DOMContentLoaded",function(){
   var d=vis.find(function(x){return x.naam===c;});if(d)return drNaarDrank(null,d.slug);return oud(c);};}
 });
 function drNaarDrank(ev,slug){location.hash="#/dranken/"+slug;if(typeof window.dtClose==="function")window.dtClose(ev);}
+
+/* Champagnebellen onder de knop "Andere dranken" (wens John 18-12-2026).
+   Een klik op de knop laat bellen opborrelen met de dranken. Een drank met een eigen omgeving
+   (zichtbaar in DRANKEN) gaat naar #/dranken/<slug>; de rest opent De Druiventuin op die categorie.
+   Wordt gin later zichtbaar, dan gaat de gin-bel vanzelf naar #/dranken/gin.
+   CSS en bellen worden pas bij de eerste klik gemaakt: geen extra laadtijd voor de whiskykant. */
+var DR_BELLEN=["Rum","Gin","Champagne","Rode wijn","Witte wijn","Cognac","Vodka","Port & Sherry","Likeur"];
+function drBelCss(){if(document.getElementById("drBelCss"))return;var s=document.createElement("style");s.id="drBelCss";
+ s.textContent=
+  '#drBel{position:fixed;inset:0;z-index:1150;background:rgba(40,0,45,.3);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .25s}'
+ +'#drBel.op{opacity:1}'
+ +'#drBel .drbwolk{position:fixed;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 4px;width:360px;max-width:calc(100vw - 16px);padding:6px 0 2px}'
+ +'#drBel .drb{--d:84px;width:var(--d);height:var(--d);border-radius:50%;border:none;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;'
+ +'font-family:inherit;font-weight:600;font-size:13px;line-height:1.1;color:#3a0040;'
+ +'background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.98) 0 9%,rgba(255,255,255,.55) 15%,rgba(255,250,232,.82) 42%,var(--t,rgba(233,206,140,.7)) 78%,rgba(201,162,74,.95) 100%);'
+ +'box-shadow:inset 0 -6px 14px rgba(150,110,30,.28),inset 0 3px 6px rgba(255,255,255,.7),0 6px 18px rgba(96,0,99,.22);'
+ +'opacity:0;transform:translateY(70px) scale(.15);animation:drbOp .62s cubic-bezier(.2,1.5,.45,1) forwards,drbZweef 3.2s ease-in-out infinite alternate;animation-delay:var(--w,0s),calc(var(--w,0s) + .62s)}'
+ +'#drBel .drb:hover,#drBel .drb:focus-visible{outline:none;box-shadow:inset 0 -6px 14px rgba(150,110,30,.28),inset 0 3px 6px rgba(255,255,255,.7),0 0 0 3px #e8c547,0 8px 22px rgba(96,0,99,.3)}'
+ +'#drBel .drb small{display:block;margin-top:3px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7a4a00}'
+ +'#drBel .drb.groot{--d:112px;font-size:16px}'
+ +'#drBel .drb.weg{animation:drbKnap .32s ease-out forwards!important}'
+ +'#drBel .drbal{flex-basis:100%;display:flex;justify-content:center;margin-top:6px;opacity:0;animation:drbOp .5s ease-out forwards;animation-delay:.55s}'
+ +'#drBel .drbal button{border:none;border-radius:20px;padding:8px 16px;background:#600063;color:#fff;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(96,0,99,.35)}'
+ +'#drBel .fz{position:fixed;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(232,197,71,.55));opacity:0;animation:drbFz var(--t) ease-out forwards;animation-delay:var(--w)}'
+ +'@keyframes drbOp{to{opacity:1;transform:translateY(0) scale(1)}}'
+ +'@keyframes drbZweef{from{translate:0 0}to{translate:0 -6px}}'
+ +'@keyframes drbKnap{to{opacity:0;transform:scale(1.45)}}'
+ +'@keyframes drbFz{0%{opacity:0;transform:translateY(0)}15%{opacity:.9}100%{opacity:0;transform:translateY(var(--h))}}'
+ +'@media (prefers-reduced-motion:reduce){#drBel .drb,#drBel .drbal{animation:none;opacity:1;transform:none}#drBel .fz{display:none}}'
+ +'@media (max-width:600px){#drBel .drb{--d:76px;font-size:12px}#drBel .drb.groot{--d:100px;font-size:15px}}';
+ document.head.appendChild(s);}
+function drBelDicht(){var b=document.getElementById("drBel");if(!b)return;b.classList.remove("op");
+ var k=document.querySelector(".dt-switch");if(k)k.setAttribute("aria-expanded","false");
+ document.removeEventListener("keydown",drBelToets);setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b);},250);}
+function drBelToets(e){if(e.key==="Escape")drBelDicht();}
+function drBelOpen(ev){
+ if(ev){ev.preventDefault();ev.stopPropagation();}
+ if(document.getElementById("drBel")){drBelDicht();return;}
+ drBelCss();var knop=ev&&ev.currentTarget||document.querySelector(".dt-switch"),r=knop.getBoundingClientRect();
+ var eigen={};DRANKEN.forEach(function(d){if(d.zichtbaar)eigen[d.naam]=d;});
+ var w=document.createElement("div");w.id="drBel";w.setAttribute("role","dialog");w.setAttribute("aria-label","Andere dranken");
+ var h='<div class="drbwolk" role="menu">';
+ DR_BELLEN.forEach(function(n,i){var d=eigen[n];
+  h+='<button type="button" role="menuitem" class="drb'+(d?' groot':'')+'" data-n="'+drE(n)+'" style="--w:'+(i*0.06).toFixed(2)+'s;margin-top:'+[0,14,4,18,2,12,6,16,0][i%9]+'px'+(d?';--t:'+d.kleur+'55':'')+'">'
+   +drE(n)+(d?'<small>Nieuw</small>':'')+'</button>';});
+ h+='<div class="drbal"><button type="button" data-n="">Alles in De Druiventuin →</button></div></div>';
+ for(var i=0;i<14;i++){var s=4+Math.round(Math.random()*7);
+  h+='<i class="fz" style="--s:'+s+'px;--t:'+(1.1+Math.random()*1.2).toFixed(2)+'s;--w:'+(Math.random()*0.5).toFixed(2)+'s;--h:'+(-60-Math.random()*120).toFixed(0)+'px;left:'+(r.left+r.width/2-30+Math.random()*60).toFixed(0)+'px;top:'+(r.bottom+20+Math.random()*140).toFixed(0)+'px"></i>';}
+ w.innerHTML=h;document.body.appendChild(w);
+ var wolk=w.querySelector(".drbwolk"),bw=wolk.offsetWidth,links=Math.min(Math.max(8,r.right-bw),innerWidth-bw-8);
+ wolk.style.top=(r.bottom+10)+"px";wolk.style.left=links+"px";
+ requestAnimationFrame(function(){w.classList.add("op");});
+ knop.setAttribute("aria-expanded","true");document.addEventListener("keydown",drBelToets);
+ var eerste=w.querySelector(".drb");if(eerste)eerste.focus({preventScroll:true});
+ w.addEventListener("click",function(e){var b=e.target.closest("button[data-n]");if(!b){drBelDicht();return;}
+  var n=b.getAttribute("data-n"),d=eigen[n];b.classList.add("weg");
+  setTimeout(function(){drBelDicht();
+   if(d){location.hash="#/dranken/"+d.slug;return;}
+   if(typeof window.dtOpen==="function"){window.dtOpen({currentTarget:b});if(n)setTimeout(function(){window.dtSetCat(n);},500);}},240);});
+}
+document.addEventListener("DOMContentLoaded",function(){var k=document.querySelector(".dt-switch");if(!k)return;
+ k.removeAttribute("onclick");k.setAttribute("aria-haspopup","true");k.setAttribute("aria-expanded","false");
+ k.title="Onze andere dranken: rum, gin, wijn, champagne en meer";k.addEventListener("click",drBelOpen);});
