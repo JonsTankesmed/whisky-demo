@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <!-- Losse verbeelding voor overleg met Jack (17-12-2026, bijgewerkt 22-12-2026 naar zijn antwoorden). Geen onderdeel van de demo; niets hier is gekoppeld aan winkel, mandje of beheer. -->
 <style>
-:root{--bg:#fff;--bg2:#f7f3ee;--card2:#faf6f1;--amber:#8a1c26;--amber2:#6e141d;--text:#2b2118;--muted:#6f6458;--line:#e4dcd2;--red:#d62828;--grijs:#646d78;--serif:'Playfair Display',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
+:root{--bg:#fff;--bg2:#f7f3ee;--card2:#faf6f1;--amber:#8a1c26;--amber2:#6e141d;--text:#2b2118;--muted:#6f6458;--line:#e4dcd2;--red:#d62828;--grijs:#646d78;--paars:#600063;--serif:'Playfair Display',Georgia,serif;--sans:'Inter',system-ui,sans-serif}
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.5;padding-bottom:76px}
 body.kaal{padding-bottom:0}
@@ -37,7 +37,8 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 .sub>div a{display:block;padding:9px 12px;border-radius:8px;color:var(--text)}.sub>div a:hover{background:var(--bg2)}
 .cat{background:var(--grijs);color:#fff;font-size:13.5px;font-weight:500;overflow-x:auto;scrollbar-width:none}
 .cat .wrap{display:flex;white-space:nowrap}.cat a{padding:10px 11px}.cat a:first-child{margin-left:-11px}.cat a:hover{background:rgba(255,255,255,.14)}
-.cat .ad{margin-left:auto;background:#fff;color:var(--amber);font-weight:700}.cat .ad:hover{background:var(--bg2)}
+.cat .ad{margin-left:auto;background:var(--paars);color:#fff;font-weight:700}.cat .ad:hover{background:#4a004c}.cat.paars{background:var(--paars)}
+@media(max-width:760px){header:has(.cat.paars){border-bottom:4px solid var(--paars)}}
 .cat .terug{font-weight:700}.cat [aria-current]{background:rgba(255,255,255,.2)}
 .vol .wrap{flex-wrap:wrap}.cat.vol a{padding:8px 13px;margin-left:0}.cat.vol .wrap{padding-left:11px}
 .adbox{position:absolute;right:0;top:100%;z-index:5;display:none;grid-template-columns:1fr 1fr;width:360px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:0 0 12px 12px;box-shadow:0 14px 34px rgba(60,35,15,.14)}
@@ -45,7 +46,7 @@ header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0
 @media(min-width:1081px) and (max-width:1250px){.cat{font-size:12.5px}.cat a{padding:10px 7px}.cat a:first-child{margin-left:-7px}}
 @media(min-width:1081px){.cat{overflow:visible}.adhouder{position:relative;margin-left:auto;display:flex}.adhouder:hover .adbox,.adhouder:focus-within .adbox{display:grid}}
 @media(max-width:1080px){.adhouder{display:contents}.cat .ad{order:-1;margin:0}.cat a:first-child{margin-left:0}}
-.mob .dtm{color:var(--amber);font-weight:600}
+.mob .dtm{color:var(--paars);font-weight:600}.mob .naarw{color:var(--amber);font-weight:600}
 .dranken{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px 26px;display:flex;align-items:center;gap:14px 30px;flex-wrap:wrap}.dranken h2{font-size:23px}.dranken p{font-size:14px;color:var(--muted);margin-top:2px}.dranken .chips{margin-left:auto}
 .tegels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
 .tegels button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 8px 11px;font-size:14px;font-weight:600}.tegels button:hover{border-color:var(--amber)}.tegels button[aria-pressed=true]{border-color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber);color:var(--amber)}
@@ -205,12 +206,12 @@ function dls(){return SOORT.map(function(d){return dl(d);}).join("");}
 /* menu 1 = voorstel: whisky in de balk, de rest onder "Andere dranken"; menu 2 = alles in één balk, zoals nu */
 function balk(){
  if(S.m==="2")return '<div class="cat vol"><nav class="wrap" aria-label="Categorieën">'+los(WHISKY)+dl("","Spirit Aanbiedingen")+dls()+los(EXTRA)+'</nav></div>';
- if(S.v==="D")return '<div class="cat"><nav class="wrap" aria-label="Andere dranken"><a href="#" class="terug" data-zet="v" data-w="A">Naar whisky</a>'+dl("","Aanbiedingen")+dls()+'</nav></div>';
+ if(S.v==="D")return '<div class="cat paars"><nav class="wrap" aria-label="Andere dranken"><a href="#" class="terug" data-zet="v" data-w="A">Naar whisky</a>'+dl("","Aanbiedingen")+dls()+'</nav></div>';
  return '<div class="cat"><nav class="wrap" aria-label="Categorieën">'+los(WHISKY.concat(EXTRA))+'<span class="adhouder">'+dl("","Andere dranken","ad")+'<span class="adbox">'+dl("","Aanbiedingen","heel")+dls()+'</span></span></nav></div>';}
 function mobiel(){
  var o='<a href="#" data-naar="smaak">Help mij kiezen</a><a href="#">Whiskykaart</a><a href="#">Gidsen</a>';
  if(S.m==="2")return los(WHISKY)+dl("","Spirit Aanbiedingen")+dls()+los(EXTRA)+o;
- if(S.v==="D")return '<a href="#" class="dtm" data-zet="v" data-w="A">Naar whisky</a>'+dl("","Aanbiedingen")+dls();
+ if(S.v==="D")return '<a href="#" class="naarw" data-zet="v" data-w="A">Naar whisky</a>'+dl("","Aanbiedingen")+dls();
  return los(WHISKY)+dl("","Andere dranken","dtm")+los(EXTRA)+o;}
 function kop(){return '<div class="usp"><div class="wrap"><span>Hulp nodig? 071-5236054</span><span>Zorgvuldig verpakt</span><span>Dagelijks nieuwe flessen</span><span>Proef eerst: 1.400+ samples</span></div></div>'
  +'<header><div class="wrap kop"><a class="logo" href="#" data-zet="v" data-w="A"><img src="https://cdn.webshopapp.com/shops/39103/themes/174509/v/313276/assets/logo.png?20201102112951" alt="Whiskysite.nl"></a>'
@@ -232,7 +233,7 @@ A:function(){return '<section class="top"><div class="wrap">'+uit('<b>Jouw keuze
  +smaak()
  +twee(ban("groot","","kust","Op zoek naar een cadeau?","Meer dan 100 cadeauartikelen","Bekijk de cadeaus"),ban("groot","","jura","Rare &amp; Old","Bijzondere en oude flessen","Bekijk de flessen"),"<b>Twee kleine banners in plaats van de cadeaubanner.</b> Je vult ze allebei zelf: beeld, titel, regel en knop. Wat hier staat is een voorbeeld.")
  +sec("Nieuw binnen","Bekijk alles",rij(NIEUW,{nieuw:1}))+weten();},
-D:function(){var d=S.d;return '<section class="top"><div class="wrap">'+uit('<b>Voorstel van John: alles wat geen whisky is, op een eigen pagina.</b> Het blijft whiskysite.nl, met dezelfde layout en hetzelfde mandje. Het menu Andere dranken heeft de categorieën van je huidige site. De homepage blijft zo van de whisky.')
+D:function(){var d=S.d;return '<section class="top"><div class="wrap">'+uit('<b>Voorstel van John: alles wat geen whisky is, op een eigen pagina.</b> Het blijft whiskysite.nl, met dezelfde layout en hetzelfde mandje. Alleen de menubalk is paars, zodat je ziet dat je bij de andere dranken bent. Het menu Andere dranken heeft de categorieën van je huidige site. De homepage blijft zo van de whisky.')
  +(d?'':'<div class="mozaiek">'+ban("groot","","kelder","Andere dranken","Van wijn en rum tot cognac en gin","Bekijk de aanbiedingen")+ban("groot","klein","wijngaard","Wijnen","Rood, wit, mousserend en port")+ban("groot","klein","rum","Rum","Voor puur en voor cocktails")+'</div>')+'</div></section>'
  +'<section class="'+(d?"dicht":"")+'"'+(d?' style="padding-top:0"':'')+'><div class="wrap">'+uit("<b>Kiezen per drank.</b> Klik op een drank en de flessen eronder veranderen mee.")+'<div class="sh"><h2>Kies je drank</h2>'+(d?'<a href="#" data-drank="">Toon alle dranken</a>':'')+'</div>'+tegels()+'</div></section><div id="lijst">'
  +(d?sec(d,"Alle flessen",rij(DRANK[d],{c:"blok"}),"Vier flessen als voorbeeld. Op de echte pagina staan hier alle flessen, met filters op prijs, merk en land.")
