@@ -10,6 +10,10 @@
    Al het andere is "twijfel" (een mens kiest) of "geen". Een fles krijgt dus nooit stilzwijgend
    de proefnotities van een andere.
 
+   Uitzondering (27 december 2026): draagt het winkelproduct in Data_03 het nummer uit de echte
+   winkel (eigen import in de testwinkel), dan beslist dat nummer, mits de titel gelijk is. Zo
+   blijven ook flessen bestelbaar waarvan de titel vaker voorkomt.
+
    Werkt in de browser en in Node (tools/koppeltoets.js). Leest alleen; schrijft nergens heen. */
 (function(root){
  var STOP={the:1,years:1,year:1,old:1,yo:1,jaar:1,jr:1,ltr:1,liter:1,cl:1,ml:1,l:1,sample:1,x:1};
@@ -72,6 +76,16 @@
   if(!opties.zonderNummer&&zelf&&ix.opId[zelf])
    return{kennis_id:zelf,zekerheid:"zeker",score:1,reden:"zelfde nummer",kandidaten:[]};
   var k=lees(prod.titel),merk=plat(prod.merk);
+  /* Testwinkel: bij een eigen import staat het nummer uit de echte winkel in Data_03 (prod.controle).
+     Dat nummer beslist, ook als dezelfde titel vaker voorkomt. De titel moet wel dezelfde fles
+     beschrijven; anders is het een geval om na te kijken en telt het niet mee. */
+  var c=opties.zonderControle?"":String(prod.controle==null?"":prod.controle).trim();
+  if(c&&ix.opId[c]&&!(opties.zonder&&c===opties.zonder)){
+   var doel=ix.opId[c],kd=[{id:doel.id,naam:doel.naam,score:1}];
+   if(k.sleutel===doel.k.sleutel&&!botst(k,doel.k))
+    return{kennis_id:c,zekerheid:"zeker",score:1,reden:"nummer uit Data_03, titel gelijk",kandidaten:kd};
+   return{kennis_id:c,zekerheid:"twijfel",score:0,reden:"Data_03 wijst naar een fles met een andere titel",kandidaten:kd};
+  }
   if(!k.woorden.length)return{kennis_id:null,zekerheid:"geen",score:0,reden:"geen titel",kandidaten:[]};
   var tot=0,punten={},lijst=[];
   k.woorden.forEach(function(w){tot+=gewicht(ix,w);});

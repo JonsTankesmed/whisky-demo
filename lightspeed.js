@@ -105,7 +105,8 @@ function vLsSync(){
 /* ---------- Koppeling met de kennisbank ----------
    Smaakprofiel, proefnotities en producenttekst hangen aan het productnummer van de winkel waar
    de kennisbank uit is opgebouwd. Heeft een fles in deze winkel een ander nummer (testwinkel),
-   dan zoekt koppeling.js hem terug op titel en merk. De uitkomst gaat naar ws_koppeling, zodat de
+   dan zoekt koppeling.js hem terug: op het nummer in Data_03 (eigen import), anders op titel en
+   merk. De uitkomst gaat naar ws_koppeling, zodat de
    winkelmand (ws-mand) de juiste fles vindt. Alleen lezen uit Lightspeed-gegevens; niets terug. */
 var KP={r:null,bezig:false,fout:"",stap:"",bewaard:null,alles:false,ix:null,auto:false};
 function kpKennis(){return typeof CATALOGUS_LOKAAL!=="undefined"&&CATALOGUS_LOKAAL&&CATALOGUS_LOKAAL.length?CATALOGUS_LOKAAL:null;}
@@ -149,7 +150,7 @@ function kpVondst(id){
 }
 function vKoppeling(){
  var h='<h3 style="font-size:16px;margin:28px 0 6px">Koppeling met de kennisbank</h3>'
- +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Smaakprofiel, proefnotities en producenttekst hangen aan het productnummer. Heeft een fles in deze winkel een ander nummer, dan zoekt het beheer hem terug op titel en merk. Alleen een koppeling zonder twijfel telt mee; de rest staat hieronder om na te kijken.</p>';
+ +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Smaakprofiel, proefnotities en producenttekst hangen aan het productnummer. Heeft een fles in deze winkel een ander nummer, dan zoekt het beheer hem terug: eerst op het nummer uit de echte winkel als dat in veld Data_03 staat, anders op titel en merk. Alleen een koppeling zonder twijfel telt mee; de rest staat hieronder om na te kijken.</p>';
  if(!kpKennis()||typeof WK_ZOEK==="undefined")return h+'<div class="sync-box"><b>Kennisbank niet geladen</b><p>Deze pagina heeft de catalogus met smaakprofielen nodig om te kunnen koppelen.</p></div>';
  /* Kleine winkel (testwinkel): meteen koppelen bij openen. Grote winkel: op de knop of na een sync. */
  if(!KP.r&&!KP.bezig&&!KP.fout&&!KP.auto&&LS.tel!=null&&LS.tel>0&&LS.tel<=2000){KP.auto=true;setTimeout(kpDraai,0);}
@@ -160,14 +161,16 @@ function vKoppeling(){
  var r=KP.r,nr=r.filter(function(x){return x.reden==="zelfde nummer";}).length,
   los=r.filter(function(x){return x.reden!=="zelfde nummer";}),
   zeker=los.filter(function(x){return x.zekerheid==="zeker";}),twijfel=los.filter(function(x){return x.zekerheid==="twijfel";}),geen=los.filter(function(x){return x.zekerheid==="geen";});
+ var opD=zeker.filter(function(x){return /^nummer uit Data_03/.test(x.reden||"");});
  var kpi=function(t,b,k){return '<div class="kpi"><span>'+t+'</span><b>'+b+'</b><small>'+k+'</small></div>';};
  h+='<div class="kpis">'+kpi("Op nummer",lsNl(nr),"zelfde nummer als de kennisbank")
-  +kpi("Op titel en merk",lsNl(zeker.length),"zonder twijfel gevonden")
+  +(opD.length?kpi("Op Data_03",lsNl(opD.length),"nummer uit de echte winkel, titel gelijk"):"")
+  +kpi("Op titel en merk",lsNl(zeker.length-opD.length),"zonder twijfel gevonden")
   +kpi("Nakijken",lsNl(twijfel.length),"lijkt erop, niet zeker")
   +kpi("Niet in de kennisbank",lsNl(geen.length),"nieuwe of andere producten")+'</div>';
  var metC=los.filter(function(x){return x.controle;});
  if(metC.length){var goed=metC.filter(function(x){return x.zekerheid==="zeker"&&x.kennis_id===x.controle;}).length;
-  h+='<div class="sync-box"><b>'+(goed===metC.length?'● ':'○ ')+'Controle met veld Data_03: '+goed+' van '+metC.length+' goed</b><p>In de testwinkel staat het nummer uit de echte winkel in Data_03. Het zoeken gebruikt dat veld niet; het dient alleen om de uitkomst te controleren.</p></div>';}
+  h+='<div class="sync-box"><b>'+(goed===metC.length?'● ':'○ ')+'Veld Data_03: '+goed+' van '+metC.length+' gekoppeld</b><p>In de testwinkel staat het nummer uit de echte winkel in Data_03. Dat nummer bepaalt de koppeling, als de titel dezelfde fles beschrijft. Wijkt de titel af, of wijzen twee producten naar dezelfde fles, dan staat de fles bij Nakijken en is hij niet te bestellen.</p></div>';}
  if(KP.fout==="inrichting")h+='<div class="sync-box"><b>Nog niet bewaard</b><p>De tabel voor de koppeling ontbreekt. Voer eenmalig <code>ws_koppeling.sql</code> uit in Supabase. Tot dan vindt de winkelmand deze flessen niet.</p></div>';
  else if(KP.fout==="bewaren")h+='<p class="wsfout">De koppeling is berekend maar niet bewaard. Probeer het opnieuw.</p>';
  h+=knop;

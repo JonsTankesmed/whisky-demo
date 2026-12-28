@@ -31,7 +31,7 @@ function csv(tekst) {
 kop("1. De 20 testflessen (controle: Data_03)");
 const fles = csv(fs.readFileSync(path.join(ROOT, "tools/testwinkel/testflessen.csv"), "utf8"))
   .map((r, i) => ({ ls_id: 900000 + i, titel: r.NL_Title_Short, merk: r.Brand, controle: r.Data_03 }));
-const r1 = WK.koppel(ix, fles);
+const r1 = WK.koppel(ix, fles, { zonderControle: true });
 r1.forEach((r) => {
   const goed = r.zekerheid === "zeker" && r.kennis_id === r.controle;
   if (!goed) { fout++; console.log("  FOUT", r.titel, "->", r.zekerheid, r.kennis_id, "verwacht", r.controle, "·", r.reden); }
@@ -101,6 +101,22 @@ const sing = KENNIS.find((k) => /^Singleton Radiant Spring Garden/.test(k.name))
   if (r.zekerheid !== verwacht) fout++;
   console.log("  " + (r.zekerheid === verwacht ? "goed" : "FOUT"), "·", p.titel, "->", r.zekerheid, "·", r.reden);
 });
+
+// 6. Eigen import in de testwinkel: nieuw winkelnummer, het echte nummer staat in Data_03.
+kop("6. Koppelen op Data_03 (eigen import): hele kennisbank met een nieuw winkelnummer");
+const import6 = KENNIS.filter((k) => !k._uitLS).map((k, i) => ({ ls_id: 800000000 + i, titel: k.name, merk: "", controle: String(k.id) }));
+const r6 = WK.koppel(ix, import6), goed6 = r6.filter((r) => r.zekerheid === "zeker" && r.kennis_id === r.controle).length;
+const r6t = WK.koppel(ix, import6, { zonderControle: true }), goed6t = r6t.filter((r) => r.zekerheid === "zeker" && r.kennis_id === r.controle).length;
+console.log("  op Data_03 zeker en goed:", goed6, "van", r6.length, "· alleen op titel (ter vergelijking):", goed6t);
+if (goed6 !== r6.length) { fout += r6.length - goed6; r6.filter((r) => !(r.zekerheid === "zeker" && r.kennis_id === r.controle)).slice(0, 6).forEach((r) => console.log("    FOUT", r.titel, "->", r.zekerheid, "·", r.reden)); }
+// Verkeerd nummer in Data_03 (andere titel) mag nooit zeker worden; dubbele import evenmin.
+const a6 = KENNIS[0], b6 = KENNIS.find((k) => WK.lees(k.name).sleutel !== WK.lees(a6.name).sleutel);
+const fout6 = WK.zoek(ix, { ls_id: 1, titel: a6.name, merk: "", controle: String(b6.id) });
+const dub6 = WK.koppel(ix, [{ ls_id: 1, titel: a6.name, controle: String(a6.id) }, { ls_id: 2, titel: a6.name, controle: String(a6.id) }]);
+const ok6a = fout6.zekerheid === "twijfel", ok6b = dub6.every((r) => r.zekerheid === "twijfel");
+if (!ok6a) fout++; if (!ok6b) fout++;
+console.log("  " + (ok6a ? "goed" : "FOUT"), "· verkeerd nummer in Data_03 ->", fout6.zekerheid, "·", fout6.reden);
+console.log("  " + (ok6b ? "goed" : "FOUT"), "· twee keer dezelfde fles geïmporteerd ->", dub6.map((r) => r.zekerheid).join(", "), "·", dub6[0].reden);
 
 console.log("\n" + (fout ? "NIET GOED: " + fout + " fout(en)" : "Alles goed."));
 process.exit(fout ? 1 : 0);
