@@ -47,11 +47,14 @@ function wmControle(){
   .then(function(d){var pr=(d&&d.producten)||{};ids.forEach(function(id){WM.live[id]=pr[id]||{onbekend:true};});})
   .catch(function(){});
 }
+/* Rekent de demo af in de testwinkel (AF_SCHAKELAAR in afrekenen.js), dan gaat er vanuit het mandje
+   niets naar de winkelwagen van de echte winkel. */
+function wmTest(){return typeof AF_DEMO!=="undefined"&&AF_DEMO;}
 function wmWacht(ms){return new Promise(function(r){setTimeout(r,ms);});}
 /* Afrekenen: één venster (direct bij de klik geopend, anders blokkeert de browser het) dat de
    flessen een voor een in de winkelwagen zet en eindigt op de winkelwagen van whiskysite.nl. */
 function wmAfrekenen(){
- if(WM.bezig||!WM.items.length)return;
+ if(wmTest()||WM.bezig||!WM.items.length)return;
  var w=window.open("about:blank","whiskysite_winkelwagen");
  if(!w){toast("Je browser blokkeerde het venster. Sta pop-ups toe voor deze site en probeer opnieuw.");return;}
  try{w.document.write('<p style="font:16px system-ui;padding:24px">Je flessen gaan naar de winkelwagen van Whiskysite.nl…</p>');}catch(e){}
@@ -79,9 +82,11 @@ function vMand(){
  var kop='<section><div class="wrap" style="max-width:920px"><div class="kicker">Je mandje</div><h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,40px);margin:6px 0 18px">Winkelwagen</h1>';
  if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p>Vind een fles op smaak via <a href="#/ontdek" style="color:var(--amber)">Help mij kiezen</a> of blader door de <a href="#/collectie" style="color:var(--amber)">collectie</a>.</p></div></div></section>';
  if(!WM.bezig&&WM.items.some(function(i){return !WM.live[i.id];}))wmControle().then(function(){if(route().r==="winkelwagen")render();});
- var tot=WM.items.reduce(function(s,i){return s+wmPrijs(i)*i.n;},0),los=WM.los||[];
+ var tot=WM.items.reduce(function(s,i){return s+wmPrijs(i)*i.n;},0),los=WM.los||[],test=wmTest();
+ if(test)afZoekEnTeken("#/winkelwagen");
  return kop
- +(los.length?'<div class="bouwband"><b>Deze flessen konden niet automatisch mee.</b> Voeg ze zelf toe via de link bij de fles. De andere flessen staan al in je winkelwagen op Whiskysite.nl.</div>':'')
+ +(test?AF_BAND:'')
+ +(los.length&&!test?'<div class="bouwband"><b>Deze flessen konden niet automatisch mee.</b> Voeg ze zelf toe via de link bij de fles. De andere flessen staan al in je winkelwagen op Whiskysite.nl.</div>':'')
  +'<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">'+WM.items.map(function(i){
   var l=WM.live[i.id]||{},p=wmPrijs(i),anders=l.prijs!=null&&Math.abs(l.prijs-i.prijs)>0.005;
   return '<div style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px">'
@@ -89,7 +94,8 @@ function vMand(){
   +'<div><a href="#/product/'+e(i.id)+'" style="font-weight:600;color:var(--text);overflow-wrap:anywhere">'+e(i.naam)+'</a>'
   +'<div style="font-size:12.5px;color:var(--muted);margin-top:3px">'+eur(p)+' per stuk'+(anders?' · <span style="color:var(--amber)">prijs bijgewerkt (was '+eur(+i.prijs)+')</span>':'')
   +(l.te_koop===false?' · <span style="color:#a33">nu niet op voorraad</span>':'')
-  +(l.onbekend?' · <a href="'+e(i.url?WM_SHOP+i.url+".html":WM_SHOP)+'" target="_blank" rel="noopener" style="color:var(--amber)">zelf toevoegen op Whiskysite.nl →</a>':'')+'</div>'
+  +(test&&afReden(i)?' · <span style="color:#a33">'+afReden(i)+'</span>':'')
+  +(l.onbekend&&!test?' · <a href="'+e(i.url?WM_SHOP+i.url+".html":WM_SHOP)+'" target="_blank" rel="noopener" style="color:var(--amber)">zelf toevoegen op Whiskysite.nl →</a>':'')+'</div>'
   +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px">'
   +'<button class="bfil" onclick="wmAantal(\''+i.id+'\',-1)" aria-label="Eén minder">−</button><b style="min-width:18px;text-align:center">'+i.n+'</b>'
   +'<button class="bfil" onclick="wmAantal(\''+i.id+'\',1)" aria-label="Eén meer">+</button>'
@@ -97,9 +103,9 @@ function vMand(){
   +'<b style="font-family:var(--serif);font-size:17px">'+eur(p*i.n)+'</b></div>';}).join("")+'</div>'
  +'<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)">'
  +'<div><div style="font-size:12.5px;color:var(--muted)">Subtotaal, inclusief btw</div><div style="font-family:var(--serif);font-size:26px">'+eur(tot)+'</div>'
- +'<div style="font-size:12px;color:var(--muted);max-width:46ch">Verzendkosten en de definitieve prijs zie je bij het afrekenen op Whiskysite.nl. Daar betaal je ook, en controleren we je leeftijd.</div></div>'
+ +'<div style="font-size:12px;color:var(--muted);max-width:46ch">'+(test?'Verzendkosten en de definitieve prijs zie je bij het afrekenen. Bestellen kan alleen met een testaccount.':'Verzendkosten en de definitieve prijs zie je bij het afrekenen op Whiskysite.nl. Daar betaal je ook, en controleren we je leeftijd.')+'</div></div>'
  +'<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><button class="btn btn-a" onclick="go(\'#/afrekenen\')">Afrekenen →</button>'
- +'<button onclick="wmAfrekenen()" '+(WM.bezig?'disabled':'')+' style="background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline">'+(WM.bezig?e(WM.stap||"Bezig…"):'of afrekenen in de winkelwagen van Whiskysite.nl')+'</button></div></div>'
+ +(test?'':'<button onclick="wmAfrekenen()" '+(WM.bezig?'disabled':'')+' style="background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline">'+(WM.bezig?e(WM.stap||"Bezig…"):'of afrekenen in de winkelwagen van Whiskysite.nl')+'</button>')+'</div></div>'
  +'<p style="font-size:11.5px;color:var(--muted);margin-top:18px">Geen 18, geen alcohol. Je mandje wordt alleen in deze browser bewaard.</p>'
  +'</div></section>';
 }

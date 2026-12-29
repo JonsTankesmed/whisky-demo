@@ -10,10 +10,70 @@
    bezorg- en betaalopties komen live uit Lightspeed. Op de echte site blijft dit een voorbeeld.
    ALLEEN TESTERS (29 december 2026): bestellen in de testwinkel kan alleen na inloggen. De server
    controleert dat bij elke stap (ws-afrekenen, ws_testers.sql); het inlogscherm hier is er alleen
-   voor het gemak en houdt zelf niets tegen. */
+   voor het gemak en houdt zelf niets tegen.
+   SCHAKELAAR (29 december 2026): AF_SCHAKELAAR bepaalt of de demo zelf in de testwinkel afrekent.
+   Los van WM_SHOP, dus links naar productpagina's blijven naar de echte winkel wijzen.
+     "uit"    afrekenen is een voorbeeld, zoals altijd
+     "proef"  alleen in een browser die de site een keer opende met ?testwinkel=1 (weer uit: ?testwinkel=0)
+     "aan"    voor iedereen; bestellen vraagt nog steeds een testaccount
+   Omzetten alleen na akkoord van John. Alles hieronder dat bestelt, gaat naar AF_TW en nergens anders. */
+var AF_SCHAKELAAR="uit";
+var AF_TW={url:"https://xcudokrmlhumgwfrqrqe.supabase.co",
+ sleutel:"sb_publishable_MLttG-sXlh4KhwjluLtozA_n4MqT2pC", /* publieke sleutel, geen geheim */
+ shop:"https://test-whiskysite.webshopapp.com/nl/"};
+function afProef(){
+ try{var m=location.search.match(/[?&]testwinkel=([01])(&|$)/);
+  if(m&&m[1]==="1")localStorage.setItem("ws_testwinkel","1");
+  if(m&&m[1]==="0")localStorage.removeItem("ws_testwinkel");
+  return localStorage.getItem("ws_testwinkel")==="1";
+ }catch(x){return false;}
+}
 var AF={stap:1,g:{land:"NL"},bez:"",bet:"",akkoord:false,leeftijd:false,fout:"",live:null,bezig:false,order:null};
-var AF_LIVE=typeof WM_SHOP==="string"&&WM_SHOP.indexOf("test-whiskysite")>=0;
-var AF_FUNCTIE=typeof WM_FUNCTIE==="string"?WM_FUNCTIE.replace("ws-mand","ws-afrekenen"):"";
+/* AF_LOKAAL: de hele site hangt aan de testwinkel (tools/testsite.js). AF_DEMO: alleen het afrekenen. */
+var AF_LOKAAL=typeof WM_SHOP==="string"&&WM_SHOP.indexOf("test-whiskysite")>=0;
+var AF_DEMO=!AF_LOKAAL&&(AF_SCHAKELAAR==="aan"||(AF_SCHAKELAAR==="proef"&&afProef()));
+var AF_LIVE=AF_LOKAAL||AF_DEMO;
+var AF_FUNCTIE=AF_TW.url+"/functions/v1/ws-afrekenen";
+/* Login van de testwinkel. Op de demo een eigen verbinding met een eigen opslagsleutel, zodat het los
+   staat van de login van het beheer. Op de lokale testsite is dat dezelfde omgeving. */
+var AF_SB=null;
+function afSb(){
+ if(AF_LOKAAL)return typeof WS!=="undefined"&&WS.sb||null;
+ if(!AF_SB&&AF_DEMO&&typeof supabase!=="undefined")
+  AF_SB=supabase.createClient(AF_TW.url,AF_TW.sleutel,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"ws-testwinkel"}});
+ return AF_SB;
+}
+/* De flessen uit het mandje opzoeken in de testwinkel: {id:{variant,prijs,te_koop}} of {onbekend:true}.
+   Los van WM.live, want dat is op de demo de echte winkel met andere variantnummers. */
+AF.mand={};AF.zoekt=null;AF.zoekFout=false;
+function afZoek(){
+ var ids=WM.items.map(function(i){return i.id;}).filter(function(id){return !AF.mand[id];});
+ if(!ids.length)return Promise.resolve();
+ if(AF.zoekt)return AF.zoekt.then(afZoek);
+ AF.zoekt=fetch(AF_TW.url+"/functions/v1/ws-mand",{method:"POST",headers:{"Content-Type":"application/json","apikey":AF_TW.sleutel},body:JSON.stringify({ids:ids})})
+  .then(function(r){if(!r.ok)throw new Error("ws-mand "+r.status);return r.json();})
+  .then(function(d){var pr=(d&&d.producten)||{};ids.forEach(function(id){AF.mand[id]=pr[id]||{onbekend:true};});AF.zoekFout=false;})
+  .catch(function(){AF.zoekFout=true;})
+  .then(function(){AF.zoekt=null;});
+ return AF.zoekt;
+}
+/* Zoekt eenmalig op en tekent dan opnieuw; na een storing niet eindeloos herhalen. */
+function afZoekEnTeken(route){
+ if(AF.zoekFout||AF.zoekt||!WM.items.some(function(i){return !AF.mand[i.id];}))return;
+ afZoek().then(function(){if(location.hash===route)render();});
+}
+/* "" = te bestellen of nog niet bekend; anders de reden. */
+function afReden(i){var l=AF.mand[i.id];return !l?"":!l.variant?"niet in de testwinkel":l.te_koop===false?"uitverkocht in de testwinkel":"";}
+function afPrijs(i){var l=AF_LIVE&&AF.mand[i.id];return l&&l.prijs!=null?+l.prijs:wmPrijs(i);}
+function afHaalWeg(){
+ WM.items=WM.items.filter(function(i){return !afReden(i);});
+ if(typeof wmBewaar==="function")wmBewaar();AF.fout="";AF.stap=1;AF.live=null;render();
+}
+/* Testpersoon met het adres van de winkel: testers vullen geen eigen gegevens in (besluit John, 27-12-2026). */
+function afTestpersoon(){
+ AF.g={voornaam:"Test",achternaam:"Persoon",mail:"testpersoon@example.com",tel:"",straat:"Rosmolen",huisnummer:"32",toevoeging:"",postcode:"2317 SK",plaats:"Leiden",land:"NL"};
+ AF.fout="";render();
+}
 /* Wie is ingelogd: undefined = nog niet bekend, null = niemand, anders {id,mail}. */
 AF.wie=undefined;AF.geenTester=false;AF.logFout="";AF.logBezig=false;AF.volgt=false;AF.logMail="";AF.vorige="";
 function afLeeg(){AF.stap=1;AF.g={land:"NL"};AF.bez="";AF.bet="";AF.akkoord=false;AF.leeftijd=false;AF.fout="";AF.live=null;AF.order=null;AF.geenTester=false;}
@@ -27,30 +87,32 @@ function afSessie(s){
  if(location.hash==="#/afrekenen")render();
 }
 function afVolg(){
- if(AF.volgt||typeof WS==="undefined"||!WS.sb)return;
+ var sb=afSb();
+ if(AF.volgt||!sb)return;
  AF.volgt=true;
- WS.sb.auth.onAuthStateChange(function(ev,s){setTimeout(function(){afSessie(s);},0);});
- WS.sb.auth.getSession().then(function(r){afSessie(r.data&&r.data.session);}).catch(function(){afSessie(null);});
+ sb.auth.onAuthStateChange(function(ev,s){setTimeout(function(){afSessie(s);},0);});
+ sb.auth.getSession().then(function(r){afSessie(r.data&&r.data.session);}).catch(function(){afSessie(null);});
 }
 function afLogin(){
  var m=(document.getElementById("afmail")||{}).value||"",w=(document.getElementById("afww")||{}).value||"";
  m=m.trim();AF.logMail=m;if(AF.logBezig)return;
  if(!m||!w){AF.logFout="Vul je e-mailadres en wachtwoord in.";render();return;}
  AF.logBezig=true;AF.logFout="";render();
- WS.sb.auth.signInWithPassword({email:m,password:w}).then(function(r){
+ afSb().auth.signInWithPassword({email:m,password:w}).then(function(r){
   AF.logBezig=false;
   if(r.error){AF.logFout="Inloggen mislukt. Controleer je e-mailadres en wachtwoord.";render();return;}
-  if(typeof wsNaLogin==="function")wsNaLogin(r.data.session);
+  if(AF_LOKAAL&&typeof wsNaLogin==="function")wsNaLogin(r.data.session);
   afSessie(r.data.session);render();
  }).catch(function(){AF.logBezig=false;AF.logFout="Inloggen lukte niet. Probeer het opnieuw.";render();});
 }
-function afUit(){WS.sb.auth.signOut().then(function(){afSessie(null);});}
+/* Alleen deze browser uitloggen: een gedeeld testaccount blijft elders ingelogd. */
+function afUit(){afSb().auth.signOut({scope:"local"}).then(function(){afSessie(null);});}
 function afApi(actie,data){
  data.actie=actie;
- return WS.sb.auth.getSession().then(function(r){
+ return afSb().auth.getSession().then(function(r){
   var s=r.data&&r.data.session;
   if(!s){afSessie(null);throw new Error("Log in om te bestellen.");}
-  return fetch(AF_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":WM_SLEUTEL,"Authorization":"Bearer "+s.access_token},body:JSON.stringify(data)});
+  return fetch(AF_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":AF_TW.sleutel,"Authorization":"Bearer "+s.access_token},body:JSON.stringify(data)});
  }).then(function(r){return r.json().catch(function(){return {};}).then(function(d){
   if(d.code==="geen_tester")AF.geenTester=true;
   if(d.code==="login"){AF.wie=null;AF.logFout="Je login is verlopen. Log opnieuw in.";}
@@ -59,7 +121,7 @@ function afApi(actie,data){
 /* Inlogscherm voor testers; "" als er gewoon afgerekend kan worden. */
 function afPoort(e){
  var vak=function(t,p){return '<div class="sync-box" style="max-width:520px"><b>'+t+'</b>'+p+'</div>';};
- if(typeof WS==="undefined"||!WS.sb)return vak("Bestellen kan nu niet","<p>De verbinding met de testomgeving kon niet worden geladen. Ververs de pagina.</p>");
+ if(!afSb())return vak("Bestellen kan nu niet","<p>De verbinding met de testomgeving kon niet worden geladen. Ververs de pagina.</p>");
  if(AF.wie===undefined)return vak("Even geduld","<p>We kijken of je bent ingelogd.</p>");
  if(!AF.wie){
   var st='style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit"';
@@ -79,7 +141,7 @@ function afLiveStap(s){
  if(s===2&&AF.stap===1)return afApi("start",{leeftijd:true,
    klant:{voornaam:AF.g.voornaam,achternaam:AF.g.achternaam,mail:AF.g.mail,tel:AF.g.tel},
    adres:{straat:AF.g.straat,huisnummer:AF.g.huisnummer,toevoeging:AF.g.toevoeging,postcode:AF.g.postcode,plaats:AF.g.plaats,land:AF.g.land},
-   regels:WM.items.map(function(i){var l=WM.live[i.id];return {variant:l&&l.variant,aantal:i.n};})})
+   regels:WM.items.map(function(i){var l=AF.mand[i.id];return {variant:l&&l.variant,aantal:i.n};})})
   .then(function(d){AF.live={checkout:d.checkout,token:d.token,verzend:d.verzend||[],betaal:[],bedragen:d.bedragen||{}};AF.bez="";AF.bet="";});
  if(s===3&&AF.stap===2)return afApi("verzend",{checkout:L.checkout,token:L.token,verzend_id:AF.bez})
   .then(function(d){L.betaal=d.betaal||[];L.bedragen=d.bedragen||L.bedragen;AF.bet="";});
@@ -116,7 +178,7 @@ var AF_LANDEN={
 };
 var AF_BETAAL=[["ideal","iDEAL","Direct via je eigen bank"],["kaart","Creditcard","Visa, Mastercard"],["paypal","PayPal",""],["winkel","Betalen in de winkel","Alleen bij afhalen in Leiden"]];
 function afFlessen(){return WM.items.reduce(function(s,i){return s+i.n;},0);}
-function afSub(){return WM.items.reduce(function(s,i){return s+wmPrijs(i)*i.n;},0);}
+function afSub(){return WM.items.reduce(function(s,i){return s+afPrijs(i)*i.n;},0);}
 function afTarief(land,n){var l=AF_LANDEN[land];if(!l)return null;for(var k=0;k<AF_STAFFEL.length;k++)if(n<=AF_STAFFEL[k])return l[2][k];return null;}
 function afOpties(){
  var n=afFlessen(),l=AF_LANDEN[AF.g.land],o=[];
@@ -146,9 +208,9 @@ function afNaar(s){
  if(s>3&&AF.stap===3){if(!AF.bet){AF.fout="Kies een betaalmethode.";render();return;}if(!AF_LIVE&&AF.bet==="winkel"&&AF.bez!=="afhalen"){AF.fout="Betalen in de winkel kan alleen bij afhalen.";render();return;}}
  if(AF_LIVE&&s>AF.stap){
   AF.bezig=true;render();
-  (s===2&&typeof wmControle==="function"?wmControle():Promise.resolve()).then(function(){
-   if(s===2&&WM.items.some(function(i){var l=WM.live[i.id];return !(l&&l.variant);}))
-    throw new Error("Niet alle flessen zijn gevonden in de testwinkel. Haal ze uit je mandje of probeer het later opnieuw.");
+  (s===2?afZoek():Promise.resolve()).then(function(){
+   if(s===2&&(AF.zoekFout||WM.items.some(function(i){return !AF.mand[i.id];})))throw new Error("De testwinkel antwoordt niet. Probeer het over een minuut opnieuw.");
+   if(s===2&&WM.items.some(afReden))throw new Error("Niet alle flessen zijn te bestellen in de testwinkel. Haal ze eerst uit je mandje.");
    return afLiveStap(s);}).then(function(){AF.bezig=false;AF.stap=s;render();window.scrollTo(0,0);})
    .catch(function(e){AF.bezig=false;AF.fout=e.message;render();});
   return;
@@ -162,11 +224,13 @@ function afNaar(s){
    van de winkel (tools/testwinkel/terug-naar-site.js) onthoudt het terugkeeradres en stuurt de klant
    na het betalen terug naar #/bedankt op deze site. Alleen adressen uit een vaste lijst. */
 function afBrug(url){
- try{var u=new URL(url),w=new URL(WM_SHOP);
+ try{var u=new URL(url),w=new URL(AF_TW.shop);
   if(u.origin!==w.origin||!/^\/[a-z]{2}\/payment\/start\/\d+\/$/.test(u.pathname))return "";
-  return WM_SHOP+"?ws_terug="+encodeURIComponent(location.origin+location.pathname)+"&ws_betaal="+encodeURIComponent(u.pathname);
+  /* Het script in de testwinkel kent alleen het adres zonder index.html. */
+  return AF_TW.shop+"?ws_terug="+encodeURIComponent(location.origin+location.pathname.replace(/index\.html$/,""))+"&ws_betaal="+encodeURIComponent(u.pathname);
  }catch(x){return "";}
 }
+var AF_BAND='<div class="bouwband"><b>Testwinkel.</b> Afrekenen is hier echt gekoppeld: je bestelling komt in de testwinkel van Lightspeed. Er wordt niets echt betaald of verzonden.</div>';
 function vBedankt(){
  var e=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
  var q={};((location.hash.split("?")[1])||"").split("&").forEach(function(kv){var d=kv.split("=");if(d[0])q[d[0]]=decodeURIComponent(d[1]||"");});
@@ -174,9 +238,10 @@ function vBedankt(){
  var nr=q.order||(o&&o.id)||"",st=(q.status||"").toLowerCase();
  var mis=/cancel|fail|error|expired|annul/.test(st);
  return '<section><div class="wrap" style="max-width:760px"><div class="kicker">Afrekenen</div><h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,40px);margin:6px 0 14px">'+(mis?'Betalen is niet gelukt':'Dank je wel!')+'</h1>'
+  +(AF_LIVE?AF_BAND:'')
   +'<div class="sync-box" style="border-color:var(--gold)">'
   +(mis?'<p style="font-size:14px;line-height:1.6">Je bestelling'+(nr?' '+e(nr):'')+' staat klaar, maar de betaling is niet afgerond. Probeer het opnieuw of neem contact op met de winkel: 071-5236054.</p>'
-     :'<p style="font-size:14px;line-height:1.6">Je bestelling'+(nr?' <b>'+e(nr)+'</b>':'')+' is ontvangen. Je krijgt een bevestiging per e-mail. Bestelling, factuur en verzending lopen via de winkel.</p>')
+     :'<p style="font-size:14px;line-height:1.6">Je bestelling'+(nr?' <b>'+e(nr)+'</b>':'')+' is ontvangen. '+(AF_LIVE?'Hij staat in de testwinkel van Lightspeed. Er gaat geen bevestiging per e-mail uit en er wordt niets verzonden.':'Je krijgt een bevestiging per e-mail. Bestelling, factuur en verzending lopen via de winkel.')+'</p>')
   +'<p style="font-size:12px;color:var(--muted)">Teruggekomen van het betaalscherm'+(st?' (status: '+e(st)+')':'')+'.</p>'
   +'<p><a class="btn btn-a" href="#/collectie">Verder kijken in de collectie</a></p></div></div></section>';
 }
@@ -200,11 +265,10 @@ function afBestel(){
 }
 function vAfrekenen(){
  if(AF_LIVE)afVolg();
- if(AF_LIVE&&AF.wie&&typeof wmControle==="function"&&WM.items.some(function(i){return !WM.live[i.id];}))
-  wmControle().then(function(){if(location.hash==="#/afrekenen")render();});
+ if(AF_LIVE&&AF.wie)afZoekEnTeken("#/afrekenen");
  var e=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
  var kop='<section><div class="wrap" style="max-width:980px"><div class="kicker">Afrekenen</div><h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,40px);margin:6px 0 14px">Bijna van jou</h1>'
-  +(AF_LIVE?'<div class="bouwband"><b>Testwinkel.</b> Afrekenen is hier echt gekoppeld: je bestelling komt in de testwinkel van Lightspeed. Er wordt niets echt betaald of verzonden.</div>'
+  +(AF_LIVE?AF_BAND
    :'<div class="bouwband"><b>Voorbeeld.</b> Zo ziet afrekenen op de eigen site eruit. Er wordt niets besteld en niets verstuurd; wat je invult blijft alleen in dit venster.</div>');
  if(AF.stap===5&&AF.order){var o=AF.order;
   return kop+'<div class="sync-box" style="border-color:var(--gold)"><b>Dank je wel, je bestelling is geplaatst</b>'
@@ -213,7 +277,11 @@ function vAfrekenen(){
    +'<p><a href="#/collectie" style="color:var(--amber)">Verder kijken in de collectie</a></p></div></div></section>';}
  if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p><a href="#/collectie" style="color:var(--amber)">Naar de collectie</a></p></div></div></section>';
  if(AF_LIVE){var poort=afPoort(e);if(poort)return kop+poort+'</div></section>';
-  kop+='<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px">Ingelogd als '+e(AF.wie.mail)+' · <a href="javascript:afUit()" style="color:var(--amber)">uitloggen</a></p>';}
+  kop+='<p style="font-size:12.5px;color:var(--muted);margin:0 0 14px">Ingelogd als '+e(AF.wie.mail)+' · <a href="javascript:afUit()" style="color:var(--amber)">uitloggen</a></p>';
+  var niet=WM.items.filter(afReden);
+  if(niet.length&&AF.stap<5)return kop+'<div class="sync-box" style="max-width:640px"><b>Niet alles is te bestellen in de testwinkel</b><p>In de testwinkel staat een deel van de collectie. Deze flessen kunnen niet mee:</p><ul style="margin:8px 0 14px;padding-left:20px;font-size:13.5px;line-height:1.7">'
+   +niet.map(function(i){return '<li>'+e(i.naam)+' <span style="color:var(--muted)">('+afReden(i)+')</span></li>';}).join("")+'</ul>'
+   +'<button class="btn btn-a" onclick="afHaalWeg()">'+(niet.length===WM.items.length?'Maak mijn mandje leeg':'Haal ze eruit en ga verder')+'</button></div></div></section>';}
  var stappen=["Gegevens","Bezorging","Betalen","Overzicht"];
  var balk='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 22px">'+stappen.map(function(s,i){var nr=i+1,klaar=AF.stap>nr,nu=AF.stap===nr;
   return '<div style="border-top:3px solid '+(nu||klaar?'var(--amber)':'var(--line)')+';padding-top:7px;font-size:12.5px;'+(nu?'font-weight:700;color:var(--text)':'color:var(--muted)')+'">'+(klaar?'<a href="javascript:afNaar('+nr+')" style="color:inherit">':'')+nr+'. '+s+(klaar?'</a>':'')+'</div>';}).join("")+'</div>';
@@ -226,12 +294,12 @@ function vAfrekenen(){
  if(bd.producten!=null)sub=bd.producten;
  var bk=bd.betaalkosten||0,tot=bd.totaal!=null&&AF.stap>=3?bd.totaal:sub+(vk||0)+bk;
  var samen='<aside style="background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;align-self:start;position:sticky;top:90px"><b style="font-family:var(--serif);font-size:18px">Je bestelling</b><div style="display:grid;gap:10px;margin:12px 0">'
-  +WM.items.map(function(i){return '<div style="display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;font-size:13px"><img src="'+e(i.img)+'" alt="" style="width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px"><span>'+i.n+'× '+e(i.naam)+'</span><span>'+eur(wmPrijs(i)*i.n)+'</span></div>';}).join("")
+  +WM.items.map(function(i){return '<div style="display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;font-size:13px"><img src="'+e(i.img)+'" alt="" style="width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px"><span>'+i.n+'× '+e(i.naam)+'</span><span>'+eur(afPrijs(i)*i.n)+'</span></div>';}).join("")
   +'</div><div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px;font-size:13.5px">'+lijn("Subtotaal",eur(sub))+lijn("Bezorging",kies?(vk===0?"Gratis":eur(vk)):"nog kiezen")
-  +(bk?lijn("Betaalkosten",eur(bk)):"")+lijn("<b>Totaal</b>","<b>"+eur(tot)+"</b>","font-size:16px;margin-top:4px")+'<span style="font-size:11.5px;color:var(--muted)">Inclusief btw</span></div></aside>';
+  +(bk?lijn("Betaalkosten",eur(bk)):"")+lijn("<b>Totaal</b>","<b>"+eur(tot)+"</b>","font-size:16px;margin-top:4px")+'<span style="font-size:11.5px;color:var(--muted)">Inclusief btw'+(AF_DEMO&&WM.items.some(function(i){return Math.abs(afPrijs(i)-wmPrijs(i))>0.005;})?'. De testwinkel rekent soms met een andere prijs dan de demo.':'')+'</span></div></aside>';
  var hoofd="";
  if(AF.stap===1){
-  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Je gegevens</h2><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end">'
+  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Je gegevens</h2>'+(AF_LIVE?'<p style="font-size:13px;color:var(--muted);margin:0 0 12px">Vul geen eigen gegevens in: dit is een test. <a href="javascript:afTestpersoon()" style="color:var(--amber)">Vul een testpersoon in</a></p>':'')+'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end">'
    +veld("voornaam","Voornaam")+veld("achternaam","Achternaam")+veld("mail","E-mailadres","email")+veld("tel","Telefoon (voor de bezorger)","tel")
    +'<label style="display:block;grid-column:span 2"><span style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px">Land</span><select onchange="afLand(this.value)" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff">'
    +Object.keys(AF_LANDEN).map(function(k){return '<option value="'+k+'"'+(AF.g.land===k?' selected':'')+'>'+AF_LANDEN[k][0]+'</option>';}).join("")+'</select></label>'

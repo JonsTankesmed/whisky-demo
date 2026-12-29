@@ -22,7 +22,7 @@ const kop = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers"
         if (!id || d.password !== "goed") return js({ error_code: "invalid_credentials", msg: "x" }, 400);
         return js({ access_token: jwt(id), token_type: "bearer", expires_in: 3600, expires_at: over, refresh_token: "r", user: { id, email: d.email, aud: "authenticated" } }); }
       if (u.pathname === "/auth/v1/logout") return rt.fulfill({ status: 204, headers: kop });
-      if (u.pathname === "/functions/v1/ws-mand") return js({ items: [] });
+      if (u.pathname === "/functions/v1/ws-mand") return js({ producten: { 1: { variant: 5, prijs: 10, te_koop: true } } });
       if (u.pathname === "/functions/v1/ws-afrekenen") { const a = q.headers().authorization || ""; naar.push(a);
         if (verlopen) return js({ fout: "Log in om te bestellen.", code: "login" }, 401);
         if (a === "Bearer " + jwt(ID["vreemd@toets.invalid"])) return js({ fout: "Dit account mag niet.", code: "geen_tester" }, 403);

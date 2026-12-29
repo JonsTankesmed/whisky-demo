@@ -1,0 +1,77 @@
+// Browsertoets van de schakelaar AF_SCHAKELAAR op de demo zelf (niet de testsite). Nagebootste servers, niets gaat naar buiten.
+//   node tools/afrekentoets/demotoets.cjs     (vraagt Playwright)
+const { chromium } = require("playwright"), http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert");
+const ROOT = path.resolve(__dirname, "../.."), PORT = 8798, BASIS = `http://localhost:${PORT}`, FOTO = process.env.FOTO;
+const TEST = "xcudokrmlhumgwfrqrqe.supabase.co", DEMO = "fbtsezpjutzhvjodexpa.supabase.co";
+const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css" };
+let stand = "uit";
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, BASIS).pathname); if (p.endsWith("/")) p += "index.html";
+  const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  let b = fs.readFileSync(f); if (p === "/afrekenen.js") { const t = b.toString("utf8"); assert.equal(t.split('var AF_SCHAKELAAR="uit";').length, 2, "de schakelaar hoort in de repo op uit te staan");
+    b = t.replace('var AF_SCHAKELAAR="uit";', `var AF_SCHAKELAAR="${stand}";`); }
+  r.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(b); });
+const kop = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
+const over = Math.floor(Date.now() / 1000) + 3600, b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const JWT = `${b64({ alg: "HS256" })}.${b64({ sub: "00000000-0000-4000-8000-00000000000a", exp: over })}.${b64("x")}`;
+(async () => {
+  await new Promise((r) => srv.listen(PORT, "127.0.0.1", r));
+  const br = await chromium.launch(); let log = [], fouten = [], start = null, naarWinkel = [], uit = "";
+  const open = async (s, zoek = "", ctx) => { stand = s; log = [];
+    ctx = ctx || await br.newContext({ viewport: { width: 1200, height: 900 } }); const pg = await ctx.newPage(); pg.setDefaultTimeout(6000); pg.on("pageerror", (e) => fouten.push(e.message));
+    await pg.route((u) => u.origin !== BASIS, (rt) => { const q = rt.request(), u = new URL(q.url()), js = (x, st = 200) => rt.fulfill({ status: st, headers: kop, contentType: "application/json", body: JSON.stringify(x) });
+      if (/whiskysite/.test(u.hostname)) { naarWinkel.push(u.href); return rt.fulfill({ status: 200, contentType: "text/html", body: "winkel" }); }
+      if (!u.hostname.endsWith("supabase.co")) return rt.abort();
+      if (q.method() === "OPTIONS") return rt.fulfill({ status: 200, headers: kop });
+      log.push(u.hostname + u.pathname + u.search);
+      if (u.pathname === "/auth/v1/token") return js({ access_token: JWT, token_type: "bearer", expires_in: 3600, expires_at: over, refresh_token: "r", user: { id: "00000000-0000-4000-8000-00000000000a", email: "tester@toets.invalid", aud: "authenticated" } });
+      if (u.pathname === "/auth/v1/logout") { uit = u.search; return rt.fulfill({ status: 204, headers: kop }); }
+      if (u.pathname === "/functions/v1/ws-mand") return u.hostname === TEST ? js({ producten: { 1: { variant: 501, prijs: 12, te_koop: true }, 3: { variant: 503, prijs: 9, te_koop: false } } })
+        : js({ producten: { 1: { variant: 901, prijs: 10, te_koop: true }, 2: { variant: 902, prijs: 20, te_koop: true }, 3: { variant: 903, prijs: 9, te_koop: true } } });
+      if (u.pathname === "/functions/v1/ws-afrekenen") { const b = q.postDataJSON(); if (b.actie === "start") start = b;
+        return js(b.actie === "start" ? { checkout: 1, token: "t", verzend: [{ id: "v", titel: "Testbezorging", omschrijving: "", prijs: 0 }], bedragen: { producten: 12, totaal: 12 } }
+          : b.actie === "verzend" ? { betaal: [{ id: "p|m", titel: "Testbank", omschrijving: "", prijs: 0 }], bedragen: { producten: 12, totaal: 12 } } : b.actie === "betaal" ? { bedragen: { producten: 12, totaal: 12 } }
+          : { order_id: 77, payment_url: "https://test-whiskysite.webshopapp.com/nl/payment/start/77/" }); }
+      return js([]); });
+    await pg.goto(`${BASIS}/index.html${zoek}#/winkelwagen`); await pg.addStyleTag({ content: ".gate{display:none!important}" });
+    await pg.evaluate(() => { WM.items = [1, 2, 3].map((i) => ({ id: String(i), n: 1, naam: "Fles" + i, prijs: 10, img: "" })); wmBewaar(); render(); });
+    return { pg, ctx, tekst: () => pg.locator("body").innerText() }; };
+  const toets = async (naam, f) => { try { await f(); console.log("goed  " + naam); } catch (e) { console.log("FOUT  " + naam + "\n", e.message); process.exitCode = 1; } };
+  const testlog = () => log.filter((x) => x.startsWith(TEST));
+  await toets("uit: voorbeeld zoals altijd, geen contact met de testwinkel", async () => {
+    for (const z of ["", "?testwinkel=1"]) { const { pg, ctx, tekst } = await open("uit", z); await pg.waitForSelector("text=of afrekenen in de winkelwagen van Whiskysite.nl");
+      await pg.evaluate(() => { location.hash = "#/afrekenen"; }); await pg.waitForSelector("text=Zo ziet afrekenen op de eigen site eruit"); assert.match(await tekst(), /Je gegevens/);
+      assert.equal(await pg.evaluate(() => AF_LIVE), false); assert.deepEqual(testlog(), []); await ctx.close(); }
+  });
+  await toets("proef: alleen in de browser met ?testwinkel=1, en weer uit te zetten", async () => {
+    const a = await open("proef"); assert.equal(await a.pg.evaluate(() => AF_LIVE), false); assert.deepEqual(testlog(), []); await a.ctx.close();
+    const b = await open("proef", "?testwinkel=1"); assert.equal(await b.pg.evaluate(() => AF_DEMO), true);
+    const c = await open("proef", "", b.ctx); assert.equal(await c.pg.evaluate(() => AF_DEMO), true);
+    const d = await open("proef", "?testwinkel=0", b.ctx); assert.equal(await d.pg.evaluate(() => AF_DEMO), false); await b.ctx.close();
+  });
+  await toets("aan: hele bestelling gaat naar de testwinkel, nooit naar de echte", async () => {
+    naarWinkel = []; const { pg, ctx, tekst } = await open("aan"); await pg.waitForSelector("text=niet in de testwinkel"); await pg.waitForSelector("text=uitverkocht in de testwinkel");
+    assert.ok(!/winkelwagen van Whiskysite\.nl|zelf toevoegen/.test(await tekst())); await pg.evaluate(() => wmAfrekenen()); assert.equal(await pg.evaluate(() => WM.bezig), false);
+    if (FOTO) await pg.screenshot({ path: FOTO + "/mand.png" });
+    await pg.click("text=Afrekenen →"); await pg.waitForSelector("#afmail"); await pg.fill("#afmail", "tester@toets.invalid"); await pg.fill("#afww", "x"); await pg.click('form button:has-text("Inloggen")');
+    await pg.waitForSelector("text=Niet alles is te bestellen"); if (FOTO) await pg.screenshot({ path: FOTO + "/niet.png" });
+    await pg.click("text=Haal ze eruit en ga verder"); await pg.click("text=Vul een testpersoon in"); if (FOTO) await pg.screenshot({ path: FOTO + "/gegevens.png" });
+    assert.match(await tekst(), /andere prijs dan de demo/);
+    await pg.click("text=Verder naar bezorging"); await pg.waitForSelector("text=Je moet 18 jaar"); assert.equal(start, null);
+    await pg.click("text=Ik ben 18 jaar of ouder. >> nth=-1"); await pg.click("text=Verder naar bezorging"); await pg.click("text=Testbezorging");
+    assert.deepEqual(start.regels, [{ variant: 501, aantal: 1 }]); assert.equal(start.adres.straat, "Rosmolen");
+    await pg.click("text=Verder naar betalen"); await pg.click("text=Testbank"); await pg.click("text=Naar het overzicht"); await pg.click("text=Ik ga akkoord"); await pg.click("text=Bestellen en betalen");
+    await pg.waitForURL(/test-whiskysite/); assert.ok(naarWinkel.length && naarWinkel.every((u) => u.startsWith("https://test-whiskysite.webshopapp.com/nl/?ws_terug=")), naarWinkel.join());
+    assert.equal(new URL(naarWinkel[0]).searchParams.get("ws_terug"), BASIS + "/");
+    assert.ok(log.filter((x) => /ws-afrekenen|auth/.test(x)).every((x) => x.startsWith(TEST)), log.join("\n")); assert.ok(!log.some((x) => x.startsWith(DEMO) && /ws-afrekenen/.test(x)));
+    await pg.goto(BASIS + "/#/bedankt?order=77&status=success"); await pg.addStyleTag({ content: ".gate{display:none!important}" }); const t = await tekst(); assert.match(t, /geen bevestiging per e-mail/); assert.match(t, /Testwinkel\./);
+    assert.ok(await pg.evaluate(() => !!localStorage.getItem("ws-testwinkel") && !localStorage.getItem("ws-vragenlijst"))); // los van de login van het beheer
+    await pg.evaluate(() => afUit()); await pg.waitForFunction(() => !localStorage.getItem("ws-testwinkel")); assert.match(uit, /scope=local/); await ctx.close();
+  });
+  await toets("aan: testwinkel onbereikbaar geeft een melding, geen bestelling met een fles te weinig", async () => {
+    start = null; const { pg, ctx } = await open("aan"); await pg.waitForSelector("text=niet in de testwinkel"); await pg.route("**/functions/v1/ws-mand", (rt) => rt.fulfill({ status: 500, headers: kop, body: "{}" }));
+    await pg.evaluate(() => { AF.mand = {}; AF.wie = { id: "x", mail: "x" }; AF.volgt = true; location.hash = "#/afrekenen"; }); await pg.waitForSelector("text=Vul een testpersoon in"); await pg.evaluate(() => { afTestpersoon(); AF.leeftijd = true; afNaar(2); });
+    await pg.waitForSelector("text=De testwinkel antwoordt niet"); assert.equal(start, null); await ctx.close();
+  });
+  await toets("geen scriptfouten", async () => assert.deepEqual(fouten, []));
+  console.log(process.exitCode ? "NIET GOED" : "ALLE TOETSEN GOED"); await br.close(); srv.close();
+})();
