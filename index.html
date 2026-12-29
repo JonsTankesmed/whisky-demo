@@ -1323,6 +1323,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="lightspeed.js" onerror="void 0"></script>
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
+<script src="testflessen.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
 <script src="sommelier.js?v=20261230a" onerror="void 0"></script>
 <script src="dranken.js" onerror="void 0"></script>
@@ -3239,6 +3240,7 @@ function route(){
  if(h==="#/winkelwagen")return{r:"winkelwagen"};
  if(h==="#/afrekenen")return{r:"afrekenen"};
  if(h==="#/bedankt")return{r:"bedankt"};
+ if(h==="#/testflessen"&&typeof AF_LIVE!=="undefined"&&AF_LIVE)return{r:"testflessen"};
  if(h.startsWith("#/streek/")){var si=h.slice(9);return{r:"selectie",soort:"streek",id:oud[si]||si};}
  if(h.startsWith("#/product/"))return{r:"product",id:h.slice(10)};
  if(h.startsWith("#/admin"))return{r:"admin",sub:h.split("/")[2]||"start"};
@@ -3251,7 +3253,7 @@ function render(){
  document.querySelectorAll(".catnav a").forEach(a=>a.classList.toggle("act",(rt.r==="collectie"&&a.dataset.c===F.cat)||(rt.r==="selectie"&&INGANG[rt.soort]&&a.dataset.c===INGANG[rt.soort].cat)));
  document.body.dataset.r=rt.r;
  if(typeof somPagina==="function")somPagina(rt.r==="sommelier");
- var v={sommelier:function(){return typeof vSommelierPagina==="function"?vSommelierPagina():"";},home:vHome,ontdek:vOntdek,collectie:vCollectie,product:vProduct,vergelijk:vVergelijk,inspiratie:vInspiratie,festival:vFestival,admin:vAdmin,selectie:vSelectie,actie:vActie,gids:vGids,kaart:vKaart,winkelwagen:function(){return typeof vMand==="function"?vMand():"";},dranken:function(rt){return typeof drPagina==="function"?drPagina(rt):"";},afrekenen:function(){return typeof vAfrekenen==="function"?vAfrekenen():"";},bedankt:function(){return typeof vBedankt==="function"?vBedankt():"";}}[rt.r];
+ var v={sommelier:function(){return typeof vSommelierPagina==="function"?vSommelierPagina():"";},home:vHome,ontdek:vOntdek,collectie:vCollectie,product:vProduct,vergelijk:vVergelijk,inspiratie:vInspiratie,festival:vFestival,admin:vAdmin,selectie:vSelectie,actie:vActie,gids:vGids,kaart:vKaart,winkelwagen:function(){return typeof vMand==="function"?vMand():"";},dranken:function(rt){return typeof drPagina==="function"?drPagina(rt):"";},afrekenen:function(){return typeof vAfrekenen==="function"?vAfrekenen():"";},bedankt:function(){return typeof vBedankt==="function"?vBedankt():"";},testflessen:function(){return vTestflessen();}}[rt.r];
  var fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
  beeldStop();
  el("app").innerHTML=v(rt);

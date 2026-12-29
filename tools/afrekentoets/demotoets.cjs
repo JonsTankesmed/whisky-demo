@@ -72,6 +72,20 @@ const JWT = `${b64({ alg: "HS256" })}.${b64({ sub: "00000000-0000-4000-8000-0000
     await pg.evaluate(() => { AF.mand = {}; AF.wie = { id: "x", mail: "x" }; AF.volgt = true; location.hash = "#/afrekenen"; }); await pg.waitForSelector("text=Vul een testpersoon in"); await pg.evaluate(() => { afTestpersoon(); AF.leeftijd = true; afNaar(2); });
     await pg.waitForSelector("text=De testwinkel antwoordt niet"); assert.equal(start, null); await ctx.close();
   });
+  await toets("te bestellen in de test: uit geeft geen pagina, aan geeft alleen flessen die mee kunnen", async () => {
+    const u = await open("uit"); await u.pg.evaluate(() => { location.hash = "#/testflessen"; }); await u.pg.waitForTimeout(200); assert.ok(!/Te bestellen in de test/.test(await u.tekst())); assert.deepEqual(testlog(), []); await u.ctx.close();
+    const { pg, ctx, tekst } = await open("aan"); await pg.waitForSelector("text=niet in de testwinkel"); const vragen = []; let stuk = true;
+    await pg.route("**/functions/v1/ws-mand", (rt) => { const q = rt.request(); if (q.method() === "OPTIONS") return rt.fulfill({ status: 200, headers: kop }); if (stuk) return rt.fulfill({ status: 500, headers: kop, body: "{}" });
+      const ids = q.postDataJSON().ids; if (new URL(q.url()).hostname === TEST) vragen.push(ids.length); const producten = {}; ids.forEach((id) => { const k = TF.indexOf(id); producten[id] = { variant: 1000 + k, prijs: 12.5, te_koop: k % 5 !== 0 }; }); return rt.fulfill({ status: 200, headers: kop, contentType: "application/json", body: JSON.stringify({ producten }) }); });
+    const TF = await pg.evaluate(() => TESTFLESSEN), info = await pg.evaluate(() => ({ n: TESTFLESSEN.length, mist: TESTFLESSEN.filter((i) => !wmProd(i)).length, rare: TESTFLESSEN.filter((i) => (wmProd(i) || {}).rare).length })); console.log("      ", JSON.stringify(info));
+    await pg.click("text=Te bestellen in de test"); await pg.waitForSelector("text=De testwinkel antwoordt niet"); stuk = false; await pg.click("text=Opnieuw proberen"); await pg.waitForSelector("#aftf button");
+    assert.ok(vragen.every((x) => x <= 40) && vragen.reduce((a, b) => a + b, 0) === TF.length, vragen.join());
+    const mag = await pg.evaluate(() => TESTFLESSEN.filter((i, k) => k % 5 !== 0 && wmProd(i) && !wmProd(i).rare).length); assert.equal(await pg.locator("#aftf button").count(), mag);
+    if (FOTO) await pg.screenshot({ path: FOTO + "/tf.png" });
+    await pg.fill('[aria-label="Zoek op naam"]', "glenallachie sample"); const k = await pg.locator("#aftf button").count(); assert.ok(k > 0 && k < mag, String(k));
+    await pg.evaluate(() => { WM.items = []; }); await pg.locator("#aftf button").first().click(); assert.equal(await pg.evaluate(() => WM.items.length === 1 && !afReden(WM.items[0])), true);
+    await pg.fill('[aria-label="Zoek op naam"]', '"><img src=x onerror=alert(1)>'); await pg.evaluate(() => render()); assert.equal(await pg.locator("#app img[src=x]").count(), 0); await ctx.close();
+  });
   await toets("geen scriptfouten", async () => assert.deepEqual(fouten, []));
   console.log(process.exitCode ? "NIET GOED" : "ALLE TOETSEN GOED"); await br.close(); srv.close();
 })();

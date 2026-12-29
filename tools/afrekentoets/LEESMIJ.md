@@ -22,6 +22,9 @@ Op de demo komen prijzen en productpagina's uit de echte winkel; het afrekenen g
 uit de testwinkel. Een fles die daar niet staat of uitverkocht is, kan niet mee; de tester krijgt dan een
 melding. Vanuit het mandje gaat er met de schakelaar aan niets naar de winkelwagen van whiskysite.nl.
 
+De pagina `#/testflessen` ("Te bestellen in de test") toont welke flessen mee kunnen. De nummers staan in
+`testflessen.js`; na een nieuwe import opnieuw maken met `node tools/testwinkel/maak-testlijst.js`.
+
 ## Limiet per account
 30 keer beginnen per uur en 20 bestelpogingen per 24 uur. Aanpassen in `ws_afreken_mag()`.
 

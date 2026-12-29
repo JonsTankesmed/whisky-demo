@@ -80,12 +80,12 @@ function wmAfrekenen(){
 function vMand(){
  var e=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
  var kop='<section><div class="wrap" style="max-width:920px"><div class="kicker">Je mandje</div><h1 style="font-family:var(--serif);font-size:clamp(28px,4vw,40px);margin:6px 0 18px">Winkelwagen</h1>';
- if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p>Vind een fles op smaak via <a href="#/ontdek" style="color:var(--amber)">Help mij kiezen</a> of blader door de <a href="#/collectie" style="color:var(--amber)">collectie</a>.</p></div></div></section>';
+ if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p>Vind een fles op smaak via <a href="#/ontdek" style="color:var(--amber)">Help mij kiezen</a> of blader door de <a href="#/collectie" style="color:var(--amber)">collectie</a>.'+(wmTest()?' Wil je een bestelling proberen? Kies uit '+AF_TFLINK+'.':'')+'</p></div></div></section>';
  if(!WM.bezig&&WM.items.some(function(i){return !WM.live[i.id];}))wmControle().then(function(){if(route().r==="winkelwagen")render();});
  var tot=WM.items.reduce(function(s,i){return s+wmPrijs(i)*i.n;},0),los=WM.los||[],test=wmTest();
  if(test)afZoekEnTeken("#/winkelwagen");
  return kop
- +(test?AF_BAND:'')
+ +(test?AF_BAND+'<p style="font-size:13px;margin:0 0 14px">Kies uit de lijst '+AF_TFLINK+'. Andere flessen kunnen niet mee.</p>':'')
  +(los.length&&!test?'<div class="bouwband"><b>Deze flessen konden niet automatisch mee.</b> Voeg ze zelf toe via de link bij de fles. De andere flessen staan al in je winkelwagen op Whiskysite.nl.</div>':'')
  +'<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">'+WM.items.map(function(i){
   var l=WM.live[i.id]||{},p=wmPrijs(i),anders=l.prijs!=null&&Math.abs(l.prijs-i.prijs)>0.005;
