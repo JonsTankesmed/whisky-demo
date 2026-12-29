@@ -108,7 +108,7 @@ function vLsSync(){
    dan zoekt koppeling.js hem terug: op het nummer in Data_03 (eigen import), anders op titel en
    merk. De uitkomst gaat naar ws_koppeling, zodat de
    winkelmand (ws-mand) de juiste fles vindt. Alleen lezen uit Lightspeed-gegevens; niets terug. */
-var KP={r:null,bezig:false,fout:"",stap:"",bewaard:null,alles:false,ix:null,auto:false};
+var KP={r:null,bezig:false,fout:"",stap:"",bewaard:null,alles:false,ix:null,auto:false,weg:0};
 function kpKennis(){return typeof CATALOGUS_LOKAAL!=="undefined"&&CATALOGUS_LOKAAL&&CATALOGUS_LOKAAL.length?CATALOGUS_LOKAAL:null;}
 function kpDraai(){
  if(KP.bezig||!lsKlaar())return;
@@ -117,13 +117,22 @@ function kpDraai(){
  KP.bezig=true;KP.fout="";KP.bewaard=null;KP.stap="Producten lezen…";wsHerteken();
  var alle=[],stap=1000;
  function blad(van){
-  return WS.sb.from("ws_ls_producten").select("ls_id,titel,merk,controle:ruwe_data->>data03").order("ls_id").range(van,van+stap-1).then(function(r){
+  return WS.sb.from("ws_ls_producten").select("ls_id,titel,merk,gesynchroniseerd_op,controle:ruwe_data->>data03").order("ls_id").range(van,van+stap-1).then(function(r){
    if(r.error)throw r.error;
    var d=r.data||[];alle=alle.concat(d);
    if(d.length===stap&&alle.length<40000){KP.stap="Producten lezen… "+lsNl(alle.length);wsHerteken();return blad(van+stap);}
   });
  }
+ /* De sync voegt toe en werkt bij, maar wist niets. Wat de laatste volledige sync niet meer zag, is in
+    Lightspeed verwijderd: niet koppelen, anders houdt een oude fles zijn vervanger tegen in Nakijken.
+    Vijf minuten speling voor klokverschil. */
  blad(0).then(function(){
+  return WS.sb.from("ws_ls_sync_log").select("gestart_op").eq("onderdeel","catalogus").eq("soort","volledig").eq("status","ok").gt("producten_bijgewerkt",0).order("gestart_op",{ascending:false}).limit(1);
+ }).then(function(l){
+  if(l.error)throw l.error;
+  var grens=l.data&&l.data[0]?new Date(l.data[0].gestart_op).getTime()-300000:0,voor=alle.length;
+  alle=alle.filter(function(p){return !p.gesynchroniseerd_op||new Date(p.gesynchroniseerd_op).getTime()>=grens;});
+  KP.weg=voor-alle.length;
   if(!KP.ix)KP.ix=WK_ZOEK.index(kennis);
   alle.forEach(function(p){p.controle=/^\d{1,12}$/.test(String(p.controle||"").trim())?String(p.controle).trim():null;});
   KP.r=WK_ZOEK.koppel(KP.ix,alle);
@@ -171,6 +180,7 @@ function vKoppeling(){
  var metC=los.filter(function(x){return x.controle;});
  if(metC.length){var goed=metC.filter(function(x){return x.zekerheid==="zeker"&&x.kennis_id===x.controle;}).length;
   h+='<div class="sync-box"><b>'+(goed===metC.length?'● ':'○ ')+'Veld Data_03: '+goed+' van '+metC.length+' gekoppeld</b><p>In de testwinkel staat het nummer uit de echte winkel in Data_03. Dat nummer bepaalt de koppeling, als de titel dezelfde fles beschrijft. Wijkt de titel af, of wijzen twee producten naar dezelfde fles, dan staat de fles bij Nakijken en is hij niet te bestellen.</p></div>';}
+ if(KP.weg)h+='<p style="font-size:12.5px;color:var(--muted);margin-top:10px">'+lsNl(KP.weg)+' product'+(KP.weg===1?'':'en')+' uit een eerdere sync tellen niet mee: ze staan niet meer in Lightspeed.</p>';
  if(KP.fout==="inrichting")h+='<div class="sync-box"><b>Nog niet bewaard</b><p>De tabel voor de koppeling ontbreekt. Voer eenmalig <code>ws_koppeling.sql</code> uit in Supabase. Tot dan vindt de winkelmand deze flessen niet.</p></div>';
  else if(KP.fout==="bewaren")h+='<p class="wsfout">De koppeling is berekend maar niet bewaard. Probeer het opnieuw.</p>';
  h+=knop;
