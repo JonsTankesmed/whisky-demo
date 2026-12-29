@@ -129,6 +129,9 @@ function afBestel(){
  if(!AF_LIVE){AF.stap=5;render();window.scrollTo(0,0);return;}
  var L=AF.live||{};AF.bezig=true;render();
  afApi("bestel",{checkout:L.checkout,token:L.token,akkoord:true}).then(function(d){
+  /* Betalen in de winkel (pinnen, contant): er is niets online te betalen. Het betaalscherm van Lightspeed
+     zou de klant op een lege winkelwagen zetten, dus blijft hij op de bedankmelding van deze site. */
+  if(/^pickup\|/.test(AF.bet)){d.in_winkel=true;d.payment_url="";}
   AF.order=d;AF.bezig=false;AF.stap=5;AF.live=null;
   WM.items=[];if(typeof wmBewaar==="function")wmBewaar();
   try{localStorage.setItem("af_order",JSON.stringify({id:d.order_id,tijd:Date.now()}));}catch(x){}
@@ -147,7 +150,7 @@ function vAfrekenen(){
  if(AF.stap===5&&AF.order){var o=AF.order;
   return kop+'<div class="sync-box" style="border-color:var(--gold)"><b>Dank je wel, je bestelling is geplaatst</b>'
    +'<p style="font-size:13.5px;line-height:1.6">Bestelling '+e(o.order_id||"")+' staat in de testwinkel van Lightspeed. Bestelling, voorraad, factuur en verzending lopen daar verder.</p>'
-   +(afBrug(o.payment_url)?'<p><a class="btn btn-a" href="'+e(afBrug(o.payment_url))+'">Je gaat nu naar betalen…</a></p><p style="font-size:12px;color:var(--muted)">Betalen gaat via het betaalscherm van Lightspeed en de bank. Daarna kom je terug op deze site.</p>':'')
+   +(afBrug(o.payment_url)?'<p><a class="btn btn-a" href="'+e(afBrug(o.payment_url))+'">Je gaat nu naar betalen…</a></p><p style="font-size:12px;color:var(--muted)">Betalen gaat via het betaalscherm van Lightspeed en de bank. Daarna kom je terug op deze site.</p>':o.in_winkel?'<p style="font-size:13.5px;line-height:1.6"><strong>Je betaalt bij het afhalen</strong> in de winkel: Rosmolen 32, Leiden. Je hoeft nu niets te betalen.</p>':'')
    +'<p><a href="#/collectie" style="color:var(--amber)">Verder kijken in de collectie</a></p></div></div></section>';}
  if(!WM.items.length)return kop+'<div class="sync-box"><b>Je mandje is leeg</b><p><a href="#/collectie" style="color:var(--amber)">Naar de collectie</a></p></div></div></section>';
  var stappen=["Gegevens","Bezorging","Betalen","Overzicht"];
