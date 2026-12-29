@@ -366,6 +366,9 @@ h2{font-size:29px}
 /* sommelier */
 .fab{position:fixed;right:22px;bottom:22px;z-index:70;background:var(--amber);color:#fff;border:none;border-radius:28px;padding:14px 22px;font-weight:700;font-size:14px;box-shadow:0 10px 26px rgba(80,50,30,.2)}
 .fab:hover{background:#a12631}
+/* Merkje "AI" achter de naam van de sommelier: op de knop, in het venster en op de testpagina */
+.aimerk{display:inline-block;font:700 7px/1 system-ui,sans-serif;letter-spacing:.03em;padding:1.5px 2px;border:1px solid currentColor;border-radius:2.5px;text-decoration:none;vertical-align:super;margin-left:2px;opacity:.55;cursor:help}
+.som-h .aimerk,.somuit .aimerk{color:var(--amber)}.fab .aimerk{align-self:flex-start;margin-left:-7px;cursor:inherit}
 .som{position:fixed;right:22px;bottom:84px;width:370px;max-width:calc(100vw - 44px);background:var(--bg2);border:1px solid var(--line);border-radius:18px;z-index:70;display:none;flex-direction:column;overflow:hidden;box-shadow:0 16px 44px rgba(80,50,30,.22)}
 .som.show{display:flex}
 .som-h{background:var(--card2);padding:14px 18px;border-bottom:1px solid var(--line)}
@@ -1178,10 +1181,10 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
   <button class="btn btn-g btn-s" onclick="clearCompare()">Wis</button>
 </div>
 
-<button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg><span id="fabT">AI Sommelier</span></button>
+<button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg><span id="fabT">Whiskysommelier</span><abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr></button>
 <div class="som" id="som">
   <div class="som-sleep" id="somSleep" role="separator" aria-orientation="vertical" aria-label="Breedte van het venster" aria-controls="som" tabindex="0" title="Sleep om het venster breder of smaller te maken"></div>
-  <div class="som-h"><b>AI Whisky Sommelier</b><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><button class="som-nw som-br" id="somBr" onclick="somBreder()">Breder</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
+  <div class="som-h"><b>Whiskysommelier</b><abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><button class="som-nw som-br" id="somBr" onclick="somBreder()">Breder</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
   <div class="som-p" id="somP" tabindex="-1" role="region" aria-label="Privacy van de AI-sommelier">
     <h3>Privacy van de AI-sommelier</h3>
     <p>Op onze site kun je vragen stellen aan de AI-sommelier. Dat is een computerprogramma, geen medewerker. Je vraag en het gesprek in dat venster worden verwerkt door Anthropic (het taalmodel Claude), via onze server bij Supabase. De gesprekken bewaren we in een database in de EU. We gebruiken je vraag alleen om antwoord te geven en om de sommelier te verbeteren.</p>
@@ -1276,7 +1279,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js?v=20261229a" onerror="void 0"></script>
+<script src="sommelier.js?v=20261229b" onerror="void 0"></script>
 <script src="dranken.js" onerror="void 0"></script>
 <script>
 "use strict";

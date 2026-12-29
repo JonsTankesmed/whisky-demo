@@ -113,7 +113,7 @@ function somPagina(aan){
   var t=document.getElementById("fabT");if(t)t.textContent="Terug naar de sommelier";}
 }
 function vSommelierPagina(){
- return '<details class="somuit" id="somUit"'+(SOM.gesprek.length?'':' open')+'><summary>Test de whisky-sommelier</summary><ul>'
+ return '<details class="somuit" id="somUit"'+(SOM.gesprek.length?'':' open')+'><summary>Test de whiskysommelier<abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr></summary><ul>'
   +'<li><b>Vraag wat je in een whiskywinkel zou vragen:</b> een smaak, een budget, een cadeau of iets als je favoriete fles. Vraag gerust door, of vraag iets over whisky zelf.</li>'
   +'<li><b>Geef een duim</b> onder elk antwoord. Klopt er iets niet, typ dan in het gesprek wat er fout is.</li>'
   +'<li><b>We lezen de gesprekken terug</b> om de sommelier te verbeteren. Ze blijven 90 dagen bewaard, zonder naam of IP-adres. Typ dus geen persoonlijke gegevens.</li>'
