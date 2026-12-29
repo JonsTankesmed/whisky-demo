@@ -5,13 +5,38 @@
    Prijs en voorraad komen van de server (Lightspeed-sync), nooit uit de tekst van het model.
    Staat de sommelier uit, is het plafond bereikt of is er een storing, dan valt het venster terug
    op de eenvoudige sommelier in de browser (somLokaal in index.html).
-   Geen persoonsgegevens: de sessiecode is willekeurig en staat alleen in deze browsersessie. */
+   Geen persoonsgegevens: de sessiecode is willekeurig en staat alleen in deze browsersessie. Eén code
+   hoort bij één gesprek: Opnieuw maakt een nieuwe. Het gesprek zelf staat ook in sessionStorage, zodat
+   het na verversen blijft staan; het verdwijnt met het tabblad. */
 var SOM_FUNCTIE="https://fbtsezpjutzhvjodexpa.supabase.co/functions/v1/ws-sommelier";
 var SOM_SLEUTEL="sb_publishable_RFNsxnzhA7Pi4f1uo7LigQ_xf1z8sri"; /* publieke sleutel, geen geheim */
 var SOM_TURNSTILE=""; /* site key van Cloudflare Turnstile; leeg = geen botcheck in de browser */
-var SOM={gesprek:[],bezig:false,pas:null,sessie:null,teller:0};
-(function(){try{SOM.sessie=sessionStorage.getItem("wssom");if(!SOM.sessie){SOM.sessie=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());sessionStorage.setItem("wssom",SOM.sessie);}
- SOM.pas=sessionStorage.getItem("wssompas");}catch(e){SOM.sessie="s"+Date.now()+String(Math.random()).slice(2,10);}})();
+var SOM={gesprek:[],beeld:[],bezig:false,pas:null,sessie:null,teller:0};
+function somCode(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"s"+Date.now()+String(Math.random()).slice(2,12);}
+(function(){
+ try{SOM.sessie=sessionStorage.getItem("wssom");SOM.pas=sessionStorage.getItem("wssompas");}catch(e){}
+ if(!SOM.sessie){SOM.sessie=somCode();try{sessionStorage.setItem("wssom",SOM.sessie);}catch(e){}}
+ try{var g=JSON.parse(sessionStorage.getItem("wssomgesprek")||"null");
+  if(g&&g.sessie===SOM.sessie&&Array.isArray(g.gesprek)&&Array.isArray(g.beeld)){SOM.gesprek=g.gesprek;SOM.beeld=g.beeld;}}catch(e){}
+})();
+/* Bewaart het gesprek in dit tabblad. Alleen afgeronde antwoorden; de server slaat hier niets extra's voor op. */
+function somBewaar(){
+ SOM.gesprek=SOM.gesprek.slice(-24);SOM.beeld=SOM.beeld.slice(-24);
+ try{sessionStorage.setItem("wssomgesprek",JSON.stringify({sessie:SOM.sessie,gesprek:SOM.gesprek,beeld:SOM.beeld}));}catch(e){}
+}
+/* Tekent het bewaarde gesprek opnieuw na verversen, met dezelfde code als een vers antwoord. */
+function somHerstel(){
+ var b=document.getElementById("somB");if(!b||!SOM.beeld.length||b.querySelector(".msg.me"))return;
+ SOM.beeld.forEach(function(x){
+  b.insertAdjacentHTML("beforeend",'<div class="msg me">'+somH(x.vraag)+'</div>');
+  var div=document.createElement("div");div.className="msg ai";b.appendChild(div);
+  if(x.plat!=null){div.textContent=x.plat;return;}
+  var a=new SomAntwoord(div);a.delen=x.delen||[];a.kaarten=x.kaarten||{};a.bronnen=x.bronnen||[];
+  a.log=x.duim?null:x.log;a.bijgewerkt=x.bijgewerkt;a.klaar=true;a.teken();
+ });
+ somScroll();
+}
+document.addEventListener("DOMContentLoaded",somHerstel);
 
 function somH(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function somEur(v){return typeof eur==="function"?eur(v):"€ "+Number(v).toFixed(2).replace(".",",");}
@@ -43,7 +68,10 @@ function somOpmaak(html){
 }
 function somCat(id){id=String(id);return (typeof CAT!=="undefined"&&CAT.find(function(p){return String(p.id)===id;}))||null;}
 function somScroll(){var b=document.getElementById("somB");if(b)b.scrollTop=b.scrollHeight;}
-function somOpnieuw(){var sv=document.getElementById("som");if(sv&&sv.classList.contains("priv"))somPrivacy();SOM.gesprek=[];SOM.teller=0;var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
+function somOpnieuw(){var sv=document.getElementById("som");if(sv&&sv.classList.contains("priv"))somPrivacy();SOM.gesprek=[];SOM.beeld=[];SOM.teller=0;SOM.bezig=false;
+ SOM.sessie=somCode();SOM.pas=null;
+ try{sessionStorage.setItem("wssom",SOM.sessie);sessionStorage.removeItem("wssompas");sessionStorage.removeItem("wssomgesprek");}catch(e){}
+ var b=document.getElementById("somB");if(b)b.innerHTML='<div class="msg ai">Waar kan ik je mee helpen? Vraag naar een smaak, een budget, een fles die je goed vindt, of iets over whisky zelf.</div>';}
 
 /* Breedte van het venster: de klant sleept de linkerrand, gebruikt de pijltjestoetsen op die rand of
    de knop Breder. De keuze blijft in deze browser bewaard (localStorage, alleen een getal). Op een
@@ -105,7 +133,7 @@ function somGast(el){
 }
 
 /* Eén antwoord: onderdelen verzamelen en steeds opnieuw tekenen. */
-function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;}
+function SomAntwoord(el){this.el=el;this.delen=[];this.status="";this.kaarten={};this.bronnen=[];this.klaar=false;this.log=null;this.sessie=SOM.sessie;}
 SomAntwoord.prototype.teken=function(){
  var self=this,bronNr={};
  this.bronnen.forEach(function(b,i){bronNr[b.id]=i+1;});
@@ -153,13 +181,16 @@ function ask(preset){
  var a=new SomAntwoord(div);a.status="Even nadenken…";a.teken();
  SOM.gesprek.push({rol:"klant",tekst:q});
  SOM.bezig=true;
- somVraag(a,q).then(function(){SOM.bezig=false;},function(){SOM.bezig=false;});
+ var los=function(){if(a.sessie===SOM.sessie)SOM.bezig=false;};
+ somVraag(a,q).then(los,los);
 }
 function somTerug(a,q,melding){
+ if(a.sessie!==SOM.sessie)return; /* intussen op Opnieuw geklikt */
  a.klaar=true;a.status="";
  var html=typeof somLokaal==="function"?somLokaal(q):"Ik kan je nu even niet helpen.";
  a.el.innerHTML=(melding?'<div class="somstat">'+somH(melding)+'</div>':'')+html;somGast(a.el);
- SOM.gesprek.push({rol:"sommelier",tekst:a.el.textContent.slice(0,1500)});somScroll();
+ SOM.gesprek.push({rol:"sommelier",tekst:a.el.textContent.slice(0,1500)});
+ SOM.beeld.push({vraag:q,plat:a.el.textContent.slice(0,1500)});somBewaar();somScroll();
 }
 async function somVraag(a,q){
  var body={sessie:SOM.sessie,gesprek:SOM.gesprek.slice(-24),pas:SOM.pas};
@@ -167,6 +198,7 @@ async function somVraag(a,q){
  var r;
  try{r=await fetch(SOM_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":SOM_SLEUTEL,"Authorization":"Bearer "+SOM_SLEUTEL},body:JSON.stringify(body)});}
  catch(e){return somTerug(a,q);}
+ if(a.sessie!==SOM.sessie)return;
  var type=r.headers.get("Content-Type")||"";
  if(type.indexOf("ndjson")<0){
   var j=await r.json().catch(function(){return{};});
@@ -176,7 +208,9 @@ async function somVraag(a,q){
  }
  var lezer=r.body.getReader(),dec=new TextDecoder(),rest="",fout=false;
  while(true){
-  var s=await lezer.read();if(s.done)break;
+  var s=await lezer.read();
+  if(a.sessie!==SOM.sessie){lezer.cancel().catch(function(){});return;}
+  if(s.done)break;
   rest+=dec.decode(s.value,{stream:true});
   var regels=rest.split("\n");rest=regels.pop();
   regels.forEach(function(l){if(!l.trim())return;var e;try{e=JSON.parse(l);}catch(x){return;}
@@ -197,12 +231,14 @@ async function somVraag(a,q){
  if(fout&&!a.platteTekst())return somTerug(a,q);
  a.klaar=true;a.status="";a.teken();
  SOM.gesprek.push({rol:"sommelier",tekst:a.platteTekst().slice(0,3000)||"(geen antwoord)"});
+ SOM.beeld.push({vraag:q,delen:a.delen,kaarten:a.kaarten,bronnen:a.bronnen,log:a.log,bijgewerkt:a.bijgewerkt});somBewaar();
 }
 function somBotcheck(){return new Promise(function(ok,nee){
  var h=document.getElementById("somTs");if(!h){h=document.createElement("div");h.id="somTs";h.style.cssText="position:fixed;bottom:0;right:0;opacity:.01";document.body.appendChild(h);}
  turnstile.render(h,{sitekey:SOM_TURNSTILE,size:"invisible",callback:ok,"error-callback":nee});});}
 function somDuim(btn,w){
  var d=btn.parentNode,id=+d.getAttribute("data-log");if(!id)return;
+ SOM.beeld.forEach(function(x){if(x.log===id)x.duim=w;});somBewaar();
  d.innerHTML=w>0?"Dank je.":"Dank je, we kijken ernaar.";
  fetch(SOM_FUNCTIE,{method:"POST",headers:{"Content-Type":"application/json","apikey":SOM_SLEUTEL,"Authorization":"Bearer "+SOM_SLEUTEL},
   body:JSON.stringify({sessie:SOM.sessie,duim:{log_id:id,waarde:w}})}).catch(function(){});
@@ -239,7 +275,7 @@ function somBLaad(){
  Promise.all([
   WS.sb.from("ws_sommelier_stand").select("*").eq("id",1).maybeSingle(),
   WS.sb.from("ws_sommelier_kosten_dag").select("*").order("dag",{ascending:false}).limit(14),
-  WS.sb.from("ws_sommelier_log").select("id,gemaakt,sessie,beurt,vraag,antwoord,flessen,stukken,model,kosten_eur,eerste_ms,duur_ms,verwijderd,duim,terugval,fout").order("gemaakt",{ascending:false}).limit(60),
+  WS.sb.from("ws_sommelier_log").select("id,gemaakt,sessie,beurt,vraag,antwoord,flessen,stukken,model,kosten_eur,eerste_ms,duur_ms,verwijderd,duim,terugval,fout").order("gemaakt",{ascending:false}).limit(300),
   WS.sb.from("ws_sommelier_goud").select("*"),
   WS.sb.from("ws_sommelier_bron").select("*")
  ]).then(function(r){
@@ -252,6 +288,19 @@ function somBLaad(){
  });
 }
 function somBTekst(t){return somOpmaak(somH(t||"").replace(/\[\[fles:(\d+)\]\]/g,function(m,id){var p=somCat(id);return '<a href="#/product/'+id+'">'+somH(p?p.name:"fles "+id)+'</a>';}).replace(/\[\[bron:(k\d+)\]\]/g,'<sup>$1</sup>'));}
+/* Losse logregels naar hele gesprekken, nieuwste bovenaan. Oudere gesprekken konden één code delen
+   (Opnieuw of verversen hield de code); daar begint een nieuw gesprek waar de beurt terugspringt. */
+function somBGesprekken(log){
+ var per={},uit=[];
+ log.slice().sort(function(a,b){return a.id-b.id;}).forEach(function(l){
+  var g=per[l.sessie],v=g&&g.regels[g.regels.length-1];
+  if(!g||l.beurt===1||l.beurt<v.beurt){g=per[l.sessie]={id:l.id,regels:[],kosten:0,op:0,neer:0};uit.push(g);}
+  g.regels.push(l);g.kosten+=Number(l.kosten_eur||0);
+  if(l.duim===1)g.op++;if(l.duim===-1)g.neer++;
+ });
+ return uit.sort(function(a,b){return b.id-a.id;});
+}
+function somBTijd(t){return somH(new Date(t).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}));}
 function vAdminSommelier(){
  var kop='<h3 style="font-size:20px;margin-bottom:6px">Sommelier</h3>'
   +'<p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;max-width:76ch">De AI-sommelier adviseert uit de hele catalogus en beantwoordt vragen uit de kennisbank, met bron. Hier zie je wat klanten vragen en wat hij antwoordt, wat het kost, en zet je hem aan of uit. Gesprekken worden 90 dagen bewaard, zonder IP-adres.</p>';
@@ -279,12 +328,18 @@ function vAdminSommelier(){
    return '<tr><td>'+BRONNAAM[k][0]+'</td><td'+(oud?' class="somw"':'')+'>'+(b.bijgewerkt?somH(new Date(b.bijgewerkt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})):"–")+'</td><td style="color:var(--muted)">'+BRONNAAM[k][1]+'</td><td style="color:var(--muted)">'+somH(b.toelichting||(b.aantal!=null?b.aantal+" stuks":""))+'</td></tr>';}).join("")+'</table>';
  h+='<h4 class="sombh">Per dag</h4><table class="sombt"><tr><th>Dag</th><th>Vragen</th><th>Kosten</th><th>👍</th><th>👎</th><th>Terugval</th><th>Eerste tekst (mediaan)</th></tr>'
   +(SOMB.dagen.length?SOMB.dagen.map(function(d){return '<tr><td>'+somH(d.dag)+'</td><td>'+d.vragen+'</td><td>'+somEur(d.kosten_eur||0)+'</td><td>'+d.duim_op+'</td><td>'+d.duim_neer+'</td><td>'+d.terugval+'</td><td>'+(d.eerste_ms_mediaan!=null?(d.eerste_ms_mediaan/1000).toFixed(1)+' s':'–')+'</td></tr>';}).join(""):'<tr><td colspan="7" style="color:var(--muted)">Nog geen gesprekken.</td></tr>')+'</table>';
- var log=SOMB.log.filter(function(l){return SOMB.filter==="neer"?l.duim===-1:SOMB.filter==="proef"?/^proef-/.test(l.sessie):!/^proef-/.test(l.sessie);});
- h+='<h4 class="sombh">Gesprekken</h4><div class="bfilters">'+[["alles","Klanten"],["neer","Duim omlaag"],["proef","Metingen"]].map(function(f){return '<button class="bfil'+(SOMB.filter===f[0]?" aan":"")+'" onclick="SOMB.filter=\''+f[0]+'\';render()">'+f[1]+'</button>';}).join("")+'</div>'
-  +(log.length?log.slice(0,40).map(function(l){var open=SOMB.open===l.id;
-   return '<div class="somblog'+(open?' open':'')+'"><div class="sombv" onclick="SOMB.open='+(open?'null':l.id)+';render()"><span>'+somH(new Date(l.gemaakt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))+'</span><b>'+somH(l.vraag)+'</b>'
-    +(l.duim===1?'<i>👍</i>':l.duim===-1?'<i>👎</i>':'')+(l.terugval?'<i class="somw">terugval</i>':'')+(l.verwijderd?'<i class="somw">'+l.verwijderd+' geschrapt</i>':'')+'</div>'
-    +(open?'<div class="somba">'+somBTekst(l.antwoord)+'<small>'+somH(l.model||"")+' · '+somEur(l.kosten_eur||0)+' · '+(l.duur_ms?(l.duur_ms/1000).toFixed(1)+' s':'')+(l.fout?' · '+somH(l.fout):'')+'</small></div>':'')+'</div>';}).join(""):'<p style="color:var(--muted)">Geen gesprekken in deze lijst.</p>');
+ var log=somBGesprekken(SOMB.log.filter(function(l){return SOMB.filter==="proef"?/^proef-/.test(l.sessie):!/^proef-/.test(l.sessie);}))
+  .filter(function(g){return SOMB.filter!=="neer"||g.neer;});
+ h+='<h4 class="sombh">Gesprekken</h4><p style="font-size:12.5px;color:var(--muted);max-width:76ch;margin-bottom:10px">Elke regel is één gesprek, met de eerste vraag. Klik erop om alle vragen en antwoorden op volgorde te lezen.</p>'
+  +'<div class="bfilters">'+[["alles","Klanten"],["neer","Duim omlaag"],["proef","Metingen"]].map(function(f){return '<button class="bfil'+(SOMB.filter===f[0]?" aan":"")+'" onclick="SOMB.filter=\''+f[0]+'\';render()">'+f[1]+'</button>';}).join("")+'</div>'
+  +(log.length?log.slice(0,40).map(function(g){var open=SOMB.open===g.id,n=g.regels.length;
+   return '<div class="somblog'+(open?' open':'')+'"><div class="sombv" onclick="SOMB.open='+(open?'null':g.id)+';render()"><span>'+somBTijd(g.regels[0].gemaakt)+'</span><b>'+somH(g.regels[0].vraag)+'</b>'
+    +'<i class="sombn">'+n+(n===1?' vraag':' vragen')+'</i>'+(g.op?'<i>👍'+(g.op>1?' '+g.op:'')+'</i>':'')+(g.neer?'<i>👎'+(g.neer>1?' '+g.neer:'')+'</i>':'')+'</div>'
+    +(open?(g.regels[0].beurt>1?'<div class="somba"><small>Het begin van dit gesprek is niet geladen.</small></div>':'')
+     +g.regels.map(function(l){return '<div class="somba"><p class="sombq"><b>'+somH(l.vraag)+'</b></p>'+somBTekst(l.antwoord)
+      +'<small>'+somBTijd(l.gemaakt)+(l.duim===1?' · 👍':l.duim===-1?' · 👎':'')+' · '+somH(l.model||"")+' · '+somEur(l.kosten_eur||0)+(l.duur_ms?' · '+(l.duur_ms/1000).toFixed(1)+' s':'')
+      +(l.terugval?' · <span class="somw">terugval</span>':'')+(l.verwijderd?' · <span class="somw">'+l.verwijderd+' geschrapt</span>':'')+(l.fout?' · '+somH(l.fout):'')+'</small></div>';}).join("")
+     +(n>1?'<div class="somba"><small>Heel het gesprek: '+somEur(g.kosten)+'</small></div>':''):'')+'</div>';}).join(""):'<p style="color:var(--muted)">Geen gesprekken in deze lijst.</p>');
  h+='<h4 class="sombh">Gouden set — jouw top 3</h4><p style="font-size:12.5px;color:var(--muted);max-width:76ch;margin-bottom:10px">Geef bij elke klantvraag de drie flessen die jij zelf zou aanraden. Daarmee meten we of de sommelier goed adviseert. Typ een deel van de naam en kies uit de lijst. Vervang gerust een vraag door een echte vraag uit de winkel (zet die in de toelichting).</p>'
   +'<datalist id="somNamen">'+(typeof CAT!=="undefined"?CAT.filter(function(p){return !p._sample&&/^\d+$/.test(String(p.id));}).slice(0,8000).map(function(p){return '<option value="'+somH(p.name)+' #'+p.id+'">';}).join(""):"")+'</datalist>'
   +SOM_GOUD.map(function(v,i){var id="goud-"+(i+1),g=SOMB.goud[id]||{};var t=g.top3||[];

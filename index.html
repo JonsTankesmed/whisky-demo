@@ -429,7 +429,7 @@ body.sompag .som .msg{font-size:14.5px;line-height:1.55}
 .sombt{border-collapse:collapse;font-size:12.5px;width:100%;max-width:760px}.sombt th,.sombt td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line)}
 .somblog{border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--card)}
 .sombv{display:flex;gap:10px;align-items:baseline;padding:8px 11px;cursor:pointer;font-size:12.5px}.sombv span{color:var(--muted);font-size:11.5px;flex:none}
-.sombv i{font-style:normal;font-size:11px}.somw{color:#a12631}
+.sombv i{font-style:normal;font-size:11px;flex:none}.sombv .sombn{margin-left:auto;color:var(--muted)}.sombq{margin-top:4px}.somba+.somba{border-top:1px solid var(--line);padding-top:8px}.somw{color:#a12631}
 .somba{padding:4px 12px 10px;font-size:12.5px;line-height:1.5}.somba small{display:block;color:var(--muted);margin-top:6px;white-space:normal}
 .sombg{border-bottom:1px solid var(--line);padding:10px 0;font-size:12.5px}.sombg>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
 .sombg input{font:inherit;font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg2);min-width:200px;flex:1}
@@ -1185,7 +1185,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
   <div class="som-p" id="somP" tabindex="-1" role="region" aria-label="Privacy van de AI-sommelier">
     <h3>Privacy van de AI-sommelier</h3>
     <p>Op onze site kun je vragen stellen aan de AI-sommelier. Dat is een computerprogramma, geen medewerker. Je vraag en het gesprek in dat venster worden verwerkt door Anthropic (het taalmodel Claude), via onze server bij Supabase. De gesprekken bewaren we in een database in de EU. We gebruiken je vraag alleen om antwoord te geven en om de sommelier te verbeteren.</p>
-    <p><b>Wat we bewaren:</b> de vraag, het antwoord, de aangeraden flessen en gebruikte bronnen, technische gegevens zoals de antwoordtijd, een willekeurige gesprekscode die alleen in je browsersessie bestaat, en of je duim omhoog of omlaag gaf. We bewaren geen IP-adres, geen naam en geen account. Om misbruik te beperken tellen we het aantal vragen per gesprek en per bezoeker. Voor die laatste telling maken we van het IP-adres een onomkeerbaar versleutelde code die elke dag verandert. De tellingen wissen we na twee dagen, gesprekken na 90 dagen. Dat gaat automatisch.</p>
+    <p><b>Wat we bewaren:</b> de vraag, het antwoord, de aangeraden flessen en gebruikte bronnen, technische gegevens zoals de antwoordtijd, een willekeurige gesprekscode die alleen in je browsersessie bestaat, en of je duim omhoog of omlaag gaf. We bewaren geen IP-adres, geen naam en geen account. Om misbruik te beperken tellen we het aantal vragen per gesprek en per bezoeker. Voor die laatste telling maken we van het IP-adres een onomkeerbaar versleutelde code die elke dag verandert. De tellingen wissen we na twee dagen, gesprekken na 90 dagen. Dat gaat automatisch. Het gesprek staat ook tijdelijk in je eigen browser, tot je het tabblad sluit of op Opnieuw klikt.</p>
     <p>Deel geen persoonsgegevens in het gesprek. De sommelier geeft algemeen advies; prijs, voorraad en levering op de productpagina zijn leidend. Alcohol verkopen we alleen aan personen van 18 jaar en ouder.</p>
     <p><b>Grondslag:</b> gerechtvaardigd belang (een vraag over ons assortiment beantwoorden). Anthropic verwerkt de gegevens als verwerker op grond van een verwerkersovereenkomst en gebruikt ze niet om modellen te trainen. Anthropic verwijdert vraag en antwoord in de regel binnen 30 dagen; bij een vermoeden van misbruik of een wettelijke plicht kan dat langer duren. Voor verwerking buiten de EU gelden de modelcontractbepalingen van de Europese Commissie.</p>
     <p>Staat de AI-versie uit, dan krijg je eenvoudig advies uit je eigen browser. Je vraag gaat dan niet naar Anthropic en we bewaren hem niet.</p>
@@ -1276,7 +1276,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js?v=20261216d" onerror="void 0"></script>
+<script src="sommelier.js?v=20261229a" onerror="void 0"></script>
 <script src="dranken.js" onerror="void 0"></script>
 <script>
 "use strict";
