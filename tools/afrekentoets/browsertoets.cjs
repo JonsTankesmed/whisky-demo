@@ -39,6 +39,8 @@ const kop = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers"
     await pg.waitForSelector("#afmail"); assert.match(await tekst(), /Log in om te bestellen/); assert.ok(!/Verder naar bezorging/i.test(await tekst()));
     if (FOTO) await pg.screenshot({ path: FOTO + "/login.png" });
     console.log("goed  zonder login: inlogscherm, geen formulier");
+    await pg.fill("#afww", "half"); await pg.evaluate(() => render()); await pg.waitForFunction(() => document.getElementById("afww").value === "half");
+    console.log("goed  opnieuw tekenen tijdens het typen wist het wachtwoord niet");
     await log("tester@toets.invalid", "fout"); await pg.waitForSelector('[role=alert]:has-text("Inloggen mislukt")');
     assert.equal(await pg.inputValue("#afmail"), "tester@toets.invalid"); console.log("goed  verkeerd wachtwoord: melding, adres blijft staan");
     await log("tester@toets.invalid", "goed"); await pg.waitForSelector("text=Ingelogd als tester@toets.invalid");

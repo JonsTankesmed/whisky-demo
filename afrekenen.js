@@ -17,7 +17,7 @@
      "proef"  alleen in een browser die de site een keer opende met ?testwinkel=1 (weer uit: ?testwinkel=0)
      "aan"    voor iedereen; bestellen vraagt nog steeds een testaccount
    Omzetten alleen na akkoord van John. Alles hieronder dat bestelt, gaat naar AF_TW en nergens anders. */
-var AF_SCHAKELAAR="uit";
+var AF_SCHAKELAAR="proef";
 var AF_TW={url:"https://xcudokrmlhumgwfrqrqe.supabase.co",
  sleutel:"sb_publishable_MLttG-sXlh4KhwjluLtozA_n4MqT2pC", /* publieke sleutel, geen geheim */
  shop:"https://test-whiskysite.webshopapp.com/nl/"};
@@ -163,12 +163,16 @@ function afPoort(e){
  if(!afSb())return vak("Bestellen kan nu niet","<p>De verbinding met de testomgeving kon niet worden geladen. Ververs de pagina.</p>");
  if(AF.wie===undefined)return vak("Even geduld","<p>We kijken of je bent ingelogd.</p>");
  if(!AF.wie){
+  /* Komt er tijdens het typen nog iets binnen, dan tekent de pagina opnieuw. Het getypte wachtwoord
+     gaat dan rechtstreeks over naar het nieuwe veld; het wordt nergens bewaard. */
+  var oud=document.getElementById("afww");
+  if(oud&&oud.value)setTimeout(function(){var n=document.getElementById("afww");if(n&&!n.value)n.value=oud.value;},0);
   var st='style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit"';
   return vak("Log in om te bestellen",'<p>Bestellen in de testwinkel kan alleen met een testaccount. Je mandje blijft bewaard.</p>'
    +(AF.logFout?'<p role="alert" style="color:#8a1c26">'+e(AF.logFout)+'</p>':'')
    +'<form onsubmit="afLogin();return false" style="display:grid;gap:10px;margin-top:10px">'
-   +'<input id="afmail" type="email" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" value="'+e(AF.logMail)+'" oninput="AF.logMail=this.value" '+st+'>'
-   +'<input id="afww" type="password" autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord" '+st+'>'
+   +'<input id="afmail" data-fk="afmail" type="email" autocomplete="username" placeholder="E-mailadres" aria-label="E-mailadres" value="'+e(AF.logMail)+'" oninput="AF.logMail=this.value" '+st+'>'
+   +'<input id="afww" data-fk="afww" type="password" autocomplete="current-password" placeholder="Wachtwoord" aria-label="Wachtwoord" '+st+'>'
    +'<button class="btn btn-a" type="submit" '+(AF.logBezig?'disabled':'')+'>'+(AF.logBezig?'Bezig…':'Inloggen')+'</button></form>'
    +'<p style="font-size:12px;color:var(--muted);margin-top:10px">Nog geen testaccount? Vraag het aan John.</p>');
  }

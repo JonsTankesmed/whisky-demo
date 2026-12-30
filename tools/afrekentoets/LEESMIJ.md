@@ -14,8 +14,9 @@ Eerst de SQL, dan de functie. Andersom weigert de functie iedereen, ook testers.
 
 ## Schakelaar op de demo
 `AF_SCHAKELAAR` bovenin `afrekenen.js`, los van `WM_SHOP`. Omzetten alleen na akkoord van John.
-- `uit`: afrekenen op de demo is een voorbeeld. Zo staat het in de repo.
+- `uit`: afrekenen op de demo is een voorbeeld.
 - `proef`: alleen in een browser die de demo een keer opende met `?testwinkel=1`. Weer uit: `?testwinkel=0`.
+  Zo staat het in de repo sinds 30-12-2026 (akkoord John).
 - `aan`: voor iedereen op de demo. Bestellen vraagt nog steeds een testaccount.
 
 Op de demo komen prijzen en productpagina's uit de echte winkel; het afrekenen gebruikt variant en prijs

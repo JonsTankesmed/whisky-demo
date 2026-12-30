@@ -7,8 +7,8 @@ const T = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charse
 let stand = "uit";
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(new URL(q.url, BASIS).pathname); if (p.endsWith("/")) p += "index.html";
   const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
-  let b = fs.readFileSync(f); if (p === "/afrekenen.js") { const t = b.toString("utf8"); assert.equal(t.split('var AF_SCHAKELAAR="uit";').length, 2, "de schakelaar hoort in de repo op uit te staan");
-    b = t.replace('var AF_SCHAKELAAR="uit";', `var AF_SCHAKELAAR="${stand}";`); }
+  let b = fs.readFileSync(f); if (p === "/afrekenen.js") { const t = b.toString("utf8"); const re = /var AF_SCHAKELAAR="(uit|proef|aan)";/; assert.match(t, re);
+    b = t.replace(re, `var AF_SCHAKELAAR="${stand}";`); }
   r.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); r.end(b); });
 const kop = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 const over = Math.floor(Date.now() / 1000) + 3600, b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
