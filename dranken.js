@@ -164,6 +164,7 @@ function drCss(){
  +'.drk .drlink{font-size:12px;color:var(--drp);text-decoration:underline}'
  +'.drk .drmeer{display:block;margin:20px auto 0}'
  +'.drk .drbrug{margin:40px 0 10px;background:linear-gradient(120deg,#2b2118,#3a2b1f);border-radius:12px;padding:24px;color:#f3ece2}'
+ +'.drk .drbrug .pcard{color:var(--text)}'
  +'.drk .drbrug h2{color:#fff;font-family:Georgia,serif;font-size:22px;margin-bottom:6px}.drk .drbrug p{opacity:.85;font-size:14px;max-width:640px;margin-bottom:16px}'
  +'.drk .drbrug .grid{margin-top:6px}.drk .drbrug a.alles{color:var(--drg);font-weight:700;font-size:14px}'
  +'.drk .drleeg,.drk .drlaad{text-align:center;padding:40px 10px;color:var(--muted)}'

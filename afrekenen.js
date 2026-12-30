@@ -167,7 +167,7 @@ function vAfrekenen(){
   +(bk?lijn("Betaalkosten",eur(bk)):"")+lijn("<b>Totaal</b>","<b>"+eur(tot)+"</b>","font-size:16px;margin-top:4px")+'<span style="font-size:11.5px;color:var(--muted)">Inclusief btw</span></div></aside>';
  var hoofd="";
  if(AF.stap===1){
-  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Je gegevens</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Je gegevens</h2><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end">'
    +veld("voornaam","Voornaam")+veld("achternaam","Achternaam")+veld("mail","E-mailadres","email")+veld("tel","Telefoon (voor de bezorger)","tel")
    +'<label style="display:block;grid-column:span 2"><span style="display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px">Land</span><select onchange="afLand(this.value)" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff">'
    +Object.keys(AF_LANDEN).map(function(k){return '<option value="'+k+'"'+(AF.g.land===k?' selected':'')+'>'+AF_LANDEN[k][0]+'</option>';}).join("")+'</select></label>'
@@ -189,15 +189,15 @@ function vAfrekenen(){
    +'<div style="display:flex;justify-content:space-between;margin-top:18px"><a href="javascript:afNaar(2)" style="color:var(--muted);align-self:center">← Bezorging</a><button class="btn btn-a" onclick="afNaar(4)" '+(AF.bezig?'disabled':'')+'>'+(AF.bezig?'Bezig…':'Naar het overzicht →')+'</button></div>';
  }else if(AF.stap===4){
   var g=AF.g,bt=afBetaalLijst().find(function(b){return b[0]===AF.bet;})||["","?"];
-  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Klopt alles?</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
+  hoofd='<h2 style="font-size:20px;margin:0 0 12px">Klopt alles?</h2><div class="af-twee" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
    +'<div class="sync-box" style="margin:0"><b>Bezorgen bij</b><p style="margin:6px 0 0;font-size:13.5px">'+e(g.voornaam)+' '+e(g.achternaam)+'<br>'+e(g.straat)+' '+e(g.huisnummer)+(g.toevoeging?' '+e(g.toevoeging):'')+'<br>'+e(g.postcode)+' '+e(g.plaats)+'<br>'+e((AF_LANDEN[g.land]||[""])[0])+'<br>'+e(g.mail)+'</p><a href="javascript:afNaar(1)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div>'
    +'<div class="sync-box" style="margin:0"><b>Bezorging en betalen</b><p style="margin:6px 0 0;font-size:13.5px">'+e(kies?kies.t:"")+'<br>'+e(bt[1])+'</p><a href="javascript:afNaar(2)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div></div>'
    +'<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:13.5px"><input type="checkbox" '+(AF.akkoord?'checked':'')+' onchange="AF.akkoord=this.checked" style="margin-top:3px;accent-color:var(--amber)"><span>Ik ga akkoord met de algemene voorwaarden en het privacybeleid van Whiskysite.nl.</span></label>'
-   +'<div style="display:flex;justify-content:space-between;align-items:center"><a href="javascript:afNaar(3)" style="color:var(--muted)">← Betalen</a><button class="btn btn-a" onclick="afBestel()" '+(AF.bezig?'disabled':'')+'>'+(AF.bezig?'Bezig…':'Bestellen en betalen · '+eur(tot))+'</button></div>';
+   +'<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><a href="javascript:afNaar(3)" style="color:var(--muted)">← Betalen</a><button class="btn btn-a" onclick="afBestel()" '+(AF.bezig?'disabled':'')+'>'+(AF.bezig?'Bezig…':'Bestellen en betalen · '+eur(tot))+'</button></div>';
  }else{
   hoofd='<div class="sync-box" style="border-color:var(--gold)"><b>Hier zou je nu betalen</b><p style="font-size:13.5px;line-height:1.6">In de echte uitvoering maakt de site op dit moment de bestelling aan in Lightspeed, met de checkout-API. Daarna ga je voor het betalen zelf even naar het scherm van '+e((AF_BETAAL.find(function(b){return b[0]===AF.bet;})||["","je bank"])[1])+', en kom je terug op een bedankpagina op deze site. Bestelling, voorraad, factuur en verzending lopen gewoon via Lightspeed.</p>'
    +'<p style="font-size:13.5px"><b>In dit voorbeeld is niets besteld en niets verstuurd.</b></p><button class="btn" onclick="AF.stap=4;render()">← Terug naar het overzicht</button></div>';
  }
  return kop+balk+fout+'<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px" class="af-grid"><div>'+hoofd+'</div>'+samen+'</div>'
-  +'<style>@media(max-width:760px){.af-grid{grid-template-columns:1fr!important}.af-grid aside{position:static!important}}</style></div></section>';
+  +'<style>@media(max-width:760px){.af-grid{grid-template-columns:minmax(0,1fr)!important}.af-grid aside{position:static!important}}@media(max-width:480px){.af-twee{grid-template-columns:minmax(0,1fr)!important}}</style></div></section>';
 }

@@ -488,6 +488,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:42px 0;mar
 @media(max-width:900px){
   .hero-in,.disc,.pd{grid-template-columns:1fr}
   .hero-art{display:none}
+  .hrow,.hero-in{padding-left:24px;padding-right:24px}
   nav{display:none}
   .burger{display:grid}
   .frow{grid-template-columns:1fr}
@@ -502,7 +503,7 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:42px 0;mar
 @media(max-width:640px){
   .wrap{padding:0 16px}
   .demo-banner{font-size:10px;padding:5px 10px}
-  .hrow{flex-wrap:wrap;gap:8px;padding:10px 0}
+  .hrow{flex-wrap:wrap;gap:8px;padding:10px 16px}
   .logo img{height:34px!important}
   .search{order:5;max-width:100%;flex-basis:100%;margin-left:0}
   .hbtn,.burger{width:38px;height:38px;flex-shrink:0}
@@ -510,13 +511,11 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:42px 0;mar
   .hbtn~.hbtn,.burger{margin-left:0}
   .catnav a{padding:10px 11px;font-size:12.5px}
   .hero-badge{display:none}
-  .som-b{height:auto;max-height:44vh}
-  .som{max-height:80vh}
   .feat h1{font-size:24px}
   .subs{grid-template-columns:repeat(2,1fr)}
   .subintro{flex-direction:column;gap:10px}
   .sec-head span{font-size:12px}
-  .hero-in{padding:36px 0 30px}
+  .hero-in{padding:36px 16px 30px}
   .hero p{font-size:14.5px}
   .stats{gap:20px;flex-wrap:wrap}
   .stats b{font-size:20px}
@@ -549,6 +548,11 @@ footer{border-top:1px solid var(--line);background:var(--bg2);padding:42px 0;mar
   .gbox{margin:0 16px;padding:28px 22px}
   .gbox .btn{display:flex;width:100%;justify-content:center;margin:0 0 10px!important}
   footer{padding:30px 0}
+}
+/* smalle telefoons: logo en knoppen blijven op één regel */
+@media(max-width:380px){
+  .hrow{gap:8px 5px}.logo img{height:28px!important}
+  .hbtn,.burger{width:34px;height:34px}.hrow .dt-switch{padding:8px;margin-left:0}
 }
 /* ===== filter- en sorteerlaag (fase 1/2) ===== */
 .colwrap{display:grid;grid-template-columns:262px 1fr;gap:26px;align-items:start}
@@ -899,6 +903,44 @@ footer.voetmini .f18{padding-bottom:22px}
 @media(max-width:700px){.fbar .fweg{display:none}}
 .fab{bottom:calc(22px + var(--fbar,44px))}.som{bottom:calc(84px + var(--fbar,44px))}.cbar{bottom:calc(20px + var(--fbar,44px))}
 @media(max-width:900px){.fab{bottom:calc(14px + var(--fbar,44px))}.som{bottom:calc(72px + var(--fbar,44px))}}
+/* ===== telefoon (30-12-2026): sommelier schermvullend, met vaste weg terug naar de winkel =====
+   Telefoon = smal scherm, of een laag scherm met aanraking (liggend). Dezelfde regel staat als SOM_MOB in
+   sommelier.js. --vvh en --vvt volgen het zichtbare deel van het scherm, zodat het toetsenbord niets afdekt. */
+.somterug,.somkop{display:none}
+body.sompag>.somkop{display:block;flex:none;width:calc(100% - 32px);max-width:828px;margin:14px auto 0}
+.somkop button{font:inherit;font-size:14px;font-weight:600;background:none;border:0;padding:6px 0;color:var(--amber);cursor:pointer;text-align:left}
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){
+ html.somvol{overflow:hidden}html.somvol .fab,html.somvol .cbar{display:none!important}
+ .som{left:0;right:0;top:var(--vvt,0px);bottom:auto;width:100%;max-width:none;height:var(--vvh,100dvh);max-height:none;border:0;border-radius:0;z-index:85;box-shadow:none}
+ html.somvol .som{box-shadow:0 0 0 100vmax var(--bg2)}
+ .som-sleep,.som-br{display:none}
+ .som .som-b{flex:1 1 0;min-height:0;max-height:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .som-p{flex:1 1 0;min-height:0;font-size:14px}
+ .som .msg{font-size:15px;line-height:1.5;flex:none}
+ .som-h{flex:none;padding:12px 16px}.som-h b{font-size:18px}.som-h span{font-size:12px;padding-right:96px}
+ .som-h .som-nw{top:auto;margin-top:-3px;right:16px;font-size:13px;padding:7px 13px;border-radius:16px}
+ .som-h .somterug{display:flex}
+ .somterug,.somkop button{align-items:center;min-height:46px;padding:0 16px;background:var(--amber);color:#fff;border:0;border-radius:0;font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+ .somterug{width:calc(100% + 32px);margin:-12px -16px 12px}
+ .som .sugg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 12px}.som .sugg::-webkit-scrollbar{display:none}
+ .som .sugg button{flex:0 0 auto;font-size:13px;padding:9px 13px;border-radius:18px}
+ .som-i{flex:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+ .som-i input{min-width:0;min-height:44px;font-size:16px}.som-i button{flex:none;min-width:48px}
+ .somkaart b{font-size:14px}.somkaart small,.somnoot,.sombronnen,.somduim{font-size:12px}
+ .somkrij button{font-size:13px;padding:8px 13px;border-radius:17px}.somduim button{font-size:18px;padding:6px 9px}
+ body.sompag{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh)}
+ body.sompag>.somkop{width:100%;max-width:none;margin:0}.somkop button{display:flex;width:100%}
+ body.sompag>main{max-height:36%}
+ body.sompag>.som{top:auto;width:100%;max-width:none;height:auto;margin:8px 0 0;border-top:1px solid var(--line)}
+ body.sompag .somterug{display:none}
+ /* weinig hoogte (liggend of toetsenbord open): de ruimte gaat naar het gesprek */
+ html.somlaag .som .sugg,html.somlaag body.sompag .som-h span{display:none}
+ html.somlaag .som-h{padding:7px 16px}html.somlaag .somterug{min-height:38px;margin:-7px -16px 7px}html.somlaag .somkop button{min-height:38px}
+ html.somlaag .som-i{padding-top:6px;padding-bottom:6px}
+ html.somtoets body.sompag>main,html.somtoets .som-h span{display:none}
+ /* de sommelierknop wijkt voor de vergelijkbalk, het menu, het mandje en het afrekenen */
+ body:has(.cbar.show) .fab,body:has(.mmenu.open) .fab,body[data-r="winkelwagen"] .fab,body[data-r="afrekenen"] .fab{display:none!important}
+}
 /* WS-merk op het productbeeld */
 .wsb{position:relative;display:block;aspect-ratio:1/1;line-height:0}
 .wsb img{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain}
@@ -1175,6 +1217,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
   </div></div>
 </header>
 
+<div class="somkop"><button type="button" onclick="somWeg()"><span class="somterugT">← Terug naar de winkel</span></button></div>
 <main id="app"></main>
 
 <div class="cbar" id="cbar">
@@ -1186,7 +1229,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <button class="fab" onclick="somToggle()" style="display:inline-flex;align-items:center;gap:9px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14l-1.5 16a2 2 0 0 1-2 1.9h-7A2 2 0 0 1 6.5 19z"/><path d="M6 11h12"/></svg><span id="fabT">Whiskysommelier</span><abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr></button>
 <div class="som" id="som">
   <div class="som-sleep" id="somSleep" role="separator" aria-orientation="vertical" aria-label="Breedte van het venster" aria-controls="som" tabindex="0" title="Sleep om het venster breder of smaller te maken"></div>
-  <div class="som-h"><b>Whiskysommelier</b><abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><button class="som-nw som-br" id="somBr" onclick="somBreder()">Breder</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
+  <div class="som-h"><button type="button" class="somterug" id="somTerug" onclick="somWeg()">← Terug naar de winkel</button><b>Whiskysommelier</b><abbr class="aimerk" title="Dit is een AI-assistent">AI</abbr><button class="som-nw" onclick="somOpnieuw()" title="Nieuw gesprek">Opnieuw</button><button class="som-nw som-br" id="somBr" onclick="somBreder()">Breder</button><span>Je praat met een AI-assistent. Deel geen persoonsgegevens. De winkelpagina is leidend voor prijs en voorraad. Alleen voor 18+. <button class="som-pk" id="somPk" onclick="somPrivacy()" aria-expanded="false" aria-controls="somP">Privacy</button></span></div>
   <div class="som-p" id="somP" tabindex="-1" role="region" aria-label="Privacy van de AI-sommelier">
     <h3>Privacy van de AI-sommelier</h3>
     <p>Op onze site kun je vragen stellen aan de AI-sommelier. Dat is een computerprogramma, geen medewerker. Je vraag en het gesprek in dat venster worden verwerkt door Anthropic (het taalmodel Claude), via onze server bij Supabase. De gesprekken bewaren we in een database in de EU. We gebruiken je vraag alleen om antwoord te geven en om de sommelier te verbeteren.</p>
@@ -1281,7 +1324,7 @@ function wsVolwassen(){try{localStorage.setItem("ws18",String(Date.now()));}catc
 <script src="samples.js" onerror="void 0"></script>
 <script src="winkelmand.js" onerror="void 0"></script>
 <script src="afrekenen.js" onerror="void 0"></script>
-<script src="sommelier.js?v=20261229b" onerror="void 0"></script>
+<script src="sommelier.js?v=20261230a" onerror="void 0"></script>
 <script src="dranken.js" onerror="void 0"></script>
 <script>
 "use strict";
@@ -3206,6 +3249,7 @@ function render(){
  var rt=route();
  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("act",a.dataset.r===(rt.r==="gids"?"inspiratie":rt.r==="selectie"?"collectie":rt.r)));
  document.querySelectorAll(".catnav a").forEach(a=>a.classList.toggle("act",(rt.r==="collectie"&&a.dataset.c===F.cat)||(rt.r==="selectie"&&INGANG[rt.soort]&&a.dataset.c===INGANG[rt.soort].cat)));
+ document.body.dataset.r=rt.r;
  if(typeof somPagina==="function")somPagina(rt.r==="sommelier");
  var v={sommelier:function(){return typeof vSommelierPagina==="function"?vSommelierPagina():"";},home:vHome,ontdek:vOntdek,collectie:vCollectie,product:vProduct,vergelijk:vVergelijk,inspiratie:vInspiratie,festival:vFestival,admin:vAdmin,selectie:vSelectie,actie:vActie,gids:vGids,kaart:vKaart,winkelwagen:function(){return typeof vMand==="function"?vMand():"";},dranken:function(rt){return typeof drPagina==="function"?drPagina(rt):"";},afrekenen:function(){return typeof vAfrekenen==="function"?vAfrekenen():"";},bedankt:function(){return typeof vBedankt==="function"?vBedankt():"";}}[rt.r];
  var fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
@@ -4433,7 +4477,7 @@ function updateBadges(){
 /* Op de eigen pagina #/sommelier staat het gesprek altijd open; wie daarvandaan naar een fles ging, keert met de knop terug. */
 function somToggle(){if(document.body.classList.contains("sompag"))return;
  if(typeof SOM!=="undefined"&&SOM.viaPagina){go("#/sommelier");return;}
- el("som").classList.toggle("show");}
+ if(el("som").classList.contains("show"))somDicht();else somOpen();}
 function somPrivacy(){var aan=el("som").classList.toggle("priv");el("somPk").setAttribute("aria-expanded",aan);if(aan){el("somP").scrollTop=0;el("somP").focus();}else el("somPk").focus();}
 function best(scoreFn,exclude,budget){
  exclude=exclude||[];
@@ -4443,7 +4487,7 @@ function best(scoreFn,exclude,budget){
   .map(p=>({p,s:scoreFn(p)})).sort((a,b)=>b.s-a.s).slice(0,2).map(o=>o.p);
 }
 function recHtml(list,why){
- return list.map(p=>'<div class="rec" onclick="go(\'#/product/'+p.id+'\');somToggle()"><b>'+p.name+'</b> — '+eur(p.price)+(p.sample?' (sample '+eur(p.sample)+')':'')+'<br>'+why(p)+'</div>').join("");
+ return list.map(p=>'<div class="rec" onclick="go(\'#/product/'+p.id+'\');somDicht()"><b>'+p.name+'</b> — '+eur(p.price)+(p.sample?' (sample '+eur(p.sample)+')':'')+'<br>'+why(p)+'</div>').join("");
 }
 /* Eenvoudige sommelier in de browser: terugval als de AI-sommelier (sommelier.js, Edge Function
    ws-sommelier) uit staat, zijn plafond bereikt heeft of niet bereikbaar is. Geeft alleen html terug. */

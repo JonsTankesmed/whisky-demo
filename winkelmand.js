@@ -82,15 +82,15 @@ function vMand(){
  var tot=WM.items.reduce(function(s,i){return s+wmPrijs(i)*i.n;},0),los=WM.los||[];
  return kop
  +(los.length?'<div class="bouwband"><b>Deze flessen konden niet automatisch mee.</b> Voeg ze zelf toe via de link bij de fles. De andere flessen staan al in je winkelwagen op Whiskysite.nl.</div>':'')
- +'<div style="display:grid;gap:12px">'+WM.items.map(function(i){
+ +'<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">'+WM.items.map(function(i){
   var l=WM.live[i.id]||{},p=wmPrijs(i),anders=l.prijs!=null&&Math.abs(l.prijs-i.prijs)>0.005;
-  return '<div style="display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px">'
+  return '<div style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px">'
   +'<img src="'+e(i.img)+'" alt="" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:10px">'
-  +'<div><a href="#/product/'+e(i.id)+'" style="font-weight:600;color:var(--text)">'+e(i.naam)+'</a>'
+  +'<div><a href="#/product/'+e(i.id)+'" style="font-weight:600;color:var(--text);overflow-wrap:anywhere">'+e(i.naam)+'</a>'
   +'<div style="font-size:12.5px;color:var(--muted);margin-top:3px">'+eur(p)+' per stuk'+(anders?' · <span style="color:var(--amber)">prijs bijgewerkt (was '+eur(+i.prijs)+')</span>':'')
   +(l.te_koop===false?' · <span style="color:#a33">nu niet op voorraad</span>':'')
   +(l.onbekend?' · <a href="'+e(i.url?WM_SHOP+i.url+".html":WM_SHOP)+'" target="_blank" rel="noopener" style="color:var(--amber)">zelf toevoegen op Whiskysite.nl →</a>':'')+'</div>'
-  +'<div style="display:flex;align-items:center;gap:8px;margin-top:8px">'
+  +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px">'
   +'<button class="bfil" onclick="wmAantal(\''+i.id+'\',-1)" aria-label="Eén minder">−</button><b style="min-width:18px;text-align:center">'+i.n+'</b>'
   +'<button class="bfil" onclick="wmAantal(\''+i.id+'\',1)" aria-label="Eén meer">+</button>'
   +'<button onclick="wmWeg(\''+i.id+'\')" style="background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;margin-left:6px">verwijderen</button></div></div>'

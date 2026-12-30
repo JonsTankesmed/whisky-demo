@@ -67,7 +67,58 @@ function somOpmaak(html){
  p();l();return uit.join("");
 }
 function somCat(id){id=String(id);return (typeof CAT!=="undefined"&&CAT.find(function(p){return String(p.id)===id;}))||null;}
-function somScroll(){var b=document.getElementById("somB");if(b)b.scrollTop=b.scrollHeight;}
+/* Computer: naar het einde. Telefoon: de laatste vraag bovenaan, zodat het antwoord vanaf het begin te lezen is;
+   scrolt de klant zelf, dan blijft het beeld staan tot de volgende vraag. */
+function somScroll(){
+ var b=document.getElementById("somB");if(!b)return;
+ if(!somMob()){b.scrollTop=b.scrollHeight;return;}
+ var v=b.querySelectorAll(".msg.me");v=v[v.length-1];
+ if(v&&!SOM.zelf)b.scrollTop+=v.getBoundingClientRect().top-b.getBoundingClientRect().top-10;
+}
+
+/* Telefoon: het venster is schermvullend (opmaak in index.html, zelfde schermregel). Openen is een stap in de
+   geschiedenis, zodat de terugknop van de telefoon het venster sluit en niet de site verlaat. Wie vanuit het
+   gesprek naar een fles gaat en teruggaat, komt weer in het gesprek uit. */
+var SOM_MOB=window.matchMedia("(max-width:700px),(max-height:500px) and (pointer:coarse)");
+function somMob(){return SOM_MOB.matches;}
+function somStap(){return !!(history.state&&history.state.wssom);}
+function somVol(){document.documentElement.classList.toggle("somvol",somMob()&&document.getElementById("som").classList.contains("show"));}
+function somOpen(){
+ var s=document.getElementById("som");if(s.classList.contains("show"))return;
+ s.classList.add("show");somVol();
+ if(!somMob())return;
+ if(!somStap())history.pushState({wssom:1},"",location.href);
+ somScroll();document.getElementById("somTerug").focus({preventScroll:true});
+}
+function somDicht(){document.getElementById("som").classList.remove("show");somVol();}
+/* Terug naar de winkel: vanuit het venster naar de plek waar de klant was, vanaf #/sommelier naar de vorige
+   pagina of de homepage. Testers zonder winkel (WSGAST) kunnen hier een andere code invullen. */
+function somWeg(){
+ if(window.WSGAST){passWissel();return;}
+ if(document.body.classList.contains("sompag")){go(SOM.vorig||"#/");return;}
+ if(somStap())history.back();else somDicht();
+}
+window.addEventListener("popstate",function(){
+ if(document.body.classList.contains("sompag")||location.hash==="#/sommelier")return;
+ if(somStap()&&somMob())somOpen();else if(somMob())somDicht();
+});
+document.addEventListener("DOMContentLoaded",function(){
+ if(somStap()&&somMob()&&!document.body.classList.contains("sompag"))somOpen();
+ var b=document.getElementById("somB");
+ if(b)["touchmove","wheel"].forEach(function(t){b.addEventListener(t,function(){SOM.zelf=true;},{passive:true});});
+});
+(function(){
+ var v=window.visualViewport,d=document.documentElement;
+ function meet(){
+  somVol();
+  if(v&&v.scale>1.01)return; /* ingezoomd: niets verschuiven */
+  var h=v?v.height:window.innerHeight;
+  if(v){d.style.setProperty("--vvh",Math.round(h)+"px");d.style.setProperty("--vvt",Math.round(v.offsetTop)+"px");}
+  d.classList.toggle("somlaag",h<430);d.classList.toggle("somtoets",window.innerHeight-h>120);
+ }
+ if(v){v.addEventListener("resize",meet);v.addEventListener("scroll",meet);}
+ window.addEventListener("resize",meet);meet();
+})();
 function somOpnieuw(){var sv=document.getElementById("som");if(sv&&sv.classList.contains("priv"))somPrivacy();SOM.gesprek=[];SOM.beeld=[];SOM.teller=0;SOM.bezig=false;
  SOM.sessie=somCode();SOM.pas=null;
  try{sessionStorage.setItem("wssom",SOM.sessie);sessionStorage.removeItem("wssompas");sessionStorage.removeItem("wssomgesprek");}catch(e){}
@@ -109,7 +160,9 @@ function somBreder(){somBreedte(SOM_BR.nu>SOM_BR.std+60?SOM_BR.std:SOM_BR.breed,
    schermvullend en zonder menu. De uitleg klapt dicht zodra de eerste vraag gesteld is. */
 function somPagina(aan){
  document.body.classList.toggle("sompag",aan);
- if(aan){SOM.viaPagina=true;document.getElementById("som").classList.remove("show");
+ if(!aan)SOM.vorig=location.hash||"#/";
+ document.querySelectorAll(".somterugT,.somterug").forEach(function(k){k.textContent=window.WSGAST?"Andere code invullen":"← Terug naar de winkel";});
+ if(aan){SOM.viaPagina=true;somDicht();
   var t=document.getElementById("fabT");if(t)t.textContent="Terug naar de sommelier";}
 }
 function vSommelierPagina(){
@@ -140,7 +193,7 @@ SomAntwoord.prototype.teken=function(){
  var t=this.delen.map(function(d){
   if(d.t==="tekst")return somH(d.d);
   if(d.t==="fles"){var k=self.kaarten[d.id],p=somCat(d.id);var naam=k?k.naam:(p?p.name:"deze fles");
-   return '<a class="somfles" href="#/product/'+somH(d.id)+'" onclick="somToggle()">'+somH(naam)+'</a>';}
+   return '<a class="somfles" href="#/product/'+somH(d.id)+'" onclick="somDicht()">'+somH(naam)+'</a>';}
   if(d.t==="bron"){var n=bronNr[d.id];return n?'<sup class="sombron">'+n+'</sup>':'';}
   return "";}).join("");
  t=somOpmaak(t);
@@ -149,7 +202,7 @@ SomAntwoord.prototype.teken=function(){
  if(this.klaar&&ids.length){
   h+='<div class="somkaarten">'+ids.map(function(id){var k=self.kaarten[id];var p=somCat(id);
    var img=p&&p.img?p.img:(k.img||"");
-   return '<div class="somkaart"><a href="#/product/'+somH(id)+'" onclick="somToggle()">'+(img?'<img src="'+somH(img)+'" alt="" loading="lazy">':'')
+   return '<div class="somkaart"><a href="#/product/'+somH(id)+'" onclick="somDicht()">'+(img?'<img src="'+somH(img)+'" alt="" loading="lazy">':'')
     +'<span><b>'+somH(k.naam)+'</b><small>'+somH([k.stokerij,k.streek||k.land].filter(Boolean).join(" · "))+'</small></span></a>'
     +'<div class="somkrij">'+(k.van_prijs!=null&&k.prijs!=null?'<s>'+somEur(k.van_prijs)+'</s>':'')+(k.prijs!=null?'<b>'+somEur(k.prijs)+'</b>':'')
     +(k.aanbieding?'<span class="somlab">aanbieding</span>':'')+(k.nieuw?'<span class="somlab nw">nieuw binnen</span>':'')
@@ -160,7 +213,7 @@ SomAntwoord.prototype.teken=function(){
  }
  if(this.klaar&&this.bronnen.length){
   h+='<div class="sombronnen">Bronnen: '+this.bronnen.map(function(b,i){var lab=(i+1)+'. '+somH(b.titel)+(b.kop?' — '+somH(b.kop):'');
-   return b.gids?'<a href="'+somH(b.gids)+'" onclick="somToggle()">'+lab+'</a>':'<span>'+lab+'</span>';}).join(" · ")+'</div>';
+   return b.gids?'<a href="'+somH(b.gids)+'" onclick="somDicht()">'+lab+'</a>':'<span>'+lab+'</span>';}).join(" · ")+'</div>';
  }
  if(this.klaar&&this.log){
   h+='<div class="somduim" data-log="'+this.log+'">Was dit nuttig? <button onclick="somDuim(this,1)" aria-label="Ja">👍</button><button onclick="somDuim(this,-1)" aria-label="Nee">👎</button></div>';
@@ -180,7 +233,7 @@ function ask(preset){
  var div=document.createElement("div");div.className="msg ai";b.appendChild(div);somScroll();
  var a=new SomAntwoord(div);a.status="Even nadenken…";a.teken();
  SOM.gesprek.push({rol:"klant",tekst:q});
- SOM.bezig=true;
+ SOM.bezig=true;SOM.zelf=false;somScroll();
  var los=function(){if(a.sessie===SOM.sessie)SOM.bezig=false;};
  somVraag(a,q).then(los,los);
 }
