@@ -4233,7 +4233,7 @@ function vAdminBeoordeel(){
 /* ---------- Beheer: indeling en overzicht ---------- */
 var ADMGROEP=[
  {k:"",items:[["start","Overzicht"],["stappen","Naar de testsite"]]},
- {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["nieuw","Nieuwe flessen"],["documenten","Documenten"],["handleidingen","Handleidingen"],["gidsen","Gidsen beoordelen"],["sommelier","Sommelier"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
+ {k:"Werkt al",c:"echt",t:"echte gegevens",items:[["testbestelling","Testbestelling doen"],["hiaten","Vragen voor Jack"],["beoordeel","Beoordelen"],["nieuw","Nieuwe flessen"],["documenten","Documenten"],["handleidingen","Handleidingen"],["gidsen","Gidsen beoordelen"],["sommelier","Sommelier"],["acties","Acties en banners"],["beeld","Beeldvoorstellen"],["beeldtool","Beeldtool"]]},
  {k:"Voorbeelden",c:"bouw",t:"ontwerpen om te bekijken, openen in een nieuw tabblad",items:[["voorstellen/homepage.html","Homepage en Andere dranken ↗","nieuw"],["voorstellen/samples.html","Samples: het logo bij de fles ↗","nieuw"]]},
  {k:"Voortgang",c:"bouw",t:"stand van de bouw",items:[["voortgang","Voortgang project"],["bronnen","Bronnen & partners"]]},
  {k:"Winkel",c:"echt",t:"Lightspeed; schrijven alleen per regel",items:[["dashboard","Winkeldashboard"],["orders","Orders"],["producten","Producten"],["samples","Samples"],["smaak","Smaakprofielen"],["sync","Lightspeed-sync"]]},
@@ -4352,6 +4352,7 @@ function vAdminStart(){
  +'<div class="ov-grid">'
  +'<div class="ov-card echt"><h4>Wacht op jou</h4><div class="ov-wat">Werkt al. Wat je hier doet, gebruiken we direct in de bouw.</div>'
  +'<div class="ov-taak"><a href="#/admin/stappen">Naar de testsite: stappenplan →</a><p>Wat we gaan doen, waarom, en wat jij daarvoor doet. Samen af te vinken.</p></div>'
+ +(typeof AF_SCHAKELAAR!=="undefined"&&AF_SCHAKELAAR!=="uit"?'<div class="ov-taak"><a href="#/admin/testbestelling">Testbestelling doen →</a><p>Bestel zelf een fles in de testwinkel, met uitleg per stap.</p></div>':'')
  +'<div class="ov-taak"><a href="#/admin/hiaten">Vragen voor Jack →</a>'+(hg===null?'<p>'+hz.length+' vragen. Log in om je stand te zien en antwoorden op te slaan.</p>':balk(hg,hz.length))+'</div>'
  +'<div class="ov-taak"><a href="#/admin/beoordeel" onclick="BFILTER=\'open\'">Beoordelen →</a><p>Klopt wat we bij een fles tonen? Begin bij de kleinste stapel.</p>'
  +[["herkomst","Herkomst van een stokerij"],["turf","Turflabel"],["vat","Vatsoort"],["product","Per fles"]].map(function(so){
@@ -4389,6 +4390,8 @@ function vAdmin(rt){
   body=typeof vAdminNieuw==="function"?vAdminNieuw():'<p>nieuwe-flessen.js ontbreekt.</p>';
  }else if(sub==="stappen"){
   body=typeof vAdminStappen==="function"?vAdminStappen():'<p>stappenplan.js ontbreekt.</p>';
+ }else if(sub==="testbestelling"){
+  body=typeof vAdminTestbestelling==="function"?vAdminTestbestelling():'<p>afrekenen.js ontbreekt.</p>';
  }else if(sub==="acties"){
   body=typeof vAdminActies==="function"?vAdminActies():'<p>acties.js ontbreekt.</p>';
  }else if(sub==="handleidingen"){

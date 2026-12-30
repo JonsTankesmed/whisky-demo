@@ -67,6 +67,21 @@ const JWT = `${b64({ alg: "HS256" })}.${b64({ sub: "00000000-0000-4000-8000-0000
     assert.ok(await pg.evaluate(() => !!localStorage.getItem("ws-testwinkel") && !localStorage.getItem("ws-vragenlijst"))); // los van de login van het beheer
     await pg.evaluate(() => afUit()); await pg.waitForFunction(() => !localStorage.getItem("ws-testwinkel")); assert.match(uit, /scope=local/); await ctx.close();
   });
+  await toets("beheer: uitleg testbestelling zet de test aan en uit; telefoonnummer verplicht, afhalen heet afhalen", async () => {
+    const u = await open("uit"); await u.pg.evaluate(() => { location.hash = "#/admin/testbestelling"; }); await u.pg.waitForSelector("text=Bestellen in de test staat nu uit");
+    assert.equal(await u.pg.locator("text=Testbestelling doen →").count(), 0); await u.ctx.close();
+    const { pg, ctx, tekst } = await open("proef"); await pg.evaluate(() => { location.hash = "#/admin/start"; }); await pg.click("text=Testbestelling doen →");
+    await pg.waitForSelector("text=De test staat nog uit in deze browser"); if (FOTO) await pg.screenshot({ path: FOTO + "/beheer.png" });
+    if (FOTO) { await pg.setViewportSize({ width: 390, height: 844 }); await pg.locator("text=Zo gaat het").scrollIntoViewIfNeeded(); await pg.screenshot({ path: FOTO + "/beheer-tel.png", fullPage: false }); await pg.setViewportSize({ width: 1200, height: 900 }); }
+    await pg.click("text=Testbestelling doen →"); await pg.waitForSelector("text=Te bestellen in de test"); assert.equal(await pg.evaluate(() => AF_DEMO), true);
+    await pg.addStyleTag({ content: ".gate{display:none!important}" }); /* pagina is opnieuw geladen */
+    await pg.evaluate(() => { WM.items = [{ id: "1", n: 1, naam: "Fles1", prijs: 10, img: "" }]; AF.wie = { id: "x", mail: "t@toets.invalid" }; AF.volgt = true; AF.g = { land: "NL", voornaam: "Test", achternaam: "Klant", mail: "t@example.com", tel: "", straat: "Rosmolen", huisnummer: "32", postcode: "2317 SK", plaats: "Leiden" }; AF.leeftijd = true; location.hash = "#/afrekenen"; });
+    await pg.waitForSelector("text=Verder naar bezorging"); start = null; await pg.evaluate(() => afNaar(2)); await pg.waitForSelector("text=Vul een telefoonnummer in."); assert.equal(start, null);
+    await pg.evaluate(() => { AF.fout = ""; AF.stap = 4; AF.live = { verzend: [{ id: "a", titel: "Afhalen", prijs: 0, afhalen: true }], betaal: [{ id: "pickup|pin", titel: "Pinnen", omschrijving: "Pay at pickup", prijs: 0 }], bedragen: {} }; AF.bez = "a"; AF.bet = "pickup|pin"; render(); });
+    assert.match(await tekst(), /Op naam van[\s\S]*Afhalen en betalen/); assert.ok(!/Bezorgen bij/.test(await tekst()));
+    await pg.evaluate(() => { AF.stap = 3; render(); }); assert.match(await tekst(), /Je betaalt bij het afhalen/); assert.ok(!/Pay at pickup/.test(await tekst()));
+    await pg.evaluate(() => { location.hash = "#/admin/testbestelling"; }); await pg.click("text=Test uitzetten"); await pg.waitForSelector("text=De test staat nog uit in deze browser"); await ctx.close();
+  });
   await toets("aan: testwinkel onbereikbaar geeft een melding, geen bestelling met een fles te weinig", async () => {
     start = null; const { pg, ctx } = await open("aan"); await pg.waitForSelector("text=niet in de testwinkel"); await pg.route("**/functions/v1/ws-mand", (rt) => rt.fulfill({ status: 500, headers: kop, body: "{}" }));
     await pg.evaluate(() => { AF.mand = {}; AF.wie = { id: "x", mail: "x" }; AF.volgt = true; location.hash = "#/afrekenen"; }); await pg.waitForSelector("text=Vul een testpersoon in"); await pg.evaluate(() => { afTestpersoon(); AF.leeftijd = true; afNaar(2); });

@@ -45,7 +45,7 @@ const kop = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers"
     assert.equal(await pg.inputValue("#afmail"), "tester@toets.invalid"); console.log("goed  verkeerd wachtwoord: melding, adres blijft staan");
     await log("tester@toets.invalid", "goed"); await pg.waitForSelector("text=Ingelogd als tester@toets.invalid");
     if (FOTO) await pg.screenshot({ path: FOTO + "/in.png" });
-    const vul = () => pg.evaluate(() => { WM.live = { 1: { variant: 5, prijs: 10, voorraad: 9 } }; Object.assign(AF.g, { voornaam: "Test", achternaam: "Klant", mail: "testklant@example.com", straat: "Rosmolen", huisnummer: "32", nr: "32", postcode: "2317 SK", plaats: "Leiden", land: "NL" }); AF.leeftijd = true; afNaar(2); });
+    const vul = () => pg.evaluate(() => { WM.live = { 1: { variant: 5, prijs: 10, voorraad: 9 } }; Object.assign(AF.g, { voornaam: "Test", achternaam: "Klant", mail: "testklant@example.com", tel: "071-5236054", straat: "Rosmolen", huisnummer: "32", nr: "32", postcode: "2317 SK", plaats: "Leiden", land: "NL" }); AF.leeftijd = true; afNaar(2); });
     await vul(); await pg.waitForSelector("text=Testbezorging");
     assert.equal(naar.at(-1), "Bearer " + jwt(ID["tester@toets.invalid"])); console.log("goed  ingelogd: verzoek draagt het login-token, bezorgopties komen");
     verlopen = true; await pg.evaluate(() => { AF.bez = "v"; afNaar(3); }); await pg.waitForSelector("text=Je login is verlopen"); verlopen = false;

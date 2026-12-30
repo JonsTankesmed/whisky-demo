@@ -110,7 +110,7 @@ function vTestflessen(){
 }
 /* Testpersoon met het adres van de winkel: testers vullen geen eigen gegevens in (besluit John, 27-12-2026). */
 function afTestpersoon(){
- AF.g={voornaam:"Test",achternaam:"Persoon",mail:"testpersoon@example.com",tel:"",straat:"Rosmolen",huisnummer:"32",toevoeging:"",postcode:"2317 SK",plaats:"Leiden",land:"NL"};
+ AF.g={voornaam:"Test",achternaam:"Persoon",mail:"testpersoon@example.com",tel:"071-5236054",straat:"Rosmolen",huisnummer:"32",toevoeging:"",postcode:"2317 SK",plaats:"Leiden",land:"NL"};
  AF.fout="";render();
 }
 /* Wie is ingelogd: undefined = nog niet bekend, null = niemand, anders {id,mail}. */
@@ -239,14 +239,17 @@ function afKeuze(){
 function afKiesBez(k){var o=((AF.live||{}).verzend||[])[k];if(o){AF.bez=o.id;render();}}
 function afKiesBet(k){var b=((AF.live||{}).betaal||[])[k];if(b){AF.bet=b.id;render();}}
 function afBetaalLijst(){
- if(AF_LIVE)return ((AF.live||{}).betaal||[]).map(function(b){return [b.id,b.titel,b.omschrijving,b.prijs];});
+ if(AF_LIVE)return ((AF.live||{}).betaal||[]).map(function(b){return [b.id,b.titel,/^pickup\|/.test(b.id)?"Je betaalt bij het afhalen":/^banktransfer/.test(b.id)?"Je maakt het bedrag vooraf over":b.omschrijving,b.prijs];});
  return AF_BETAAL;}
 function afZet(veld,w){AF.g[veld]=w;}
 function afLand(w){AF.g.land=w;AF.bez="";}
 function afNaar(s){
  if(AF.bezig)return;
  AF.fout="";
- if(s>1&&AF.stap===1){var g=AF.g;if(!g.voornaam||!g.achternaam||!g.mail||!/@/.test(g.mail)||!g.straat||!g.huisnummer||!g.postcode||!g.plaats){AF.fout="Vul je naam, e-mail en adres in.";render();return;}if(!AF.leeftijd){AF.fout="Je moet 18 jaar of ouder zijn om alcohol te bestellen.";render();return;}}
+ if(s>1&&AF.stap===1){var g=AF.g;if(!g.voornaam||!g.achternaam||!g.mail||!/@/.test(g.mail)||!g.straat||!g.huisnummer||!g.postcode||!g.plaats){AF.fout="Vul je naam, e-mail en adres in.";render();return;}
+  /* Lightspeed weigert een bestelling zonder telefoonnummer pas bij de laatste stap, zonder reden (gemeten 31-12-2026). */
+  if(AF_LIVE&&String(g.tel||"").replace(/\D/g,"").length<8){AF.fout="Vul een telefoonnummer in. Zonder nummer neemt de winkel de bestelling niet aan.";render();return;}
+  if(!AF.leeftijd){AF.fout="Je moet 18 jaar of ouder zijn om alcohol te bestellen.";render();return;}}
  if(s>2&&AF.stap===2&&!afKeuze()){AF.fout="Kies hoe je je flessen wilt ontvangen.";render();return;}
  if(s>3&&AF.stap===3){if(!AF.bet){AF.fout="Kies een betaalmethode.";render();return;}if(!AF_LIVE&&AF.bet==="winkel"&&AF.bez!=="afhalen"){AF.fout="Betalen in de winkel kan alleen bij afhalen.";render();return;}}
  if(AF_LIVE&&s>AF.stap){
@@ -306,6 +309,23 @@ function afBestel(){
   if(brug)setTimeout(function(){location.href=brug;},900);
  }).catch(function(e){AF.bezig=false;AF.fout=e.message;render();});
 }
+/* Beheer › Testbestelling: uitleg voor Jack en collega's. De knop zet de proefstand aan in deze browser. */
+function vAdminTestbestelling(){
+ var aan=AF_LIVE,knop=function(q,t,k){return '<a class="btn '+k+'" href="'+q+'" style="text-decoration:none">'+t+'</a>';};
+ var stap=function(n,t,x){return '<tr><td style="color:var(--amber);font-weight:700">'+n+'</td><td><b>'+t+'</b><br><span style="color:var(--muted)">'+x+'</span></td></tr>';};
+ return '<h3 style="font-size:20px;margin-bottom:6px">Testbestelling doen</h3>'
+  +'<p style="font-size:13.5px;color:var(--muted);max-width:70ch;margin-bottom:14px">Probeer zelf hoe een klant straks bestelt. Je bestelling komt in de testwinkel van Lightspeed, niet in je echte winkel. Er wordt niets echt betaald of verzonden.</p>'
+  +(AF_SCHAKELAAR==="uit"&&!aan?'<div class="sync-box"><b>Bestellen in de test staat nu uit</b><p>John zet het weer aan zodra het kan.</p></div>'
+   :'<div class="sync-box"><b>'+(aan?'De test staat aan in deze browser':'De test staat nog uit in deze browser')+'</b><p>'+(aan?'Boven je mandje en het afrekenen staat een balk met Testwinkel.':'Met de knop zet je hem aan. Alleen jij merkt dat, op dit apparaat.')+'</p><p style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">'
+    +(aan?knop("#/testflessen","Kies je flessen →","btn-a")+(AF_DEMO&&AF_SCHAKELAAR==="proef"?knop("?testwinkel=0#/admin/testbestelling","Test uitzetten",""):""):knop("?testwinkel=1#/testflessen","Testbestelling doen →","btn-a"))+'</p></div>')
+  +'<table class="atable"><tr><th>#</th><th>Zo gaat het</th></tr>'
+  +stap(1,"Kies een of meer flessen","Je ziet een lijst met flessen die in de testwinkel staan. Klik op In mandje.")
+  +stap(2,"Ga naar je mandje en daarna naar afrekenen","Log in met je testaccount. Dat is een ander account dan voor dit beheer. Je krijgt het van John.")
+  +stap(3,"Klik op Vul een testpersoon in","Gebruik geen eigen gegevens. Vink wel aan dat je 18 jaar of ouder bent.")
+  +stap(4,"Kies bezorgen of afhalen en een betaalmethode","Met afhalen en pinnen rond je de bestelling meteen af.")
+  +stap(5,"Klik op Bestellen en betalen","Je ziet een bedankmelding met het nummer van je bestelling. Klaar.")+'</table>'
+  +'<p style="font-size:12.5px;color:var(--muted);margin-top:12px">Loopt er iets vast of is iets onduidelijk? Geef John door bij welke stap het was en wat er op het scherm stond.</p>';
+}
 function vAfrekenen(){
  if(AF_LIVE)afVolg();
  if(AF_LIVE&&AF.wie)afZoekEnTeken("#/afrekenen");
@@ -363,10 +383,11 @@ function vAfrekenen(){
    +'<p style="font-size:12px;color:var(--muted);margin-top:10px">'+(AF_LIVE?'Betaalmethodes komen rechtstreeks uit de testwinkel van Lightspeed.':'Welke betaalmethodes er echt zijn, komt straks uit Lightspeed. Deze lijst is een voorbeeld.')+'</p>'
    +'<div style="display:flex;justify-content:space-between;margin-top:18px"><a href="javascript:afNaar(2)" style="color:var(--muted);align-self:center">← Bezorging</a><button class="btn btn-a" onclick="afNaar(4)" '+(AF.bezig?'disabled':'')+'>'+(AF.bezig?'Bezig…':'Naar het overzicht →')+'</button></div>';
  }else if(AF.stap===4){
+  var haal=AF_LIVE?((AF.live||{}).verzend||[]).some(function(o){return o.id===AF.bez&&o.afhalen;}):AF.bez==="afhalen";
   var g=AF.g,bt=afBetaalLijst().find(function(b){return b[0]===AF.bet;})||["","?"];
   hoofd='<h2 style="font-size:20px;margin:0 0 12px">Klopt alles?</h2><div class="af-twee" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'
-   +'<div class="sync-box" style="margin:0"><b>Bezorgen bij</b><p style="margin:6px 0 0;font-size:13.5px">'+e(g.voornaam)+' '+e(g.achternaam)+'<br>'+e(g.straat)+' '+e(g.huisnummer)+(g.toevoeging?' '+e(g.toevoeging):'')+'<br>'+e(g.postcode)+' '+e(g.plaats)+'<br>'+e((AF_LANDEN[g.land]||[""])[0])+'<br>'+e(g.mail)+'</p><a href="javascript:afNaar(1)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div>'
-   +'<div class="sync-box" style="margin:0"><b>Bezorging en betalen</b><p style="margin:6px 0 0;font-size:13.5px">'+e(kies?kies.t:"")+'<br>'+e(bt[1])+'</p><a href="javascript:afNaar(2)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div></div>'
+   +'<div class="sync-box" style="margin:0"><b>'+(haal?'Op naam van':'Bezorgen bij')+'</b><p style="margin:6px 0 0;font-size:13.5px">'+e(g.voornaam)+' '+e(g.achternaam)+'<br>'+e(g.straat)+' '+e(g.huisnummer)+(g.toevoeging?' '+e(g.toevoeging):'')+'<br>'+e(g.postcode)+' '+e(g.plaats)+'<br>'+e((AF_LANDEN[g.land]||[""])[0])+'<br>'+e(g.mail)+'</p><a href="javascript:afNaar(1)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div>'
+   +'<div class="sync-box" style="margin:0"><b>'+(haal?'Afhalen':'Bezorging')+' en betalen</b><p style="margin:6px 0 0;font-size:13.5px">'+e(kies?kies.t:"")+'<br>'+e(bt[1])+'</p><a href="javascript:afNaar(2)" style="font-size:12.5px;color:var(--amber)">wijzigen</a></div></div>'
    +'<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:13.5px"><input type="checkbox" '+(AF.akkoord?'checked':'')+' onchange="AF.akkoord=this.checked" style="margin-top:3px;accent-color:var(--amber)"><span>Ik ga akkoord met de algemene voorwaarden en het privacybeleid van Whiskysite.nl.</span></label>'
    +'<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center"><a href="javascript:afNaar(3)" style="color:var(--muted)">← Betalen</a><button class="btn btn-a" onclick="afBestel()" '+(AF.bezig?'disabled':'')+'>'+(AF.bezig?'Bezig…':'Bestellen en betalen · '+eur(tot))+'</button></div>';
  }else{
