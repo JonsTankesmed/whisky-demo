@@ -382,6 +382,8 @@ h2{font-size:29px}
 .msg .rec b{color:var(--amber)}
 .som-i{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .som-h{position:relative}.som-h span{padding-right:70px}
+/* Uitleg en Privacy staan er tot de eerste vraag; Opnieuw brengt ze terug */
+.som:has(.msg.me) .som-h span{display:none}
 .som-nw{position:absolute;right:14px;top:12px;font:inherit;font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);cursor:pointer}
 .som{width:var(--somb,410px);max-height:calc(100vh - 116px - var(--fbar,44px))}.som-b{height:auto;flex:1 1 auto;min-height:120px;max-height:460px}
 .som-pk{font:inherit;padding:0;border:none;background:none;color:var(--amber);text-decoration:underline;cursor:pointer}
